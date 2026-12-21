@@ -1,0 +1,257 @@
+"""CLI `eval-lab`: demo offline y corridas con Proveedor falso."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+
+from eval_lab_es.dataset import file_sha256, load_tasks, task_to_dict
+from eval_lab_es.providers.base import ChatProvider
+from eval_lab_es.providers.fake import FakeProvider
+from eval_lab_es.report import DEMO_BANNER
+from eval_lab_es.runner import run_corrida
+
+DEMO_MODEL = "fake-model"
+DEMO_N = 3
+DEMO_K = [1, 2]
+DEMO_SEED = 42
+
+
+def find_demo_dir() -> Path:
+    """Ubica `datasets/demo` en el directorio actual o en la raíz del repo."""
+    raiz_repo = Path(__file__).resolve().parents[2]
+    for candidato in (Path.cwd() / "datasets" / "demo", raiz_repo / "datasets" / "demo"):
+        if (candidato / "banco.jsonl").is_file() and (candidato / "guiones_fake.json").is_file():
+            return candidato
+    raise FileNotFoundError(
+        "No se encontró datasets/demo/banco.jsonl con guiones_fake.json "
+        "(ejecutá desde la raíz del repo o pasá --fake-script y --dataset)."
+    )
+
+
+def _lista_csv(valor: str) -> list[str]:
+    return [parte.strip() for parte in valor.split(",") if parte.strip()]
+
+
+def _lista_ks(valor: str) -> list[int]:
+    partes = _lista_csv(valor)
+    if not partes:
+        raise ValueError("--k requiere al menos un valor entero (p. ej. --k 1,2)")
+    try:
+        return [int(parte) for parte in partes]
+    except ValueError as exc:
+        raise ValueError(f"--k debe ser una lista de enteros separados por comas: '{valor}'") from exc
+
+
+def _cargar_config(ruta_texto: str) -> dict[str, Any]:
+    ruta = Path(ruta_texto)
+    try:
+        data = json.loads(ruta.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ValueError(f"No se pudo leer la configuración {ruta}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"La configuración {ruta} no es JSON válido: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"La configuración {ruta} debe ser un objeto JSON")
+    return data
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="eval-lab",
+        description="Banco abierto de tareas en español y harness reproducible.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    demo = subparsers.add_parser(
+        "demo",
+        help="Corre la demo offline con Proveedor falso, sin red ni claves.",
+    )
+    demo.add_argument("--out", default="runs/demo", help="Directorio de salida (default: runs/demo).")
+    demo.add_argument("--run-id", default="demo", help="Identificador de la corrida (default: demo).")
+
+    run = subparsers.add_parser(
+        "run",
+        help="Corre una Corrida contra un Banco de tareas con el Proveedor indicado.",
+    )
+    run.add_argument("--dataset", required=True, help="Banco de tareas en JSONL.")
+    run.add_argument("--manifest", default=None, help="Manifiesto del Banco (se registra su SHA-256).")
+    run.add_argument("--schema", default=None, help="JSON Schema adicional para validar las Tareas.")
+    run.add_argument("--config", required=True, help="Configuración de la corrida en JSON.")
+    run.add_argument("--provider", required=True, choices=["fake", "openai-compatible"])
+    run.add_argument("--out", required=True, help="Directorio de salida de artefactos.")
+    run.add_argument("--models", default=None, help="Modelos separados por comas.")
+    run.add_argument("--n", type=int, default=None, help="Repeticiones por Tarea (N).")
+    run.add_argument("--k", default=None, help="Valores de k separados por comas (p. ej. 1,2).")
+    run.add_argument("--seed", type=int, default=None, help="Semilla base (default: 42).")
+    run.add_argument("--budget-usd", type=float, default=None, help="Tope de costo total en USD.")
+    run.add_argument("--max-workers", type=int, default=None, help="Concurrencia (default: 2).")
+    run.add_argument("--fake-script", default=None, help="Guion JSON del Proveedor falso.")
+    run.add_argument("--run-id", default=None, help="Identificador de la corrida.")
+    run.add_argument("--fecha", default=None, help="Fecha ISO que fija fecha_inicio/fecha_fin.")
+    run.add_argument("--judge-model", default=None, help="Modelo Juez (reservado para ticket 12).")
+    run.add_argument("--judge-mode", default=None, choices=["off", "rep0", "all"])
+    return parser
+
+
+def _linea_resumen(run: dict[str, Any], out_dir: Path) -> str:
+    partes: list[str] = [f"Corrida '{run['run_id']}' ({run['provider']}) escrita en {out_dir}"]
+    for modelo in run["modelos"]:
+        general = run["resumen_metricas"].get(modelo, {}).get("general", {})
+        pass_k = general.get("pass_k", {})
+        valores = ", ".join(
+            f"pass^{k}={valor:.4f}" if isinstance(valor, float) else f"pass^{k}=—" for k, valor in pass_k.items()
+        )
+        partes.append(f"{modelo}: intentos={general.get('n_intentos', 0)} {valores}")
+    if run["provider"] == "fake":
+        partes.append(DEMO_BANNER)
+    return " | ".join(partes)
+
+
+def _cmd_demo(args: argparse.Namespace) -> int:
+    demo_dir = find_demo_dir()
+    dataset_path = demo_dir / "banco.jsonl"
+    tasks = load_tasks(dataset_path)
+    proveedor = FakeProvider.from_file(demo_dir / "guiones_fake.json")
+    out_dir = Path(args.out)
+    run = run_corrida(
+        provider_name="fake",
+        provider=proveedor,
+        dataset_path=dataset_path,
+        tasks=tasks,
+        out_dir=out_dir,
+        run_id=str(args.run_id),
+        models=[DEMO_MODEL],
+        n=DEMO_N,
+        ks=list(DEMO_K),
+        seed=DEMO_SEED,
+        max_workers=1,
+        budget_usd=5.0,
+        budget_per_model_usd=None,
+        temperature=0.0,
+        max_tokens=1024,
+        judge_model=None,
+        judge_mode="off",
+        fecha=None,
+        manifest_sha256=None,
+    )
+    print(_linea_resumen(run, out_dir))
+    return 0
+
+
+def _cmd_run(args: argparse.Namespace) -> int:
+    config = _cargar_config(args.config)
+    provider_name = str(args.provider)
+    if provider_name != "fake":
+        raise ValueError(
+            f"El proveedor '{provider_name}' estará disponible en el ticket 03; para la demo usá --provider fake."
+        )
+
+    juez_cfg_crudo = config.get("juez")
+    juez_cfg: dict[str, Any] = juez_cfg_crudo if isinstance(juez_cfg_crudo, dict) else {}
+
+    if args.models is not None:
+        modelos = _lista_csv(args.models)
+    else:
+        crudos = config.get("modelos", config.get("models"))
+        modelos = [str(modelo) for modelo in crudos] if isinstance(crudos, list) else []
+    if not modelos:
+        modelos = [DEMO_MODEL]
+
+    n = int(args.n if args.n is not None else config.get("n", 1))
+    if args.k is not None:
+        ks = _lista_ks(args.k)
+    elif isinstance(config.get("k"), list):
+        ks = [int(k) for k in config["k"]]
+    else:
+        ks = [1, 2] if n >= 2 else [1]
+
+    seed = int(args.seed if args.seed is not None else config.get("semilla", config.get("seed", DEMO_SEED)))
+    presupuesto_crudo = (
+        args.budget_usd if args.budget_usd is not None else config.get("presupuesto_usd", config.get("budget_usd", 5.0))
+    )
+    budget_usd = None if presupuesto_crudo is None else float(presupuesto_crudo)
+    presupuesto_modelo_crudo = config.get("presupuesto_por_modelo_usd")
+    budget_per_model_usd = None if presupuesto_modelo_crudo is None else float(presupuesto_modelo_crudo)
+    max_workers = int(args.max_workers if args.max_workers is not None else config.get("max_workers", 2))
+    temperature = float(config.get("temperatura", config.get("temperature", 0.0)))
+    max_tokens = int(config.get("max_tokens", 1024))
+    judge_mode = str(args.judge_mode if args.judge_mode is not None else juez_cfg.get("modo", "off"))
+    judge_model = args.judge_model if args.judge_model is not None else juez_cfg.get("modelo")
+    run_id = str(args.run_id if args.run_id is not None else config.get("run_id", "run"))
+
+    dataset_path = Path(args.dataset)
+    tasks = load_tasks(dataset_path)
+
+    if args.schema is not None:
+        schema_path = Path(args.schema)
+        try:
+            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        except OSError as exc:
+            raise ValueError(f"No se pudo leer el JSON Schema {schema_path}: {exc}") from exc
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"El JSON Schema {schema_path} no es JSON válido: {exc}") from exc
+        for task in tasks:
+            try:
+                jsonschema.validate(instance=task_to_dict(task), schema=schema)
+            except jsonschema.ValidationError as exc:
+                raise ValueError(f"La Tarea '{task.id}' no cumple el JSON Schema: {exc.message}") from exc
+
+    manifest_sha256: str | None = None
+    if args.manifest is not None:
+        manifest_path = Path(args.manifest)
+        if not manifest_path.is_file():
+            raise ValueError(f"No se encontró el Manifiesto: {manifest_path}")
+        manifest_sha256 = file_sha256(manifest_path)
+
+    script_path = Path(args.fake_script) if args.fake_script is not None else find_demo_dir() / "guiones_fake.json"
+    proveedor: ChatProvider = FakeProvider.from_file(script_path)
+
+    run = run_corrida(
+        provider_name=provider_name,
+        provider=proveedor,
+        dataset_path=dataset_path,
+        tasks=tasks,
+        out_dir=Path(args.out),
+        run_id=run_id,
+        models=modelos,
+        n=n,
+        ks=ks,
+        seed=seed,
+        max_workers=max_workers,
+        budget_usd=budget_usd,
+        budget_per_model_usd=budget_per_model_usd,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        judge_model=judge_model,
+        judge_mode=judge_mode,
+        fecha=args.fecha,
+        manifest_sha256=manifest_sha256,
+    )
+    print(_linea_resumen(run, Path(args.out)))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada de `eval-lab`."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "demo":
+            return _cmd_demo(args)
+        if args.command == "run":
+            return _cmd_run(args)
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    parser.error(f"Comando desconocido: {args.command}")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
