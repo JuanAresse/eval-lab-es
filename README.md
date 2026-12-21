@@ -3,10 +3,42 @@
 Banco abierto de tareas en español para evaluar agentes y harness reproducible
 que reporta pass^k, N, intervalos de confianza, costo y latencia.
 
-**Estado:** Fase A — exploración, especificación, decisiones, glosario y
-tickets. El harness todavía no está implementado y **no hay resultados medidos
-todavía**. Cualquier número que se publique saldrá de una corrida registrada con
-fecha, commit y condiciones.
+**Estado:** Fase B en curso — harness inicial con demo offline (**Proveedor
+falso**) y **Tarea** de tool calling de punta a punta. El **Banco de tareas**
+v0.1 y las corridas reales multi-modelo todavía no están; **no hay resultados
+medidos de modelos reales**. Cualquier número que se publique saldrá de una
+corrida registrada con fecha, commit y condiciones.
+
+## Demo offline (Proveedor falso)
+
+Sin red ni claves, con el **Proveedor falso** guionado (1 **Tarea** de tool
+calling, N=3, k=1 y 2; la repetición 2 usa un guion incorrecto a propósito):
+
+```bash
+python -m pip install -e .
+eval-lab demo --out runs/demo
+```
+
+Escribe `run.json`, `attempts.jsonl`, `traces.jsonl`, `report.json` y
+`report.md` en `runs/demo`. Equivale a `python -m eval_lab_es demo --out
+runs/demo`. Las cifras son de demostración (`DEMO — Proveedor falso, cifras no
+miden modelos reales`): con el guion incluido, pass^1 = 2/3 y pass^2 = 1/3.
+
+Para una corrida con dataset, configuración y guion propios:
+
+```bash
+eval-lab run --dataset datasets/demo/banco.jsonl --config ruta/config.json \
+  --provider fake --out runs/fake --models fake-model --n 3 --k 1,2 --seed 42 \
+  --fake-script datasets/demo/guiones_fake.json --run-id demo-fake \
+  --fecha 2026-12-21
+```
+
+`--manifest` y `--schema` se aceptan para cuando existan el Manifiesto y el JSON
+Schema v1 del **Banco de tareas**; la verificación offline de ambos queda para
+el ticket 02.
+
+Calidad: `python -m pytest`, `python -m ruff check .`, `python -m ruff format
+--check .` y `python -m mypy src`.
 
 ## Alcance previsto (v0.1)
 
