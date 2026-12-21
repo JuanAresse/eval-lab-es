@@ -8,9 +8,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import jsonschema
-
-from eval_lab_es.dataset import file_sha256, load_tasks, task_to_dict
+from eval_lab_es.dataset import (
+    escribir_manifiesto,
+    file_sha256,
+    generar_manifiesto,
+    load_tasks,
+    verificar_manifiesto,
+)
 from eval_lab_es.providers.base import ChatProvider
 from eval_lab_es.providers.fake import FakeProvider
 from eval_lab_es.report import DEMO_BANNER
@@ -80,8 +84,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Corre una Corrida contra un Banco de tareas con el Proveedor indicado.",
     )
     run.add_argument("--dataset", required=True, help="Banco de tareas en JSONL.")
-    run.add_argument("--manifest", default=None, help="Manifiesto del Banco (se registra su SHA-256).")
-    run.add_argument("--schema", default=None, help="JSON Schema adicional para validar las Tareas.")
+    run.add_argument(
+        "--manifest",
+        default=None,
+        help="Manifiesto del Banco; si se pasa, exige --schema y se verifica antes de correr.",
+    )
+    run.add_argument("--schema", default=None, help="JSON Schema v1 (obligatorio si se pasa --manifest).")
     run.add_argument("--config", required=True, help="Configuración de la corrida en JSON.")
     run.add_argument("--provider", required=True, choices=["fake", "openai-compatible"])
     run.add_argument("--out", required=True, help="Directorio de salida de artefactos.")
@@ -96,6 +104,34 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--fecha", default=None, help="Fecha ISO que fija fecha_inicio/fecha_fin.")
     run.add_argument("--judge-model", default=None, help="Modelo Juez (reservado para ticket 12).")
     run.add_argument("--judge-mode", default=None, choices=["off", "rep0", "all"])
+
+    dataset = subparsers.add_parser(
+        "dataset",
+        help="Genera o verifica el Manifiesto de un Banco de tareas (offline).",
+    )
+    dataset_subparsers = dataset.add_subparsers(dest="dataset_command", required=True)
+
+    dataset_verify = dataset_subparsers.add_parser(
+        "verify",
+        help="Verifica offline hashes, schema, recuentos y composición contra el Manifiesto.",
+    )
+    dataset_verify.add_argument("--dataset", required=True, help="Banco de tareas en JSONL.")
+    dataset_verify.add_argument("--manifest", required=True, help="Manifiesto JSON a verificar.")
+    dataset_verify.add_argument(
+        "--schema",
+        default=None,
+        help="JSON Schema v1 a verificar (default: datasets/schema/task.v1.schema.json).",
+    )
+
+    dataset_manifest = dataset_subparsers.add_parser(
+        "manifest",
+        help="Valida el Banco contra el schema y escribe su Manifiesto v1.",
+    )
+    dataset_manifest.add_argument("--dataset", required=True, help="Banco de tareas en JSONL.")
+    dataset_manifest.add_argument("--schema", required=True, help="JSON Schema v1 del Banco.")
+    dataset_manifest.add_argument("--out", required=True, help="Ruta del Manifiesto JSON de salida.")
+    dataset_manifest.add_argument("--fecha", required=True, help="Fecha de congelamiento YYYY-MM-DD.")
+    dataset_manifest.add_argument("--nota", default="", help="Nota libre para el Manifiesto (default: vacía).")
     return parser
 
 
@@ -186,28 +222,15 @@ def _cmd_run(args: argparse.Namespace) -> int:
     run_id = str(args.run_id if args.run_id is not None else config.get("run_id", "run"))
 
     dataset_path = Path(args.dataset)
-    tasks = load_tasks(dataset_path)
-
-    if args.schema is not None:
-        schema_path = Path(args.schema)
-        try:
-            schema = json.loads(schema_path.read_text(encoding="utf-8"))
-        except OSError as exc:
-            raise ValueError(f"No se pudo leer el JSON Schema {schema_path}: {exc}") from exc
-        except json.JSONDecodeError as exc:
-            raise ValueError(f"El JSON Schema {schema_path} no es JSON válido: {exc}") from exc
-        for task in tasks:
-            try:
-                jsonschema.validate(instance=task_to_dict(task), schema=schema)
-            except jsonschema.ValidationError as exc:
-                raise ValueError(f"La Tarea '{task.id}' no cumple el JSON Schema: {exc.message}") from exc
-
+    schema_path = Path(args.schema) if args.schema is not None else None
     manifest_sha256: str | None = None
     if args.manifest is not None:
+        if schema_path is None:
+            raise ValueError("--schema es obligatorio cuando se pasa --manifest para verificar el Manifiesto")
         manifest_path = Path(args.manifest)
-        if not manifest_path.is_file():
-            raise ValueError(f"No se encontró el Manifiesto: {manifest_path}")
+        verificar_manifiesto(dataset_path, manifest_path, schema_path=schema_path)
         manifest_sha256 = file_sha256(manifest_path)
+    tasks = load_tasks(dataset_path, schema=schema_path)
 
     script_path = Path(args.fake_script) if args.fake_script is not None else find_demo_dir() / "guiones_fake.json"
     proveedor: ChatProvider = FakeProvider.from_file(script_path)
@@ -237,6 +260,24 @@ def _cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_dataset_verify(args: argparse.Namespace) -> int:
+    manifiesto = verificar_manifiesto(args.dataset, args.manifest, schema_path=args.schema)
+    print(f"Manifiesto válido para {args.dataset}: {manifiesto['n_tareas']} Tareas.")
+    return 0
+
+
+def _cmd_dataset_manifest(args: argparse.Namespace) -> int:
+    manifiesto = generar_manifiesto(
+        args.dataset,
+        args.schema,
+        args.fecha,
+        nota=str(args.nota),
+    )
+    ruta = escribir_manifiesto(manifiesto, args.out)
+    print(f"Manifiesto escrito en {ruta}: {manifiesto['n_tareas']} Tareas (sha256_banco={manifiesto['sha256_banco']}).")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Punto de entrada de `eval-lab`."""
     parser = build_parser()
@@ -246,6 +287,11 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_demo(args)
         if args.command == "run":
             return _cmd_run(args)
+        if args.command == "dataset":
+            if args.dataset_command == "verify":
+                return _cmd_dataset_verify(args)
+            if args.dataset_command == "manifest":
+                return _cmd_dataset_manifest(args)
     except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

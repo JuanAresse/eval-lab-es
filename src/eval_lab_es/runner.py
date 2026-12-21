@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
 from collections import deque
 from collections.abc import Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -21,13 +20,11 @@ from eval_lab_es.categories import (
     response_to_trace_step,
     step_to_trace_dict,
 )
-from eval_lab_es.dataset import file_sha256, sha256_canonical
+from eval_lab_es.dataset import composicion, file_sha256, git_commit, sha256_canonical
 from eval_lab_es.metrics import sum_cost
 from eval_lab_es.providers.base import ChatProvider, ProviderError
 from eval_lab_es.report import build_report, write_report
-from eval_lab_es.schemas import CATEGORIAS, Tarea
-
-_ORIGENES = ("nueva", "rag_sin", "vox")
+from eval_lab_es.schemas import Tarea
 
 
 def derive_seed(seed: int, task_id: str, rep: int) -> int:
@@ -41,32 +38,6 @@ def _normalizar_fecha(fecha: str) -> str:
         return datetime.fromisoformat(fecha).isoformat()
     except ValueError as exc:
         raise ValueError(f"Fecha ISO inválida: '{fecha}'") from exc
-
-
-def git_commit() -> str:
-    """Short hash del commit actual o 'desconocido' si no se puede obtener."""
-    try:
-        resultado = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return "desconocido"
-    if resultado.returncode != 0:
-        return "desconocido"
-    return resultado.stdout.strip() or "desconocido"
-
-
-def _composicion(tasks: Sequence[Tarea]) -> dict[str, dict[str, int]]:
-    por_categoria: dict[str, int] = {categoria: 0 for categoria in CATEGORIAS}
-    por_origen: dict[str, int] = {origen: 0 for origen in _ORIGENES}
-    for task in tasks:
-        por_categoria[task.categoria] = por_categoria.get(task.categoria, 0) + 1
-        por_origen[task.origen] = por_origen.get(task.origen, 0) + 1
-    return {"por_categoria": por_categoria, "por_origen": por_origen}
 
 
 @dataclass
@@ -376,7 +347,7 @@ def run_corrida(
             "sha256": dataset_sha256,
             "manifest_sha256": manifest_sha256,
             "n_tareas": len(tasks),
-            "composicion": _composicion(tasks),
+            "composicion": composicion(tasks),
         },
         "config": config,
         "config_sha256": config_sha256,
