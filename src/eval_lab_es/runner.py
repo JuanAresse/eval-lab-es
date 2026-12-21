@@ -22,7 +22,7 @@ from eval_lab_es.categories import (
 )
 from eval_lab_es.dataset import composicion, file_sha256, git_commit, sha256_canonical
 from eval_lab_es.metrics import sum_cost
-from eval_lab_es.providers.base import ChatProvider, ProviderError
+from eval_lab_es.providers.base import ChatProvider, ChatResponse, ProviderError
 from eval_lab_es.report import build_report, write_report
 from eval_lab_es.schemas import Tarea
 
@@ -44,6 +44,43 @@ def _normalizar_fecha(fecha: str) -> str:
 class _ResultadoIntento:
     attempt: dict[str, Any]
     trace: dict[str, Any]
+    usage_opencode: dict[str, Any] | None = None
+
+
+def _resumen_usage_opencode(
+    responses: Sequence[ChatResponse],
+    provider_name: str,
+) -> dict[str, Any] | None:
+    """Resumen por modelo de `usage.opencode` + tokens/requests para run.json."""
+    if not responses:
+        return None
+    con_usage = [response for response in responses if response.provider_usage is not None]
+    if provider_name == "fake" and not con_usage:
+        return None
+    list_cost: float | None = None
+    allowance: float | None = None
+    prompt_tokens = 0
+    completion_tokens = 0
+    total_tokens = 0
+    for response in responses:
+        prompt_tokens += response.prompt_tokens
+        completion_tokens += response.completion_tokens
+        total_tokens += response.total_tokens
+        usage = response.provider_usage
+        if usage is None:
+            continue
+        costo = usage.get("list_cost")
+        if isinstance(costo, (int, float)) and not isinstance(costo, bool) and costo >= 0:
+            list_cost = float(costo) if list_cost is None else list_cost + float(costo)
+        allowance_valor = usage.get("allowance")
+        if isinstance(allowance_valor, (int, float)) and not isinstance(allowance_valor, bool):
+            allowance = float(allowance_valor)
+    return {
+        "list_cost_usd": list_cost,
+        "allowance_usd": allowance,
+        "tokens": {"prompt": prompt_tokens, "completion": completion_tokens, "total": total_tokens},
+        "requests": len(responses),
+    }
 
 
 def _ejecutar_intento(
@@ -55,8 +92,9 @@ def _ejecutar_intento(
     model: str,
     repeticion: int,
     seed: int,
-    temperature: float,
+    temperature: float | None,
     max_tokens: int,
+    reasoning_effort: str | None = None,
 ) -> _ResultadoIntento:
     trace_id = f"{run_id}:{model}:{task.id}:{repeticion}"
     ctx = ExecutionContext(
@@ -67,6 +105,7 @@ def _ejecutar_intento(
         seed=seed,
         temperature=temperature,
         max_tokens=max_tokens,
+        reasoning_effort=reasoning_effort,
     )
     outcome: Outcome | None = None
     verdict: Verdict
@@ -150,7 +189,11 @@ def _ejecutar_intento(
             "total": total_tokens,
         },
     }
-    return _ResultadoIntento(attempt=attempt, trace=trace)
+    return _ResultadoIntento(
+        attempt=attempt,
+        trace=trace,
+        usage_opencode=_resumen_usage_opencode(responses, provider_name),
+    )
 
 
 def _escribir_texto(ruta: Path, texto: str) -> None:
@@ -164,6 +207,37 @@ def _escribir_json(ruta: Path, datos: Any) -> None:
 def _escribir_jsonl(ruta: Path, registros: Sequence[Mapping[str, Any]]) -> None:
     contenido = "".join(json.dumps(registro, ensure_ascii=False) + "\n" for registro in registros)
     _escribir_texto(ruta, contenido)
+
+
+def _acumular_usage_opencode(
+    acumulado: dict[str, dict[str, Any]],
+    modelo: str,
+    entrada: dict[str, Any] | None,
+) -> None:
+    if entrada is None:
+        return
+    actual = acumulado.get(modelo)
+    if actual is None:
+        acumulado[modelo] = {
+            "list_cost_usd": entrada["list_cost_usd"],
+            "allowance_usd": entrada["allowance_usd"],
+            "tokens": dict(entrada["tokens"]),
+            "requests": int(entrada["requests"]),
+        }
+        return
+    if entrada["list_cost_usd"] is not None:
+        actual["list_cost_usd"] = (
+            float(entrada["list_cost_usd"])
+            if actual["list_cost_usd"] is None
+            else float(actual["list_cost_usd"]) + float(entrada["list_cost_usd"])
+        )
+    if entrada["allowance_usd"] is not None:
+        actual["allowance_usd"] = float(entrada["allowance_usd"])
+    tokens_actual: dict[str, Any] = actual["tokens"]
+    tokens_nuevos: dict[str, Any] = entrada["tokens"]
+    for clave in ("prompt", "completion", "total"):
+        tokens_actual[clave] = int(tokens_actual.get(clave, 0)) + int(tokens_nuevos.get(clave, 0))
+    actual["requests"] = int(actual["requests"]) + int(entrada["requests"])
 
 
 def run_corrida(
@@ -181,12 +255,14 @@ def run_corrida(
     max_workers: int = 2,
     budget_usd: float | None = 5.0,
     budget_per_model_usd: float | None = None,
-    temperature: float = 0.0,
+    temperature: float | None = 0.0,
     max_tokens: int = 1024,
+    reasoning_effort: str | None = None,
     judge_model: str | None = None,
     judge_mode: str = "off",
     fecha: str | None = None,
     manifest_sha256: str | None = None,
+    base_url: str | None = None,
 ) -> dict[str, Any]:
     """Ejecuta una Corrida completa y escribe run.json, attempts/traces JSONL y reporte.
 
@@ -233,10 +309,12 @@ def run_corrida(
         "semilla": seed,
         "temperatura": temperature,
         "max_tokens": max_tokens,
+        "reasoning_effort": reasoning_effort,
         "presupuesto_usd": budget_usd,
         "presupuesto_por_modelo_usd": budget_per_model_usd,
         "max_workers": max_workers,
         "juez": {"modelo": judge_model, "modo": judge_mode},
+        "base_url": base_url,
     }
     config_sha256 = sha256_canonical(config)
 
@@ -248,20 +326,29 @@ def run_corrida(
 
     attempts: list[dict[str, Any]] = []
     traces: list[dict[str, Any]] = []
+    usage_opencode: dict[str, dict[str, Any]] = {}
     costo_global = 0.0
     costo_por_modelo: dict[str, float] = {modelo: 0.0 for modelo in modelos}
     motivo_cierre: str | None = None
+    motivo_proveedor: str | None = None
     omitidos = 0
 
     def registrar(resultado: _ResultadoIntento) -> None:
-        nonlocal costo_global
+        nonlocal costo_global, motivo_proveedor
         attempts.append(resultado.attempt)
         traces.append(resultado.trace)
+        modelo_resultado = str(resultado.attempt["modelo"])
+        _acumular_usage_opencode(usage_opencode, modelo_resultado, resultado.usage_opencode)
         costo = resultado.attempt.get("costo_usd")
         if costo is not None:
             costo_global += float(costo)
-            modelo_resultado = str(resultado.attempt["modelo"])
             costo_por_modelo[modelo_resultado] = costo_por_modelo.get(modelo_resultado, 0.0) + float(costo)
+        error = resultado.attempt.get("error")
+        if isinstance(error, Mapping) and error.get("codigo") == "presupuesto_agotado":
+            if motivo_proveedor is None:
+                motivo_proveedor = (
+                    f"presupuesto agotado informado por el Proveedor en el intento {resultado.attempt.get('trace_id')}"
+                )
 
     def motivo_presupuesto(modelo: str) -> str | None:
         if budget_usd is not None and costo_global >= budget_usd:
@@ -293,6 +380,7 @@ def run_corrida(
             seed=semilla_intento,
             temperature=temperature,
             max_tokens=max_tokens,
+            reasoning_effort=reasoning_effort,
         )
 
     def drenar_uno() -> None:
@@ -320,6 +408,9 @@ def run_corrida(
     if omitidos:
         estado = "incompleta_por_presupuesto"
         motivo_cierre = f"{motivo_cierre} (intentos omitidos: {omitidos})"
+    elif motivo_proveedor is not None:
+        estado = "incompleta_por_presupuesto"
+        motivo_cierre = motivo_proveedor
     else:
         estado = "completa"
         motivo_cierre = None
@@ -336,6 +427,7 @@ def run_corrida(
         "fecha_fin": fecha_fin,
         "provider": provider_name,
         "modelos": modelos,
+        "base_url": base_url,
         "n": n,
         "k": lista_ks,
         "semilla": seed,
@@ -352,7 +444,7 @@ def run_corrida(
         "config": config,
         "config_sha256": config_sha256,
         "juez": {"modelo": judge_model, "modo": judge_mode},
-        "usage_opencode": {},
+        "usage_opencode": usage_opencode,
         "costo_total_usd": sum_cost([attempt.get("costo_usd") for attempt in attempts]),
         "estado": estado,
         "motivo_cierre": motivo_cierre,

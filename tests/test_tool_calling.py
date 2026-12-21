@@ -208,6 +208,7 @@ def test_execute_arma_mensajes_de_tool_y_contexto_de_proveedor() -> None:
         seed=123,
         temperature=0.2,
         max_tokens=321,
+        reasoning_effort="low",
     )
     outcome = execute(tarea, ctx)
     assert outcome.respuesta_final == "Listo: 12 °C."
@@ -217,6 +218,7 @@ def test_execute_arma_mensajes_de_tool_y_contexto_de_proveedor() -> None:
     assert primero.model == "modelo-x"
     assert primero.seed == 123
     assert primero.temperature == 0.2
+    assert primero.reasoning_effort == "low"
     assert primero.max_tokens == 321
     assert primero.context == {"task_id": tarea.id, "repeticion": 2, "paso": 0}
     assert [t.name for t in primero.tools or []] == ["consultar_clima", "listar_calendario", "crear_evento"]

@@ -68,9 +68,10 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage]
     tools: list[ToolSpec] | None = None
     response_format: dict[str, Any] | None = None
-    temperature: float = 0.0
+    temperature: float | None = None
     max_tokens: int = 1024
     seed: int | None = None
+    reasoning_effort: str | None = None
     # Metadatos de ejecución para proveedores guionados/replay (task_id, repeticion, paso).
     context: dict[str, Any] = Field(default_factory=dict)
 
