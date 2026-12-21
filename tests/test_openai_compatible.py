@@ -1,0 +1,636 @@
+"""Tests del Proveedor OpenAI-compatible contra un transporte HTTP simulado (sin red real)."""
+
+import json
+import logging
+from collections.abc import Callable
+from typing import Any
+
+import httpx
+import pytest
+
+from eval_lab_es.providers.base import (
+    ChatMessage,
+    ChatRequest,
+    ProviderError,
+    ToolCall,
+    ToolSpec,
+)
+from eval_lab_es.providers.openai_compatible import USER_AGENT, OpenAICompatibleProvider
+
+SECRET = "sk-prueba-secreta-0123456789"
+BASE_URL = "https://go.test/openai/v1"
+
+
+def _request(**overrides: Any) -> ChatRequest:
+    datos: dict[str, Any] = {
+        "model": "deepseek-v4.1-flash",
+        "messages": [
+            ChatMessage(role="system", content="Sos útil"),
+            ChatMessage(role="user", content="Consultá el clima"),
+            ChatMessage(
+                role="assistant",
+                content=None,
+                tool_calls=[ToolCall(id="call_a", name="consultar_clima", arguments={"ciudad": "Madrid"})],
+            ),
+            ChatMessage(
+                role="tool",
+                tool_call_id="call_a",
+                name="consultar_clima",
+                content='{"temperatura_c": 12}',
+            ),
+        ],
+        "tools": [
+            ToolSpec(
+                name="consultar_clima",
+                description="Consulta el clima",
+                parameters={"type": "object", "properties": {"ciudad": {"type": "string"}}},
+            )
+        ],
+        "temperature": 0.0,
+        "max_tokens": 256,
+        "seed": 42,
+        "reasoning_effort": "low",
+        "context": {"task_id": "tc-uno", "repeticion": 1, "paso": 0},
+    }
+    datos.update(overrides)
+    return ChatRequest(**datos)
+
+
+def _respuesta(
+    content: str | None = "Listo",
+    *,
+    tool_calls: list[dict[str, Any]] | None = None,
+    usage: dict[str, Any] | None = None,
+    finish_reason: str = "stop",
+) -> dict[str, Any]:
+    mensaje: dict[str, Any] = {"role": "assistant", "content": content}
+    if tool_calls is not None:
+        mensaje["tool_calls"] = tool_calls
+    return {
+        "id": "chatcmpl-1",
+        "object": "chat.completion",
+        "choices": [{"index": 0, "message": mensaje, "finish_reason": finish_reason}],
+        "usage": usage
+        or {
+            "prompt_tokens": 120,
+            "completion_tokens": 30,
+            "total_tokens": 150,
+        },
+    }
+
+
+def _proveedor(handler: Callable[[httpx.Request], httpx.Response], **overrides: Any) -> OpenAICompatibleProvider:
+    opciones: dict[str, Any] = {
+        "base_url": BASE_URL,
+        "api_key": SECRET,
+        "session_id": "eval-lab-es-run-1",
+        "transport": httpx.MockTransport(handler),
+        "retry_backoff_s": 0.0,
+        "sleep": lambda _segundos: None,
+    }
+    opciones.update(overrides)
+    return OpenAICompatibleProvider(**opciones)
+
+
+def test_arma_request_valido_y_parsea_tool_calls_usage_y_list_cost() -> None:
+    capturado: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        capturado.append(request)
+        return httpx.Response(
+            200,
+            json=_respuesta(
+                content=None,
+                finish_reason="tool_calls",
+                tool_calls=[
+                    {
+                        "id": "call_b",
+                        "type": "function",
+                        "function": {
+                            "name": "crear_evento",
+                            "arguments": '{"titulo": "Llevar abrigo", "hora": "08:00"}',
+                        },
+                    }
+                ],
+                usage={
+                    "prompt_tokens": 120,
+                    "completion_tokens": 30,
+                    "total_tokens": 150,
+                    "cost": 0,
+                    "opencode": {
+                        "billing_source": "go-plus",
+                        "list_cost": 0.00042,
+                        "allowance": 0.99,
+                        "prompt_tokens": 120,
+                        "completion_tokens": 30,
+                    },
+                },
+            ),
+        )
+
+    proveedor = _proveedor(handler)
+    respuesta = proveedor.complete(_request())
+
+    assert len(capturado) == 1
+    request = capturado[0]
+    assert request.method == "POST"
+    assert str(request.url) == f"{BASE_URL}/chat/completions"
+    assert request.headers["authorization"] == f"Bearer {SECRET}"
+    assert request.headers["content-type"] == "application/json"
+    assert request.headers["user-agent"] == USER_AGENT == "eval-lab-es/0.1"
+    assert request.headers["x-opencode-session"] == "eval-lab-es-run-1"
+
+    body = json.loads(request.content.decode("utf-8"))
+    assert body["model"] == "deepseek-v4.1-flash"
+    assert body["max_tokens"] == 256
+    assert body["temperature"] == 0.0
+    assert body["seed"] == 42
+    assert body["reasoning_effort"] == "low"
+    assert "response_format" not in body
+    assert body["messages"][0] == {"role": "system", "content": "Sos útil"}
+    assert body["messages"][1] == {"role": "user", "content": "Consultá el clima"}
+    asistente = body["messages"][2]
+    assert asistente["role"] == "assistant"
+    assert asistente["content"] is None
+    assert asistente["tool_calls"][0]["id"] == "call_a"
+    assert asistente["tool_calls"][0]["type"] == "function"
+    assert asistente["tool_calls"][0]["function"]["name"] == "consultar_clima"
+    assert json.loads(asistente["tool_calls"][0]["function"]["arguments"]) == {"ciudad": "Madrid"}
+    tool = body["messages"][3]
+    assert tool["role"] == "tool"
+    assert tool["tool_call_id"] == "call_a"
+    assert tool["content"] == '{"temperatura_c": 12}'
+    assert body["tools"] == [
+        {
+            "type": "function",
+            "function": {
+                "name": "consultar_clima",
+                "description": "Consulta el clima",
+                "parameters": {"type": "object", "properties": {"ciudad": {"type": "string"}}},
+            },
+        }
+    ]
+
+    assert respuesta.content == ""
+    assert len(respuesta.tool_calls) == 1
+    assert respuesta.tool_calls[0] == ToolCall(
+        id="call_b", name="crear_evento", arguments={"titulo": "Llevar abrigo", "hora": "08:00"}
+    )
+    assert respuesta.finish_reason == "tool_calls"
+    assert respuesta.prompt_tokens == 120
+    assert respuesta.completion_tokens == 30
+    assert respuesta.total_tokens == 150
+    assert respuesta.cost_usd == pytest.approx(0.00042)
+    assert respuesta.provider_usage == {
+        "billing_source": "go-plus",
+        "list_cost": 0.00042,
+        "allowance": 0.99,
+        "prompt_tokens": 120,
+        "completion_tokens": 30,
+    }
+    assert respuesta.raw["id"] == "chatcmpl-1"
+    assert respuesta.latency_ms >= 0.0
+
+
+def test_omite_campos_opcionales_none_y_envia_response_format() -> None:
+    capturado: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        capturado.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json=_respuesta(
+                content='{"ok": true}',
+                usage={"prompt_tokens": 2000, "completion_tokens": 1000, "total_tokens": 3000},
+            ),
+        )
+
+    proveedor = _proveedor(handler, precios={"deepseek-v4.1-flash": (0.15, 0.60)})
+    respuesta = proveedor.complete(
+        _request(
+            model="deepseek-v4.1-flash",
+            messages=[ChatMessage(role="user", content="Devolvé JSON")],
+            tools=None,
+            temperature=None,
+            reasoning_effort=None,
+            seed=None,
+            response_format={"type": "json_object"},
+            max_tokens=128,
+        )
+    )
+
+    body = capturado[0]
+    assert body["messages"] == [{"role": "user", "content": "Devolvé JSON"}]
+    assert body["response_format"] == {"type": "json_object"}
+    assert body["max_tokens"] == 128
+    for campo in ("temperature", "reasoning_effort", "seed", "tools"):
+        assert campo not in body
+
+    assert respuesta.content == '{"ok": true}'
+    assert respuesta.tool_calls == []
+    assert respuesta.finish_reason == "stop"
+    assert respuesta.provider_usage is None
+    # 2000 * 0.15 / 1e6 + 1000 * 0.60 / 1e6 = 0.0003 + 0.0006 = 0.0009.
+    assert respuesta.cost_usd == pytest.approx(0.0009)
+
+
+def test_tools_vacio_se_omite_del_body() -> None:
+    capturado: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        capturado.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(200, json=_respuesta())
+
+    _proveedor(handler).complete(_request(tools=[]))
+    assert "tools" not in capturado[0]
+
+
+def test_precio_por_tabla_en_dict_y_list_cost_tiene_prioridad() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=_respuesta(
+                usage={
+                    "prompt_tokens": 100,
+                    "completion_tokens": 50,
+                    "total_tokens": 150,
+                    "opencode": {"billing_source": "go-plus", "list_cost": 0.001, "allowance": 1.0},
+                }
+            ),
+        )
+
+    proveedor = _proveedor(
+        handler,
+        precios={"deepseek-v4.1-flash": {"entrada_por_millon": 100.0, "salida_por_millon": 200.0}},
+    )
+    respuesta = proveedor.complete(_request())
+    assert respuesta.cost_usd == pytest.approx(0.001)
+    assert respuesta.provider_usage is not None
+    assert respuesta.provider_usage["list_cost"] == 0.001
+
+
+def test_sin_precio_configurado_ni_list_cost_el_costo_es_none_no_cero() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=_respuesta(
+                usage={
+                    "prompt_tokens": 100,
+                    "completion_tokens": 50,
+                    "total_tokens": 150,
+                    "cost": 0,
+                    "opencode": {"billing_source": "go-plus", "allowance": 1.0},
+                }
+            ),
+        )
+
+    proveedor = _proveedor(handler, precios=None)
+    respuesta = proveedor.complete(_request())
+    assert respuesta.cost_usd is None
+    assert respuesta.provider_usage == {"billing_source": "go-plus", "allowance": 1.0}
+
+
+def test_precio_con_dict_parcial_no_es_invalido_si_ambos_estan() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=_respuesta(usage={"prompt_tokens": 1000, "completion_tokens": 500, "total_tokens": 1500}),
+        )
+
+    proveedor = _proveedor(
+        handler,
+        precios={"deepseek-v4.1-flash": {"precio_entrada_por_millon_usd": 1.0, "precio_salida_por_millon_usd": 2.0}},
+    )
+    # 1000 * 1.0 / 1e6 + 500 * 2.0 / 1e6 = 0.001 + 0.001 = 0.002.
+    assert proveedor.complete(_request()).cost_usd == pytest.approx(0.002)
+
+
+@pytest.mark.parametrize(
+    ("status", "codigo", "retryable"),
+    [
+        (401, "autenticacion", False),
+        (403, "autenticacion", False),
+        (429, "limite_velocidad", True),
+        (500, "servidor", True),
+        (503, "servidor", True),
+        (400, "peticion_invalida", False),
+        (404, "http_error", False),
+        (402, "http_error", False),
+    ],
+)
+def test_errores_http_tipificados_y_sin_filtrar_la_clave(
+    status: int, codigo: str, retryable: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    llamadas = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        return httpx.Response(status, json={"error": {"message": f"rechazado con clave {SECRET}"}})
+
+    proveedor = _proveedor(handler)
+    with caplog.at_level(logging.DEBUG):
+        with pytest.raises(ProviderError) as excinfo:
+            proveedor.complete(_request())
+
+    exc = excinfo.value
+    assert exc.code == codigo
+    assert exc.retryable is retryable
+    assert llamadas["n"] == (2 if retryable else 1)
+    assert SECRET not in str(exc)
+    assert SECRET not in exc.message
+    assert SECRET not in repr(proveedor)
+    assert SECRET not in caplog.text
+    assert "Bearer" not in str(exc)
+
+
+def test_respuesta_con_json_roto_es_respuesta_invalida_sin_reintento() -> None:
+    llamadas = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        return httpx.Response(200, text="esto no es json")
+
+    proveedor = _proveedor(handler, max_retries=3)
+    with pytest.raises(ProviderError) as excinfo:
+        proveedor.complete(_request())
+    assert excinfo.value.code == "respuesta_invalida"
+    assert excinfo.value.retryable is False
+    assert llamadas["n"] == 1
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"choices": []},
+        {"choices": [{"message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}]},
+    ],
+)
+def test_respuestas_estructuradas_invalidas(payload: dict[str, Any]) -> None:
+    if "choices" in payload and payload["choices"]:
+        # Simula tool_calls con argumentos que no son JSON válido.
+        payload = {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {"id": "call_x", "type": "function", "function": {"name": "x", "arguments": "{roto"}}
+                        ],
+                    },
+                    "finish_reason": "tool_calls",
+                }
+            ]
+        }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=payload)
+
+    with pytest.raises(ProviderError) as excinfo:
+        _proveedor(handler).complete(_request())
+    assert excinfo.value.code == "respuesta_invalida"
+
+
+def test_tool_call_sin_arguments_usa_objeto_vacio() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=_respuesta(
+                content=None,
+                finish_reason="tool_calls",
+                tool_calls=[{"id": "call_z", "type": "function", "function": {"name": "listar_archivos"}}],
+            ),
+        )
+
+    respuesta = _proveedor(handler).complete(_request())
+    assert respuesta.tool_calls == [ToolCall(id="call_z", name="listar_archivos", arguments={})]
+
+
+def test_timeout_se_tipifica_y_reintenta_solo_hasta_max_retries() -> None:
+    llamadas = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        raise httpx.ReadTimeout("demasiado lento", request=request)
+
+    dormidas: list[float] = []
+    proveedor = _proveedor(handler, max_retries=1, retry_backoff_s=0.25, sleep=dormidas.append)
+    with pytest.raises(ProviderError) as excinfo:
+        proveedor.complete(_request())
+    assert excinfo.value.code == "tiempo_agotado"
+    assert excinfo.value.retryable is True
+    assert llamadas["n"] == 2
+    assert dormidas == [0.25]
+    assert SECRET not in str(excinfo.value)
+
+
+def test_reintentos_acotados_con_backoff_exponencial_para_429_y_5xx() -> None:
+    llamadas = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        if llamadas["n"] == 1:
+            return httpx.Response(429, json={"error": {"message": "lento"}})
+        if llamadas["n"] == 2:
+            return httpx.Response(503, text="caído")
+        return httpx.Response(200, json=_respuesta(content="al fin"))
+
+    dormidas: list[float] = []
+    proveedor = _proveedor(handler, max_retries=2, retry_backoff_s=0.25, sleep=dormidas.append)
+    respuesta = proveedor.complete(_request())
+    assert respuesta.content == "al fin"
+    assert llamadas["n"] == 3
+    assert dormidas == [0.25, 0.5]
+
+
+def test_timeout_luego_exito_y_error_no_retryable_no_reintenta() -> None:
+    estado = {"n": 0}
+
+    def handler_timeout(request: httpx.Request) -> httpx.Response:
+        estado["n"] += 1
+        if estado["n"] == 1:
+            raise httpx.ReadTimeout("timeout", request=request)
+        return httpx.Response(200, json=_respuesta(content="recuperado"))
+
+    dormidas: list[float] = []
+    proveedor = _proveedor(handler_timeout, max_retries=1, retry_backoff_s=0.1, sleep=dormidas.append)
+    assert proveedor.complete(_request()).content == "recuperado"
+    assert estado["n"] == 2
+    assert dormidas == [0.1]
+
+    llamadas = {"n": 0}
+
+    def handler_400(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        return httpx.Response(400, json={"error": {"message": "falta json"}})
+
+    proveedor2 = _proveedor(handler_400, max_retries=5, sleep=dormidas.append)
+    with pytest.raises(ProviderError) as excinfo:
+        proveedor2.complete(_request())
+    assert excinfo.value.code == "peticion_invalida"
+    assert llamadas["n"] == 1
+    assert dormidas == [0.1]
+
+
+def test_error_de_conexion_es_http_error_no_retryable() -> None:
+    llamadas = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        raise httpx.ConnectError("sin ruta", request=request)
+
+    with pytest.raises(ProviderError) as excinfo:
+        _proveedor(handler, max_retries=2).complete(_request())
+    assert excinfo.value.code == "http_error"
+    assert excinfo.value.retryable is False
+    assert llamadas["n"] == 1
+
+
+def test_latencia_se_mide_con_reloj_inyectado_sobre_perf_counter() -> None:
+    tiempos = iter([10.0, 10.25])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=_respuesta(content="ok"))
+
+    proveedor = _proveedor(handler, clock=lambda: next(tiempos))
+    respuesta = proveedor.complete(_request())
+    assert respuesta.latency_ms == pytest.approx(250.0)
+
+
+def test_presupuesto_global_agotado_detiene_antes_del_siguiente_request() -> None:
+    llamadas = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        return httpx.Response(
+            200,
+            json=_respuesta(
+                usage={
+                    "prompt_tokens": 10,
+                    "completion_tokens": 5,
+                    "total_tokens": 15,
+                    "opencode": {"billing_source": "go-plus", "list_cost": 0.0006, "allowance": 0.5},
+                }
+            ),
+        )
+
+    proveedor = _proveedor(handler, presupuesto_usd=0.001)
+    assert proveedor.complete(_request()).cost_usd == pytest.approx(0.0006)
+    assert proveedor.complete(_request()).cost_usd == pytest.approx(0.0006)
+    with pytest.raises(ProviderError) as excinfo:
+        proveedor.complete(_request())
+    assert excinfo.value.code == "presupuesto_agotado"
+    assert excinfo.value.retryable is False
+    assert llamadas["n"] == 2
+    assert "Presupuesto global agotado" in excinfo.value.message
+
+
+def test_presupuesto_por_modelo_agotado_solo_bloquea_ese_modelo() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=_respuesta(
+                usage={
+                    "prompt_tokens": 10,
+                    "completion_tokens": 5,
+                    "total_tokens": 15,
+                    "opencode": {"billing_source": "go-plus", "list_cost": 0.001, "allowance": 0.5},
+                }
+            ),
+        )
+
+    proveedor = _proveedor(handler, presupuesto_usd=None, presupuesto_por_modelo_usd=0.001)
+    assert proveedor.complete(_request(model="modelo-a")).cost_usd == pytest.approx(0.001)
+    with pytest.raises(ProviderError) as excinfo:
+        proveedor.complete(_request(model="modelo-a"))
+    assert excinfo.value.code == "presupuesto_agotado"
+    assert "modelo-a" in excinfo.value.message
+    assert proveedor.complete(_request(model="modelo-b")).cost_usd == pytest.approx(0.001)
+
+
+def test_presupuesto_cero_bloquea_sin_llamar_al_transporte() -> None:
+    llamadas = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        return httpx.Response(200, json=_respuesta())
+
+    proveedor = _proveedor(handler, presupuesto_usd=0.0)
+    with pytest.raises(ProviderError) as excinfo:
+        proveedor.complete(_request())
+    assert excinfo.value.code == "presupuesto_agotado"
+    assert llamadas["n"] == 0
+
+
+def test_register_cost_acumula_y_none_no_cuenta() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=_respuesta())
+
+    proveedor = _proveedor(handler, presupuesto_usd=1.0)
+    proveedor.register_cost("modelo-a", None)
+    proveedor.register_cost("modelo-a", 0.4)
+    proveedor.register_cost("modelo-a", 0.3)
+    # 0.7 < 1.0 todavía permite un request; registrar 0.3 más bloquea.
+    assert proveedor.complete(_request(model="modelo-a")).content == "Listo"
+    proveedor.register_cost("modelo-a", 0.3)
+    with pytest.raises(ProviderError) as excinfo:
+        proveedor.complete(_request(model="modelo-a"))
+    assert excinfo.value.code == "presupuesto_agotado"
+
+
+def test_resumen_usage_opencode_por_modelo() -> None:
+    respuestas = iter(
+        [
+            {
+                "prompt_tokens": 10,
+                "completion_tokens": 5,
+                "total_tokens": 15,
+                "opencode": {"billing_source": "go-plus", "list_cost": 0.0002, "allowance": 1.0},
+            },
+            {
+                "prompt_tokens": 20,
+                "completion_tokens": 10,
+                "total_tokens": 30,
+                "opencode": {"billing_source": "go-plus", "list_cost": 0.0003, "allowance": 0.8},
+            },
+        ]
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=_respuesta(usage=next(respuestas)))
+
+    proveedor = _proveedor(handler)
+    proveedor.complete(_request(model="modelo-a"))
+    proveedor.complete(_request(model="modelo-a"))
+    assert proveedor.usage_opencode == {
+        "modelo-a": {
+            "list_cost_usd": pytest.approx(0.0005),
+            "allowance_usd": pytest.approx(0.8),
+            "tokens": {"prompt": 30, "completion": 15, "total": 45},
+            "requests": 2,
+        }
+    }
+
+
+def test_construccion_valida_parametros_y_no_expone_la_clave() -> None:
+    with pytest.raises(ProviderError) as excinfo:
+        OpenAICompatibleProvider(base_url=BASE_URL, api_key="", session_id="s")
+    assert excinfo.value.code == "sin_clave"
+
+    with pytest.raises(ValueError, match="session_id"):
+        OpenAICompatibleProvider(base_url=BASE_URL, api_key=SECRET, session_id="")
+
+    with pytest.raises(ValueError, match="max_retries"):
+        OpenAICompatibleProvider(base_url=BASE_URL, api_key=SECRET, session_id="s", max_retries=-1)
+
+    with pytest.raises(ValueError, match="timeout_s"):
+        OpenAICompatibleProvider(base_url=BASE_URL, api_key=SECRET, session_id="s", timeout_s=0)
+
+    with pytest.raises(ValueError, match="presupuesto_usd"):
+        OpenAICompatibleProvider(base_url=BASE_URL, api_key=SECRET, session_id="s", presupuesto_usd=-1.0)
+
+    proveedor = OpenAICompatibleProvider(base_url=BASE_URL + "/", api_key=SECRET, session_id="s")
+    assert SECRET not in repr(proveedor)
+    assert SECRET not in str(proveedor)
+    assert proveedor.base_url == BASE_URL

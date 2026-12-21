@@ -40,8 +40,9 @@ class ExecutionContext:
     task_id: str
     repeticion: int
     seed: int | None = None
-    temperature: float = 0.0
+    temperature: float | None = 0.0
     max_tokens: int = 1024
+    reasoning_effort: str | None = None
     responses: list[ChatResponse] = field(default_factory=list, init=False, repr=False)
 
     def complete(
@@ -61,6 +62,7 @@ class ExecutionContext:
             temperature=self.temperature,
             max_tokens=self.max_tokens,
             seed=self.seed,
+            reasoning_effort=self.reasoning_effort,
             context={"task_id": self.task_id, "repeticion": self.repeticion, "paso": paso},
         )
         response = self.provider.complete(request)

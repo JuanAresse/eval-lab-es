@@ -164,3 +164,19 @@ def test_chat_request_serializa_herramientas() -> None:
     datos = req.model_dump()
     assert datos["tools"][0]["name"] == "consultar_clima"
     assert datos["context"] == {"task_id": "tc-uno", "repeticion": 1, "paso": 0}
+
+
+def test_chat_request_temperature_y_reasoning_effort_son_opcionales() -> None:
+    req = ChatRequest(model="m", messages=[ChatMessage(role="user", content="hola")])
+    assert req.temperature is None
+    assert req.reasoning_effort is None
+    assert req.seed is None
+
+    con_opciones = ChatRequest(
+        model="m",
+        messages=[ChatMessage(role="user", content="hola")],
+        temperature=0.25,
+        reasoning_effort="low",
+    )
+    assert con_opciones.temperature == 0.25
+    assert con_opciones.reasoning_effort == "low"

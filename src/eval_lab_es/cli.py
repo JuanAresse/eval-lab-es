@@ -10,9 +10,17 @@ from typing import Any
 
 import jsonschema
 
+from eval_lab_es.config import (
+    load_api_key,
+    load_models_config,
+    parse_run_config,
+    price_table,
+    resolve_base_url,
+)
 from eval_lab_es.dataset import file_sha256, load_tasks, task_to_dict
-from eval_lab_es.providers.base import ChatProvider
+from eval_lab_es.providers.base import ChatProvider, ProviderError
 from eval_lab_es.providers.fake import FakeProvider
+from eval_lab_es.providers.openai_compatible import OpenAICompatibleProvider
 from eval_lab_es.report import DEMO_BANNER
 from eval_lab_es.runner import run_corrida
 
@@ -83,14 +91,22 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--manifest", default=None, help="Manifiesto del Banco (se registra su SHA-256).")
     run.add_argument("--schema", default=None, help="JSON Schema adicional para validar las Tareas.")
     run.add_argument("--config", required=True, help="Configuración de la corrida en JSON.")
-    run.add_argument("--provider", required=True, choices=["fake", "openai-compatible"])
+    run.add_argument(
+        "--provider",
+        default="fake",
+        choices=["fake", "openai-compatible"],
+        help="Proveedor de chat (default: fake).",
+    )
     run.add_argument("--out", required=True, help="Directorio de salida de artefactos.")
     run.add_argument("--models", default=None, help="Modelos separados por comas.")
     run.add_argument("--n", type=int, default=None, help="Repeticiones por Tarea (N).")
     run.add_argument("--k", default=None, help="Valores de k separados por comas (p. ej. 1,2).")
     run.add_argument("--seed", type=int, default=None, help="Semilla base (default: 42).")
     run.add_argument("--budget-usd", type=float, default=None, help="Tope de costo total en USD.")
+    run.add_argument("--budget-per-model-usd", type=float, default=None, help="Tope de costo por modelo en USD.")
     run.add_argument("--max-workers", type=int, default=None, help="Concurrencia (default: 2).")
+    run.add_argument("--max-tokens", type=int, default=None, help="Máximo de tokens de salida por request.")
+    run.add_argument("--reasoning-effort", default=None, help="Esfuerzo de razonamiento (p. ej. low).")
     run.add_argument("--fake-script", default=None, help="Guion JSON del Proveedor falso.")
     run.add_argument("--run-id", default=None, help="Identificador de la corrida.")
     run.add_argument("--fecha", default=None, help="Fecha ISO que fija fecha_inicio/fecha_fin.")
@@ -146,44 +162,45 @@ def _cmd_demo(args: argparse.Namespace) -> int:
 
 def _cmd_run(args: argparse.Namespace) -> int:
     config = _cargar_config(args.config)
+    run_cfg = parse_run_config(config)
     provider_name = str(args.provider)
-    if provider_name != "fake":
-        raise ValueError(
-            f"El proveedor '{provider_name}' estará disponible en el ticket 03; para la demo usá --provider fake."
-        )
-
-    juez_cfg_crudo = config.get("juez")
-    juez_cfg: dict[str, Any] = juez_cfg_crudo if isinstance(juez_cfg_crudo, dict) else {}
+    if provider_name not in ("fake", "openai-compatible"):
+        raise ValueError(f"Proveedor desconocido: '{provider_name}'")
 
     if args.models is not None:
         modelos = _lista_csv(args.models)
     else:
-        crudos = config.get("modelos", config.get("models"))
-        modelos = [str(modelo) for modelo in crudos] if isinstance(crudos, list) else []
+        modelos = list(run_cfg.modelos)
     if not modelos:
-        modelos = [DEMO_MODEL]
+        if provider_name == "fake":
+            modelos = [DEMO_MODEL]
+        else:
+            raise ValueError(
+                "Se requiere al menos un modelo para --provider openai-compatible (--models o 'modelos' en la config)"
+            )
 
-    n = int(args.n if args.n is not None else config.get("n", 1))
+    n = int(args.n if args.n is not None else run_cfg.n)
     if args.k is not None:
         ks = _lista_ks(args.k)
-    elif isinstance(config.get("k"), list):
-        ks = [int(k) for k in config["k"]]
+    elif run_cfg.k is not None:
+        ks = list(run_cfg.k)
     else:
         ks = [1, 2] if n >= 2 else [1]
 
-    seed = int(args.seed if args.seed is not None else config.get("semilla", config.get("seed", DEMO_SEED)))
-    presupuesto_crudo = (
-        args.budget_usd if args.budget_usd is not None else config.get("presupuesto_usd", config.get("budget_usd", 5.0))
+    seed = int(args.seed if args.seed is not None else run_cfg.semilla)
+    budget_usd = float(args.budget_usd) if args.budget_usd is not None else run_cfg.presupuesto_usd
+    budget_per_model_usd = (
+        float(args.budget_per_model_usd)
+        if args.budget_per_model_usd is not None
+        else run_cfg.presupuesto_por_modelo_usd
     )
-    budget_usd = None if presupuesto_crudo is None else float(presupuesto_crudo)
-    presupuesto_modelo_crudo = config.get("presupuesto_por_modelo_usd")
-    budget_per_model_usd = None if presupuesto_modelo_crudo is None else float(presupuesto_modelo_crudo)
-    max_workers = int(args.max_workers if args.max_workers is not None else config.get("max_workers", 2))
-    temperature = float(config.get("temperatura", config.get("temperature", 0.0)))
-    max_tokens = int(config.get("max_tokens", 1024))
-    judge_mode = str(args.judge_mode if args.judge_mode is not None else juez_cfg.get("modo", "off"))
-    judge_model = args.judge_model if args.judge_model is not None else juez_cfg.get("modelo")
-    run_id = str(args.run_id if args.run_id is not None else config.get("run_id", "run"))
+    max_workers = int(args.max_workers if args.max_workers is not None else run_cfg.max_workers)
+    temperature = run_cfg.temperatura
+    max_tokens = int(args.max_tokens if args.max_tokens is not None else run_cfg.max_tokens)
+    reasoning_effort = args.reasoning_effort if args.reasoning_effort is not None else run_cfg.reasoning_effort
+    judge_mode = str(args.judge_mode if args.judge_mode is not None else run_cfg.juez.modo)
+    judge_model = args.judge_model if args.judge_model is not None else run_cfg.juez.modelo
+    run_id = str(args.run_id if args.run_id is not None else (run_cfg.run_id or "run"))
 
     dataset_path = Path(args.dataset)
     tasks = load_tasks(dataset_path)
@@ -209,30 +226,53 @@ def _cmd_run(args: argparse.Namespace) -> int:
             raise ValueError(f"No se encontró el Manifiesto: {manifest_path}")
         manifest_sha256 = file_sha256(manifest_path)
 
-    script_path = Path(args.fake_script) if args.fake_script is not None else find_demo_dir() / "guiones_fake.json"
-    proveedor: ChatProvider = FakeProvider.from_file(script_path)
+    base_url: str | None = None
+    proveedor: ChatProvider
+    if provider_name == "fake":
+        script_path = Path(args.fake_script) if args.fake_script is not None else find_demo_dir() / "guiones_fake.json"
+        proveedor = FakeProvider.from_file(script_path)
+    else:
+        api_key = load_api_key()
+        base_url = resolve_base_url()
+        precios = price_table(load_models_config())
+        proveedor = OpenAICompatibleProvider(
+            base_url=base_url,
+            api_key=api_key,
+            session_id=f"eval-lab-es-{run_id}",
+            timeout_s=run_cfg.timeout_s,
+            max_retries=run_cfg.max_retries,
+            presupuesto_usd=budget_usd,
+            presupuesto_por_modelo_usd=budget_per_model_usd,
+            precios=precios,
+        )
 
-    run = run_corrida(
-        provider_name=provider_name,
-        provider=proveedor,
-        dataset_path=dataset_path,
-        tasks=tasks,
-        out_dir=Path(args.out),
-        run_id=run_id,
-        models=modelos,
-        n=n,
-        ks=ks,
-        seed=seed,
-        max_workers=max_workers,
-        budget_usd=budget_usd,
-        budget_per_model_usd=budget_per_model_usd,
-        temperature=temperature,
-        max_tokens=max_tokens,
-        judge_model=judge_model,
-        judge_mode=judge_mode,
-        fecha=args.fecha,
-        manifest_sha256=manifest_sha256,
-    )
+    try:
+        run = run_corrida(
+            provider_name=provider_name,
+            provider=proveedor,
+            dataset_path=dataset_path,
+            tasks=tasks,
+            out_dir=Path(args.out),
+            run_id=run_id,
+            models=modelos,
+            n=n,
+            ks=ks,
+            seed=seed,
+            max_workers=max_workers,
+            budget_usd=budget_usd,
+            budget_per_model_usd=budget_per_model_usd,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            reasoning_effort=reasoning_effort,
+            judge_model=judge_model,
+            judge_mode=judge_mode,
+            fecha=args.fecha,
+            manifest_sha256=manifest_sha256,
+            base_url=base_url,
+        )
+    finally:
+        if isinstance(proveedor, OpenAICompatibleProvider):
+            proveedor.close()
     print(_linea_resumen(run, Path(args.out)))
     return 0
 
@@ -246,6 +286,9 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_demo(args)
         if args.command == "run":
             return _cmd_run(args)
+    except ProviderError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

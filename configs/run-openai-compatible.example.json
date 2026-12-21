@@ -1,0 +1,19 @@
+{
+  "run_id": "ejemplo-openai-compatible",
+  "modelos": ["deepseek-v4.1-flash"],
+  "n": 1,
+  "k": [1],
+  "semilla": 42,
+  "presupuesto_usd": 1.0,
+  "presupuesto_por_modelo_usd": 1.0,
+  "max_workers": 1,
+  "temperatura": 0.0,
+  "max_tokens": 512,
+  "reasoning_effort": "low",
+  "max_retries": 1,
+  "timeout_s": 60.0,
+  "juez": {
+    "modelo": null,
+    "modo": "off"
+  }
+}

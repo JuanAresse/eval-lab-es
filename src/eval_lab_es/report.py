@@ -101,11 +101,13 @@ def build_report(run: Mapping[str, Any], attempts: Sequence[Mapping[str, Any]]) 
     condiciones = {
         "provider": run.get("provider"),
         "modelos": modelos,
+        "base_url": run.get("base_url"),
         "n": n,
         "k": ks,
         "semilla": run.get("semilla"),
         "temperatura": config_dict.get("temperatura", 0.0),
         "max_tokens": config_dict.get("max_tokens", 1024),
+        "reasoning_effort": config_dict.get("reasoning_effort"),
         "presupuesto_usd": run.get("presupuesto_usd"),
         "presupuesto_por_modelo_usd": run.get("presupuesto_por_modelo_usd"),
         "max_workers": run.get("max_workers"),

@@ -267,13 +267,39 @@ def test_run_k_mayor_que_n_falla_con_error_claro(tmp_path: Path, capsys: pytest.
     assert not out.exists()
 
 
-def test_run_proveedor_openai_compatible_avisa_ticket_03(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_run_sin_flag_provider_usa_fake_por_defecto(tmp_path: Path) -> None:
+    config = _escribir_config(tmp_path, {"n": 1, "k": [1]})
+    out = tmp_path / "out"
+    args = _base_run_args(out, config)
+    indice = args.index("--provider")
+    del args[indice : indice + 2]
+    assert main(args) == 0
+    run = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    assert run["provider"] == "fake"
+    assert run["estado"] == "completa"
+
+
+def test_run_proveedor_openai_compatible_sin_clave_falla_con_mensaje_claro(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     config = _escribir_config(tmp_path, {"n": 1})
-    args = _base_run_args(tmp_path / "out", config)
+    out = tmp_path / "out"
+    args = _base_run_args(out, config)
     indice = args.index("fake")
     args[indice] = "openai-compatible"
-    assert main(args) == 2
-    assert "ticket 03" in capsys.readouterr().err
+    args += ["--models", "deepseek-v4.1-flash"]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENCODE_API_KEY", raising=False)
+    monkeypatch.delenv("EVAL_LAB_ENV_FILE", raising=False)
+    monkeypatch.delenv("OPENCODE_GO_BASE_URL", raising=False)
+
+    codigo = main(args)
+    assert codigo != 0
+    err = capsys.readouterr().err
+    assert "pendiente de clave OpenCode Go" in err
+    assert "Traceback" not in err
+    assert "ticket 03" not in err
+    assert not out.exists()
 
 
 def test_run_presupuesto_cero_escribe_artefactos_incompletos(tmp_path: Path) -> None:
