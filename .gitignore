@@ -1,0 +1,22 @@
+# Secretos y entorno local (no se commitea)
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Temporales y salidas locales
+.scratch/tmp/
+tmp/
