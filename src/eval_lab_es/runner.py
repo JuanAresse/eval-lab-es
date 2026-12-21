@@ -29,9 +29,9 @@ from eval_lab_es.judge import (
     Judge,
     LLMJudge,
 )
-from eval_lab_es.metrics import sum_cost
+from eval_lab_es.metrics import BOOTSTRAP_REPLICAS, BOOTSTRAP_SEED, sum_cost
 from eval_lab_es.providers.base import ChatProvider, ChatResponse, ProviderError
-from eval_lab_es.report import build_report, write_report
+from eval_lab_es.report import build_report, load_calibracion, write_report
 from eval_lab_es.schemas import RagInsuficienciaTarea, Tarea
 
 
@@ -111,8 +111,60 @@ def _juez_error_dict(judge: Judge, modelo_evaluado: str, exc: Exception) -> dict
         "evidencia": None,
         "rubrica_version": str(getattr(judge, "rubrica_version", RUBRICA_VERSION)),
         "cache_hit": False,
+        "tokens": {"prompt": 0, "completion": 0, "total": 0},
+        "costo_usd": None,
+        "provider_usage": None,
         "error": {"codigo": codigo, "mensaje": mensaje},
     }
+
+
+def _resumen_usage_juez(attempts: Sequence[Mapping[str, Any]]) -> tuple[dict[str, dict[str, Any]], float | None]:
+    """Agrega uso del Juez por modelo y costo total del Juez a partir de los Intentos.
+
+    No mezcla estos valores con `tokens`/`costo_usd` del Intento ni con
+    `usage_opencode` (que son solo del modelo evaluado). Devuelve `({}, 0.0)`
+    si ningún Intento tiene veredicto del Juez. Si algún veredicto no tiene
+    costo conocido, el costo del Juez (y la suma) queda en `None`.
+    """
+    acumulado: dict[str, dict[str, Any]] = {}
+    costos: list[float | None] = []
+    hay_juez = False
+    for attempt in attempts:
+        juez = attempt.get("juez")
+        if not isinstance(juez, Mapping):
+            continue
+        hay_juez = True
+        modelo = str(juez.get("modelo") or "desconocido")
+        entrada = acumulado.get(modelo)
+        if entrada is None:
+            entrada = {
+                "list_cost_usd": None,
+                "allowance_usd": None,
+                "tokens": {"prompt": 0, "completion": 0, "total": 0},
+                "requests": 0,
+            }
+            acumulado[modelo] = entrada
+        tokens = juez.get("tokens")
+        if isinstance(tokens, Mapping):
+            tokens_actual: dict[str, Any] = entrada["tokens"]
+            for clave in ("prompt", "completion", "total"):
+                tokens_actual[clave] = int(tokens_actual.get(clave, 0)) + int(tokens.get(clave, 0))
+        if not bool(juez.get("cache_hit", False)):
+            entrada["requests"] = int(entrada["requests"]) + 1
+        usage = juez.get("provider_usage")
+        if isinstance(usage, Mapping):
+            list_cost = usage.get("list_cost")
+            if isinstance(list_cost, (int, float)) and not isinstance(list_cost, bool) and list_cost >= 0:
+                actual = entrada["list_cost_usd"]
+                entrada["list_cost_usd"] = float(list_cost) if actual is None else float(actual) + float(list_cost)
+            allowance = usage.get("allowance")
+            if isinstance(allowance, (int, float)) and not isinstance(allowance, bool):
+                entrada["allowance_usd"] = float(allowance)
+        costo = juez.get("costo_usd")
+        costos.append(None if costo is None else float(costo))
+    if not hay_juez:
+        return {}, 0.0
+    return acumulado, sum_cost(costos)
 
 
 def _ejecutar_intento(
@@ -320,6 +372,8 @@ def run_corrida(
     fecha: str | None = None,
     manifest_sha256: str | None = None,
     base_url: str | None = None,
+    bootstrap_replicas: int = BOOTSTRAP_REPLICAS,
+    bootstrap_seed: int = BOOTSTRAP_SEED,
 ) -> dict[str, Any]:
     """Ejecuta una Corrida completa y escribe run.json, attempts/traces JSONL y reporte.
 
@@ -517,6 +571,12 @@ def run_corrida(
         fecha_fin = datetime.now(UTC).isoformat(timespec="seconds")
 
     dataset_sha256 = file_sha256(dataset_path)
+    usage_juez, costo_juez = _resumen_usage_juez(attempts)
+    costo_modelos = sum_cost([attempt.get("costo_usd") for attempt in attempts])
+    if costo_modelos is None or costo_juez is None:
+        costo_total: float | None = None
+    else:
+        costo_total = float(costo_modelos) + float(costo_juez)
     run: dict[str, Any] = {
         "run_id": run_id,
         "fecha_inicio": fecha_inicio,
@@ -541,13 +601,27 @@ def run_corrida(
         "config_sha256": config_sha256,
         "juez": juez_run,
         "usage_opencode": usage_opencode,
-        "costo_total_usd": sum_cost([attempt.get("costo_usd") for attempt in attempts]),
+        "usage_juez": usage_juez,
+        "costo_modelos_usd": costo_modelos,
+        "costo_juez_usd": costo_juez,
+        "costo_total_usd": costo_total,
+        "ic95": {
+            "metodo": "bootstrap percentil estratificado por categoría y Tarea (Wilson sobre intentos para k=1)",
+            "replicas": bootstrap_replicas,
+            "semilla": bootstrap_seed,
+        },
         "estado": estado,
         "motivo_cierre": motivo_cierre,
         "resumen_metricas": {},
     }
 
-    report = build_report(run, attempts)
+    report = build_report(
+        run,
+        attempts,
+        calibracion=load_calibracion(out_dir),
+        bootstrap_replicas=bootstrap_replicas,
+        bootstrap_seed=bootstrap_seed,
+    )
     run["resumen_metricas"] = {
         modelo: {
             "general": datos["general"],

@@ -26,7 +26,7 @@ from eval_lab_es.judge import FakeJudge, Judge
 from eval_lab_es.providers.base import ChatProvider, ProviderError
 from eval_lab_es.providers.fake import FakeProvider
 from eval_lab_es.providers.openai_compatible import OpenAICompatibleProvider
-from eval_lab_es.report import DEMO_BANNER
+from eval_lab_es.report import DEMO_BANNER, regenerate_report
 from eval_lab_es.runner import run_corrida, tarea_usa_juez
 
 DEMO_MODEL = "fake-model"
@@ -131,6 +131,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--judge-alternative-model", default=None, help="Modelo Juez alternativo (default: gpt-5.6-luna).")
     run.add_argument("--judge-mode", default=None, choices=["off", "rep0", "all"])
+
+    report = subparsers.add_parser(
+        "report",
+        help="Regenera report.json y report.md desde run.json + attempts.jsonl (offline).",
+    )
+    report.add_argument("--run-dir", required=True, help="Directorio de la Corrida con run.json y attempts.jsonl.")
+    report.add_argument(
+        "--out-dir",
+        default=None,
+        help="Directorio de salida del reporte (default: el mismo --run-dir).",
+    )
 
     dataset = subparsers.add_parser(
         "dataset",
@@ -331,6 +342,17 @@ def _cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_report(args: argparse.Namespace) -> int:
+    run_dir = Path(args.run_dir)
+    out_dir = Path(args.out_dir) if args.out_dir is not None else run_dir
+    report = regenerate_report(run_dir, out_dir)
+    print(
+        f"Reporte regenerado en {out_dir} "
+        f"(run_id={report.get('run_id')}, estado={report.get('estado')}, modelos={len(report.get('modelos') or {})})"
+    )
+    return 0
+
+
 def _cmd_dataset_verify(args: argparse.Namespace) -> int:
     manifiesto = verificar_manifiesto(args.dataset, args.manifest, schema_path=args.schema)
     print(f"Manifiesto válido para {args.dataset}: {manifiesto['n_tareas']} Tareas.")
@@ -358,6 +380,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_demo(args)
         if args.command == "run":
             return _cmd_run(args)
+        if args.command == "report":
+            return _cmd_report(args)
         if args.command == "dataset":
             if args.dataset_command == "verify":
                 return _cmd_dataset_verify(args)
