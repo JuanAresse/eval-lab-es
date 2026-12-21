@@ -1,0 +1,3 @@
+# Normaliza los saltos de línea a LF para que los hashes SHA-256 del Banco
+# y del JSON Schema sean estables entre sistemas (Linux, macOS, Windows).
+* text=auto eol=lf

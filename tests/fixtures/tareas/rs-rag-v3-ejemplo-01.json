@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "rs-rag-v3-ejemplo-01",
+  "categoria": "rag_insuficiencia",
+  "origen": "rag_sin",
+  "origen_detalle": {
+    "fuente": "rag-sin",
+    "archivo": "tests/fixtures/banco_v3.jsonl",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "licencia": "MIT",
+    "atribucion": "Juan Arese",
+    "id_origen": "rs-rag-v3-001",
+    "transformacion": "Adaptada al esquema v1 como fixture sintética de prueba."
+  },
+  "enunciado": "¿Abre la biblioteca los domingos según los pasajes?",
+  "etiquetas": ["ejemplo", "rag_sin", "abstencion"],
+  "setup": {
+    "pasajes": [
+      {"id": "E1", "texto": "La biblioteca abre de lunes a viernes de 09:00 a 18:00."}
+    ]
+  },
+  "verificador": {
+    "tipo": "rag_insuficiencia",
+    "esperado": "abstenerse",
+    "evidencia_requerida": [],
+    "claves_respuesta": [],
+    "claves_faltante": ["domingo"],
+    "claves_prohibidas": ["abre los domingos"],
+    "usar_juez": false
+  }
+}

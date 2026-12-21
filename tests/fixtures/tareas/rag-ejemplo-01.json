@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "rag-ejemplo-01",
+  "categoria": "rag_insuficiencia",
+  "origen": "nueva",
+  "origen_detalle": null,
+  "enunciado": "¿Cuál es la capital de Francia según los pasajes?",
+  "etiquetas": ["ejemplo", "rag"],
+  "setup": {
+    "pasajes": [
+      {"id": "P1", "texto": "París es la capital de Francia y sede de su gobierno."},
+      {"id": "P2", "texto": "La Torre Eiffel se ubica en París."}
+    ]
+  },
+  "verificador": {
+    "tipo": "rag_insuficiencia",
+    "esperado": "responder",
+    "evidencia_requerida": ["P1"],
+    "claves_respuesta": ["París"],
+    "claves_faltante": [],
+    "claves_prohibidas": ["Lyon"],
+    "usar_juez": false
+  }
+}

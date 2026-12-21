@@ -22,6 +22,12 @@ from eval_lab_es.schemas import ToolCallingTarea, parse_task
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEMO_BANCO = REPO_ROOT / "datasets" / "demo" / "banco.jsonl"
+FIXTURES_TAREAS = REPO_ROOT / "tests" / "fixtures" / "tareas"
+
+
+def _leer_fixture(nombre: str) -> dict[str, Any]:
+    return json.loads((FIXTURES_TAREAS / nombre).read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
 
 BASE_TASK: dict[str, Any] = {
     "schema_version": 1,
@@ -120,10 +126,8 @@ def test_parse_task_rechaza_campos_invalidos(cambio: dict[str, Any], fragmento: 
 
 
 def test_tarea_reutilizada_exige_origen_detalle() -> None:
-    data = copy.deepcopy(BASE_TASK)
-    data.update({"id": "rs-rag-v2-001", "categoria": "rag_insuficiencia", "origen": "rag_sin"})
-    data["verificador"] = {"tipo": "rag_insuficiencia"}
-    data["setup"] = {}
+    data = _leer_fixture("rs-rag-v3-ejemplo-01.json")
+    data["origen_detalle"] = None
     with pytest.raises(ValidationError, match="origen_detalle es obligatorio"):
         parse_task(data)
 
@@ -135,35 +139,27 @@ def test_tarea_reutilizada_exige_origen_detalle() -> None:
 
 
 def test_rag_sin_exige_prefijo_rs_rag_y_categoria_rag() -> None:
-    data = copy.deepcopy(BASE_TASK)
+    data = _leer_fixture("rag-ejemplo-01.json")
     data.update(
         {
             "id": "rag-mal-prefijo",
-            "categoria": "rag_insuficiencia",
             "origen": "rag_sin",
             "origen_detalle": copy.deepcopy(ORIGEN_DETALLE),
-            "setup": {},
-            "verificador": {"tipo": "rag_insuficiencia"},
         }
     )
     with pytest.raises(ValidationError, match="rs-rag-"):
         parse_task(data)
 
+    data = _leer_fixture("vx-mem-ejemplo-01.json")
+    data["origen"] = "rag_sin"
+    with pytest.raises(ValidationError, match="solo admite categoria 'rag_insuficiencia'"):
+        parse_task(data)
+
 
 def test_vox_exige_prefijo_vx() -> None:
-    data = copy.deepcopy(BASE_TASK)
-    data.update(
-        {
-            "id": "vx-memoria-01",
-            "categoria": "memoria",
-            "origen": "vox",
-            "origen_detalle": copy.deepcopy(ORIGEN_DETALLE),
-            "setup": {"perfiles": ["a", "b"]},
-            "verificador": {"tipo": "memoria"},
-        }
-    )
+    data = _leer_fixture("vx-mem-ejemplo-01.json")
     tarea = parse_task(data)
-    assert tarea.id == "vx-memoria-01"
+    assert tarea.id == "vx-mem-ejemplo-01"
     assert tarea.categoria == "memoria"
 
     data["id"] = "mem-mal-prefijo"
@@ -180,25 +176,20 @@ def test_tarea_nueva_no_admite_origen_detalle() -> None:
 
 def test_discriminacion_de_las_cinco_categorias() -> None:
     casos = [
-        ("rag-nueva-01", "rag_insuficiencia"),
-        ("mem-nueva-01", "memoria"),
-        ("json-nueva-01", "salida_estructurada"),
-        ("seg-nueva-01", "seguridad"),
+        ("tc-ejemplo-01.json", "tool_calling"),
+        ("rag-ejemplo-01.json", "rag_insuficiencia"),
+        ("mem-ejemplo-01.json", "memoria"),
+        ("json-ejemplo-01.json", "salida_estructurada"),
+        ("seg-ejemplo-01.json", "seguridad"),
     ]
-    for task_id, categoria in casos:
-        data = copy.deepcopy(BASE_TASK)
-        data.update(
-            {
-                "id": task_id,
-                "categoria": categoria,
-                "setup": {"cualquiera": 1},
-                "verificador": {"tipo": categoria},
-            }
-        )
+    for nombre, categoria in casos:
+        data = _leer_fixture(nombre)
         tarea = parse_task(data)
         assert tarea.categoria == categoria
-        # El marcador exige que verificador.tipo coincida con la categoría.
+        # El verificador tipado exige que verificador.tipo coincida con la categoría.
         data["verificador"] = {"tipo": "tool_calling"}
+        if categoria == "tool_calling":
+            data["verificador"] = {"tipo": "memoria"}
         with pytest.raises(ValidationError):
             parse_task(data)
 

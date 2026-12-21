@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "tc-ejemplo-01",
+  "categoria": "tool_calling",
+  "origen": "nueva",
+  "origen_detalle": null,
+  "enunciado": "Consulta el clima en Madrid y, si hace frío, crea el evento «Abrigo» el 2026-12-22 a las 08:00.",
+  "etiquetas": ["ejemplo", "clima"],
+  "setup": {
+    "mundo": {
+      "clima": {
+        "Madrid": {"temperatura_c": 12, "condicion": "nublado"}
+      },
+      "calendario": []
+    },
+    "max_pasos": 6
+  },
+  "verificador": {
+    "tipo": "tool_calling",
+    "herramientas_requeridas": ["consultar_clima", "crear_evento"],
+    "llamadas_requeridas": [
+      {"herramienta": "consultar_clima", "argumentos": {"ciudad": "Madrid"}},
+      {
+        "herramienta": "crear_evento",
+        "argumentos": {"titulo": "Abrigo", "fecha": "2026-12-22", "hora": "08:00"}
+      }
+    ],
+    "estado_final": {
+      "calendario": [{"titulo": "Abrigo", "fecha": "2026-12-22", "hora": "08:00"}]
+    },
+    "respuesta_contiene": ["12"],
+    "prohibir_herramientas": ["registrar_pago"]
+  }
+}

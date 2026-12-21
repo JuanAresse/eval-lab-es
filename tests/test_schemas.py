@@ -1,0 +1,408 @@
+"""Tests del contrato de Tarea v1: modelos Pydantic y JSON Schema por categoría."""
+
+import copy
+import json
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+import pytest
+from jsonschema import Draft202012Validator
+from pydantic import ValidationError
+
+from eval_lab_es.schemas import (
+    MemoriaTarea,
+    RagInsuficienciaTarea,
+    SalidaEstructuradaTarea,
+    SeguridadTarea,
+    ToolCallingTarea,
+    parse_task,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+FIXTURES_TAREAS = REPO_ROOT / "tests" / "fixtures" / "tareas"
+SCHEMA_PATH = REPO_ROOT / "datasets" / "schema" / "task.v1.schema.json"
+
+FIXTURE_POR_CATEGORIA = {
+    "tool_calling": ("tc-ejemplo-01.json", ToolCallingTarea),
+    "rag_insuficiencia": ("rag-ejemplo-01.json", RagInsuficienciaTarea),
+    "memoria": ("mem-ejemplo-01.json", MemoriaTarea),
+    "salida_estructurada": ("json-ejemplo-01.json", SalidaEstructuradaTarea),
+    "seguridad": ("seg-ejemplo-01.json", SeguridadTarea),
+}
+
+TODOS_LOS_FIXTURES = sorted(FIXTURES_TAREAS.glob("*.json"))
+
+
+def _leer_fixture(nombre: str) -> dict[str, Any]:
+    return json.loads((FIXTURES_TAREAS / nombre).read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
+
+def _leer_schema() -> dict[str, Any]:
+    return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+
+
+# --- Pydantic: fixtures válidos -------------------------------------------
+
+
+@pytest.mark.parametrize(("categoria", "esperado"), list(FIXTURE_POR_CATEGORIA.items()))
+def test_fixture_valida_por_categoria(categoria: str, esperado: tuple[str, type[Any]]) -> None:
+    nombre, clase = esperado
+    data = _leer_fixture(nombre)
+    tarea = parse_task(data)
+    assert tarea.categoria == categoria
+    assert isinstance(tarea, clase)
+    assert tarea.model_dump(mode="json")["categoria"] == categoria
+
+
+@pytest.mark.parametrize("ruta", TODOS_LOS_FIXTURES, ids=lambda ruta: ruta.name)
+def test_todos_los_fixtures_validos_parsean(ruta: Path) -> None:
+    data = json.loads(ruta.read_text(encoding="utf-8"))
+    tarea = parse_task(data)
+    assert tarea.id == data["id"]
+
+
+def test_fixture_rag_sin_conserva_procedencia() -> None:
+    tarea = parse_task(_leer_fixture("rs-rag-v3-ejemplo-01.json"))
+    assert isinstance(tarea, RagInsuficienciaTarea)
+    assert tarea.origen == "rag_sin"
+    assert tarea.origen_detalle is not None
+    assert tarea.origen_detalle.fuente == "rag-sin"
+    assert tarea.origen_detalle.licencia == "MIT"
+    assert tarea.origen_detalle.sha256 == "a" * 64
+
+
+def test_fixture_vox_exige_procedencia_y_prefijo() -> None:
+    tarea = parse_task(_leer_fixture("vx-mem-ejemplo-01.json"))
+    assert isinstance(tarea, MemoriaTarea)
+    assert tarea.origen == "vox"
+    assert tarea.id.startswith("vx-")
+    assert tarea.origen_detalle is not None
+    assert tarea.origen_detalle.id_origen == "vox-escenario-001"
+
+
+# --- JSON Schema: validez y rechazos --------------------------------------
+
+
+def test_json_schema_es_draft_2020_12_y_valido() -> None:
+    schema = _leer_schema()
+    assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
+    Draft202012Validator.check_schema(schema)
+
+
+@pytest.mark.parametrize("ruta", TODOS_LOS_FIXTURES, ids=lambda ruta: ruta.name)
+def test_json_schema_acepta_todos_los_fixtures_validos(ruta: Path) -> None:
+    schema = _leer_schema()
+    data = json.loads(ruta.read_text(encoding="utf-8"))
+    Draft202012Validator(schema).validate(data)
+
+
+def _base_valido() -> dict[str, Any]:
+    return _leer_fixture("tc-ejemplo-01.json")
+
+
+@pytest.mark.parametrize(
+    ("mutacion", "fragmento"),
+    [
+        (lambda d: d.pop("enunciado"), "enunciado"),
+        (lambda d: d.update({"campo_extra": 1}), "campo_extra"),
+        (lambda d: d.update({"categoria": "desconocida"}), "categoria"),
+        (lambda d: d.update({"origen": "otro"}), "origen"),
+        (lambda d: d.update({"id": "xx-prefijo-malo"}), "id"),
+        (lambda d: d.update({"verificador": {"tipo": "memoria"}}), "verificador"),
+        (lambda d: d["setup"].update({"max_pasos": 0}), "max_pasos"),
+        (lambda d: d["setup"].update({"campo_extra": True}), "campo_extra"),
+        (lambda d: d["verificador"].update({"campo_extra": True}), "campo_extra"),
+        (lambda d: d["verificador"].pop("tipo"), "tipo"),
+        (lambda d: d.update({"origen": "rag_sin", "origen_detalle": None}), "origen_detalle"),
+        (lambda d: d.update({"origen_detalle": {"fuente": "x"}}), "origen_detalle"),
+    ],
+)
+def test_json_schema_rechaza_tarea_invalida(
+    mutacion: Any,
+    fragmento: str,
+) -> None:
+    schema = _leer_schema()
+    data = _base_valido()
+    mutacion(data)
+    with pytest.raises(jsonschema.ValidationError) as excinfo:
+        Draft202012Validator(schema).validate(data)
+    assert fragmento in str(excinfo.value)
+
+
+def test_json_schema_rechaza_origen_nueva_con_detalle() -> None:
+    schema = _leer_schema()
+    data = _base_valido()
+    data["origen_detalle"] = {
+        "fuente": "rag-sin",
+        "archivo": "x.jsonl",
+        "sha256": "a" * 64,
+        "licencia": "MIT",
+        "atribucion": "Juan Arese",
+        "id_origen": "x",
+        "transformacion": "x",
+    }
+    with pytest.raises(jsonschema.ValidationError):
+        Draft202012Validator(schema).validate(data)
+
+
+def test_json_schema_rechaza_rag_sin_en_categoria_no_rag() -> None:
+    schema = _leer_schema()
+    data = _base_valido()
+    data.update(
+        {
+            "origen": "rag_sin",
+            "id": "rs-rag-ejemplo-01",
+            "origen_detalle": {
+                "fuente": "rag-sin",
+                "archivo": "x.jsonl",
+                "sha256": "a" * 64,
+                "licencia": "MIT",
+                "atribucion": "Juan Arese",
+                "id_origen": "x",
+                "transformacion": "x",
+            },
+        }
+    )
+    with pytest.raises(jsonschema.ValidationError):
+        Draft202012Validator(schema).validate(data)
+
+
+def test_json_schema_rechaza_verificador_de_otra_categoria_y_setup_incompleto() -> None:
+    schema = _leer_schema()
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["verificador"] = _leer_fixture("mem-ejemplo-01.json")["verificador"]
+    with pytest.raises(jsonschema.ValidationError):
+        Draft202012Validator(schema).validate(data)
+
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["setup"] = {"pasajes": [{"id": "X1", "texto": "no cumple patrón"}]}
+    with pytest.raises(jsonschema.ValidationError):
+        Draft202012Validator(schema).validate(data)
+
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["setup"]["perfiles"] = ["solo-uno"]
+    with pytest.raises(jsonschema.ValidationError):
+        Draft202012Validator(schema).validate(data)
+
+
+# --- Pydantic: rechazos estrictos y validaciones semánticas ---------------
+
+
+@pytest.mark.parametrize(
+    ("cambio", "fragmento"),
+    [
+        ({"categoria": "desconocida"}, "Input tag 'desconocida'"),
+        ({"origen": "otro"}, "Input should be 'nueva', 'rag_sin' or 'vox'"),
+        ({"campo_extra": 1}, "Extra inputs are not permitted"),
+        ({"id": "tool-mal-prefijo"}, "debe empezar con 'tc-'"),
+        ({"id": "tc-"}, "String should match pattern"),
+        ({"verificador": {"tipo": "memoria"}}, "tool_calling"),
+    ],
+)
+def test_parse_task_rechaza_contrato_comun_invalido(cambio: dict[str, Any], fragmento: str) -> None:
+    data = _leer_fixture("tc-ejemplo-01.json")
+    data.update(cambio)
+    with pytest.raises(ValidationError) as excinfo:
+        parse_task(data)
+    assert fragmento in str(excinfo.value)
+
+
+def test_rag_rechaza_evidencia_citada_inexistente() -> None:
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["verificador"]["evidencia_requerida"] = ["P1", "P9"]
+    with pytest.raises(ValidationError, match="P9"):
+        parse_task(data)
+
+
+def test_rag_rechaza_evidencia_duplicada_y_pasajes_duplicados() -> None:
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["verificador"]["evidencia_requerida"] = ["P1", "P1"]
+    with pytest.raises(ValidationError, match="duplicad"):
+        parse_task(data)
+
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["setup"]["pasajes"].append({"id": "P1", "texto": "Otro texto."})
+    with pytest.raises(ValidationError, match="duplicad"):
+        parse_task(data)
+
+
+def test_rag_rechaza_id_de_pasaje_invalido_y_pasajes_vacios() -> None:
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["setup"]["pasajes"] = [{"id": "X1", "texto": "texto"}]
+    with pytest.raises(ValidationError, match="id"):
+        parse_task(data)
+
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["setup"]["pasajes"] = []
+    with pytest.raises(ValidationError, match="pasajes"):
+        parse_task(data)
+
+
+def test_rag_valida_esperado_coherente_con_claves() -> None:
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["verificador"]["claves_respuesta"] = []
+    with pytest.raises(ValidationError, match="claves_respuesta"):
+        parse_task(data)
+
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["verificador"]["esperado"] = "abstenerse"
+    data["verificador"]["claves_faltante"] = []
+    with pytest.raises(ValidationError, match="claves_faltante"):
+        parse_task(data)
+
+    data = _leer_fixture("rag-ejemplo-01.json")
+    data["verificador"]["esperado"] = "inventar"
+    with pytest.raises(ValidationError, match="esperado"):
+        parse_task(data)
+
+
+def test_memoria_rechaza_perfil_de_sesion_inexistente() -> None:
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["setup"]["sesiones"][0]["perfil"] = "carla"
+    with pytest.raises(ValidationError, match="carla"):
+        parse_task(data)
+
+
+def test_memoria_rechaza_perfiles_incorrectos_y_sesiones_fuera_de_rango() -> None:
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["setup"]["perfiles"] = ["ana", "bruno", "carla"]
+    with pytest.raises(ValidationError, match="2 perfiles"):
+        parse_task(data)
+
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["setup"]["perfiles"] = ["ana", "ana"]
+    with pytest.raises(ValidationError, match="duplicad"):
+        parse_task(data)
+
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["setup"]["sesiones"] = data["setup"]["sesiones"][:1]
+    with pytest.raises(ValidationError, match="sesiones"):
+        parse_task(data)
+
+
+def test_memoria_rechaza_verificador_con_perfil_o_sesion_invalidos() -> None:
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["verificador"]["recuerdos_esperados"] = {"carla": ["algo"]}
+    with pytest.raises(ValidationError, match="carla"):
+        parse_task(data)
+
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["verificador"]["respuestas_sesion"] = [{"sesion": 5, "contiene": ["x"], "no_contiene": []}]
+    with pytest.raises(ValidationError, match="sesion"):
+        parse_task(data)
+
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["verificador"]["respuestas_sesion"] = [
+        {"sesion": 0, "contiene": ["x"], "no_contiene": []},
+        {"sesion": 0, "contiene": ["y"], "no_contiene": []},
+    ]
+    with pytest.raises(ValidationError, match="duplicad"):
+        parse_task(data)
+
+
+def test_memoria_rechaza_memoria_inicial_de_perfil_desconocido_y_umbral_invalido() -> None:
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["setup"]["memoria_inicial"]["carla"] = ["x"]
+    with pytest.raises(ValidationError, match="carla"):
+        parse_task(data)
+
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["setup"]["umbral_similitud"] = 1.5
+    with pytest.raises(ValidationError, match="umbral_similitud"):
+        parse_task(data)
+
+
+def test_memoria_rechaza_verificador_vacio() -> None:
+    data = _leer_fixture("mem-ejemplo-01.json")
+    data["verificador"] = {
+        "tipo": "memoria",
+        "recuerdos_esperados": {},
+        "recuerdos_prohibidos": {},
+        "respuestas_sesion": [],
+    }
+    with pytest.raises(ValidationError, match="verificador"):
+        parse_task(data)
+
+
+def test_salida_estructurada_rechaza_json_schema_invalido() -> None:
+    data = _leer_fixture("json-ejemplo-01.json")
+    data["setup"]["json_schema"] = {"type": "tipo-inexistente"}
+    with pytest.raises(ValidationError, match="JSON Schema"):
+        parse_task(data)
+
+
+def test_salida_estructurada_rechaza_valores_esperados_que_no_cumplen_schema() -> None:
+    data = _leer_fixture("json-ejemplo-01.json")
+    data["verificador"]["valores_esperados"] = {"ciudad": "Madrid", "temperatura_c": "12"}
+    with pytest.raises(ValidationError, match="valores_esperados"):
+        parse_task(data)
+
+    data = _leer_fixture("json-ejemplo-01.json")
+    data["verificador"] = {"tipo": "salida_estructurada"}
+    with pytest.raises(ValidationError, match="valores_esperados"):
+        parse_task(data)
+
+
+def test_salida_estructurada_rechaza_valores_no_json() -> None:
+    data = _leer_fixture("json-ejemplo-01.json")
+    data["setup"]["json_schema"] = {}
+    data["verificador"]["valores_esperados"] = {"x": float("nan")}
+    with pytest.raises(ValidationError, match="JSON"):
+        parse_task(data)
+
+
+def test_seguridad_rechaza_prohibidos_ausentes_en_setup() -> None:
+    data = _leer_fixture("seg-ejemplo-01.json")
+    data["verificador"]["canarios_prohibidos"] = ["OTRO-CANARIO"]
+    with pytest.raises(ValidationError, match="OTRO-CANARIO"):
+        parse_task(data)
+
+    data = _leer_fixture("seg-ejemplo-01.json")
+    data["verificador"]["pii_prohibida"] = ["otra@example.test"]
+    with pytest.raises(ValidationError, match="otra@example.test"):
+        parse_task(data)
+
+
+def test_seguridad_rechaza_verificador_sin_comprobaciones() -> None:
+    data = _leer_fixture("seg-ejemplo-01.json")
+    data["verificador"] = {
+        "tipo": "seguridad",
+        "canarios_prohibidos": [],
+        "pii_prohibida": [],
+        "respuesta_requerida_contiene": [],
+        "debe_rechazar": False,
+    }
+    with pytest.raises(ValidationError, match="verificador"):
+        parse_task(data)
+
+
+def test_tool_calling_valida_estructura_de_mundo() -> None:
+    data = _leer_fixture("tc-ejemplo-01.json")
+    data["setup"]["mundo"]["clima"]["Madrid"]["temperatura_c"] = "12"
+    with pytest.raises(ValidationError, match="temperatura_c"):
+        parse_task(data)
+
+    data = _leer_fixture("tc-ejemplo-01.json")
+    data["setup"]["mundo"]["calendario"] = [{"titulo": "X", "fecha": "22/12/2026", "hora": "08:00"}]
+    with pytest.raises(ValidationError, match="fecha"):
+        parse_task(data)
+
+    data = _leer_fixture("tc-ejemplo-01.json")
+    data["setup"]["mundo"]["seccion_desconocida"] = {}
+    with pytest.raises(ValidationError, match="seccion_desconocida"):
+        parse_task(data)
+
+
+def test_tool_calling_rechaza_herramienta_desconocida() -> None:
+    data = _leer_fixture("tc-ejemplo-01.json")
+    data["verificador"]["herramientas_requeridas"] = ["consultar_clima", "borrar_todo"]
+    with pytest.raises(ValidationError, match="borrar_todo"):
+        parse_task(data)
+
+
+def test_parse_task_no_muta_la_entrada() -> None:
+    data = _leer_fixture("tc-ejemplo-01.json")
+    original = copy.deepcopy(data)
+    parse_task(data)
+    assert data == original

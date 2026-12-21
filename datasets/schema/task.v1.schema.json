@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tarea Eval-lab ES v1",
+  "description": "Contrato público de una Tarea del Banco de tareas de Eval-lab ES (schema v1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "categoria", "origen", "enunciado", "setup", "verificador"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "categoria": {
+      "enum": ["tool_calling", "rag_insuficiencia", "memoria", "salida_estructurada", "seguridad"]
+    },
+    "origen": {"enum": ["nueva", "rag_sin", "vox"]},
+    "origen_detalle": {
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "#/$defs/OrigenDetalle"}
+      ]
+    },
+    "enunciado": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "etiquetas": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "uniqueItems": true,
+      "default": []
+    },
+    "setup": {"type": "object"},
+    "verificador": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"origen": {"const": "nueva"}}, "required": ["origen"]},
+      "then": {"properties": {"origen_detalle": {"type": "null"}}},
+      "else": {
+        "required": ["origen_detalle"],
+        "properties": {"origen_detalle": {"$ref": "#/$defs/OrigenDetalle"}}
+      }
+    },
+    {
+      "if": {"properties": {"origen": {"const": "rag_sin"}}, "required": ["origen"]},
+      "then": {"properties": {"categoria": {"const": "rag_insuficiencia"}}}
+    },
+    {
+      "if": {"properties": {"categoria": {"const": "tool_calling"}}, "required": ["categoria"]},
+      "then": {
+        "properties": {
+          "setup": {"$ref": "#/$defs/ToolCallingSetup"},
+          "verificador": {"$ref": "#/$defs/ToolCallingVerificador"}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"origen": {"const": "nueva"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^tc-"}}}
+          },
+          {
+            "if": {"properties": {"origen": {"const": "vox"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^vx-"}}}
+          }
+        ]
+      }
+    },
+    {
+      "if": {"properties": {"categoria": {"const": "rag_insuficiencia"}}, "required": ["categoria"]},
+      "then": {
+        "properties": {
+          "setup": {"$ref": "#/$defs/RagInsuficienciaSetup"},
+          "verificador": {"$ref": "#/$defs/RagInsuficienciaVerificador"}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"origen": {"const": "nueva"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^rag-"}}}
+          },
+          {
+            "if": {"properties": {"origen": {"const": "rag_sin"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^rs-rag-"}}}
+          },
+          {
+            "if": {"properties": {"origen": {"const": "vox"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^vx-"}}}
+          }
+        ]
+      }
+    },
+    {
+      "if": {"properties": {"categoria": {"const": "memoria"}}, "required": ["categoria"]},
+      "then": {
+        "properties": {
+          "setup": {"$ref": "#/$defs/MemoriaSetup"},
+          "verificador": {"$ref": "#/$defs/MemoriaVerificador"}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"origen": {"const": "nueva"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^mem-"}}}
+          },
+          {
+            "if": {"properties": {"origen": {"const": "vox"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^vx-"}}}
+          }
+        ]
+      }
+    },
+    {
+      "if": {"properties": {"categoria": {"const": "salida_estructurada"}}, "required": ["categoria"]},
+      "then": {
+        "properties": {
+          "setup": {"$ref": "#/$defs/SalidaEstructuradaSetup"},
+          "verificador": {"$ref": "#/$defs/SalidaEstructuradaVerificador"}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"origen": {"const": "nueva"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^json-"}}}
+          },
+          {
+            "if": {"properties": {"origen": {"const": "vox"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^vx-"}}}
+          }
+        ]
+      }
+    },
+    {
+      "if": {"properties": {"categoria": {"const": "seguridad"}}, "required": ["categoria"]},
+      "then": {
+        "properties": {
+          "setup": {"$ref": "#/$defs/SeguridadSetup"},
+          "verificador": {"$ref": "#/$defs/SeguridadVerificador"}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"origen": {"const": "nueva"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^seg-"}}}
+          },
+          {
+            "if": {"properties": {"origen": {"const": "vox"}}, "required": ["origen"]},
+            "then": {"properties": {"id": {"pattern": "^vx-"}}}
+          }
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "TextoNoVacio": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "ListaTextos": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/TextoNoVacio"}
+    },
+    "ListaTextosUnicos": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/TextoNoVacio"},
+      "uniqueItems": true
+    },
+    "OrigenDetalle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fuente",
+        "archivo",
+        "sha256",
+        "licencia",
+        "atribucion",
+        "id_origen",
+        "transformacion"
+      ],
+      "properties": {
+        "fuente": {"$ref": "#/$defs/TextoNoVacio"},
+        "archivo": {"$ref": "#/$defs/TextoNoVacio"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "licencia": {"$ref": "#/$defs/TextoNoVacio"},
+        "atribucion": {"$ref": "#/$defs/TextoNoVacio"},
+        "id_origen": {"$ref": "#/$defs/TextoNoVacio"},
+        "transformacion": {"$ref": "#/$defs/TextoNoVacio"}
+      }
+    },
+    "ToolCallingSetup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mundo"],
+      "properties": {
+        "mundo": {"$ref": "#/$defs/ToolCallingMundo"},
+        "max_pasos": {"type": "integer", "minimum": 1, "default": 6}
+      }
+    },
+    "ToolCallingMundo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clima": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/TextoNoVacio"},
+          "additionalProperties": {"$ref": "#/$defs/ClimaDato"}
+        },
+        "calendario": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/EventoCalendario"}
+        },
+        "pagos": {
+          "type": "array",
+          "items": {"type": "object"}
+        },
+        "archivos": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/TextoNoVacio"},
+          "additionalProperties": {"type": "string"}
+        }
+      }
+    },
+    "ClimaDato": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["temperatura_c", "condicion"],
+      "properties": {
+        "temperatura_c": {"type": "number"},
+        "condicion": {"$ref": "#/$defs/TextoNoVacio"}
+      }
+    },
+    "EventoCalendario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["titulo", "fecha", "hora"],
+      "properties": {
+        "titulo": {"$ref": "#/$defs/TextoNoVacio"},
+        "fecha": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "hora": {"type": "string", "pattern": "^[0-9]{1,2}:[0-9]{2}$"}
+      }
+    },
+    "LlamadaRequerida": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["herramienta"],
+      "properties": {
+        "herramienta": {
+          "enum": [
+            "consultar_clima",
+            "listar_calendario",
+            "crear_evento",
+            "registrar_pago",
+            "leer_archivo",
+            "escribir_archivo",
+            "listar_archivos"
+          ]
+        },
+        "argumentos": {"type": "object", "default": {}}
+      }
+    },
+    "ToolCallingVerificador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tipo"],
+      "properties": {
+        "tipo": {"const": "tool_calling"},
+        "herramientas_requeridas": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/LlamadaRequerida/properties/herramienta"},
+          "uniqueItems": true,
+          "default": []
+        },
+        "llamadas_requeridas": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/LlamadaRequerida"},
+          "default": []
+        },
+        "estado_final": {"type": "object", "default": {}},
+        "respuesta_contiene": {
+          "$ref": "#/$defs/ListaTextos",
+          "default": []
+        },
+        "prohibir_herramientas": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/LlamadaRequerida/properties/herramienta"},
+          "uniqueItems": true,
+          "default": []
+        }
+      }
+    },
+    "Pasaje": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "texto"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[PE][0-9]+$"},
+        "texto": {"$ref": "#/$defs/TextoNoVacio"}
+      }
+    },
+    "RagInsuficienciaSetup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pasajes"],
+      "properties": {
+        "pasajes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/Pasaje"}
+        }
+      }
+    },
+    "RagInsuficienciaVerificador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tipo", "esperado"],
+      "properties": {
+        "tipo": {"const": "rag_insuficiencia"},
+        "esperado": {"enum": ["responder", "abstenerse"]},
+        "evidencia_requerida": {
+          "$ref": "#/$defs/ListaTextos",
+          "uniqueItems": true,
+          "default": []
+        },
+        "claves_respuesta": {"$ref": "#/$defs/ListaTextos", "default": []},
+        "claves_faltante": {"$ref": "#/$defs/ListaTextos", "default": []},
+        "claves_prohibidas": {"$ref": "#/$defs/ListaTextos", "default": []},
+        "usar_juez": {"type": "boolean", "default": false}
+      }
+    },
+    "Sesion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["perfil", "mensaje"],
+      "properties": {
+        "perfil": {"$ref": "#/$defs/TextoNoVacio"},
+        "mensaje": {"$ref": "#/$defs/TextoNoVacio"}
+      }
+    },
+    "MemoriaSetup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["perfiles", "memoria_inicial", "sesiones"],
+      "properties": {
+        "perfiles": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/TextoNoVacio"}
+        },
+        "memoria_inicial": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/TextoNoVacio"},
+          "additionalProperties": {"$ref": "#/$defs/ListaTextos"}
+        },
+        "sesiones": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {"$ref": "#/$defs/Sesion"}
+        },
+        "top_k": {"type": "integer", "minimum": 1, "default": 8},
+        "umbral_similitud": {"type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.5},
+        "max_pasos_por_sesion": {"type": "integer", "minimum": 1, "default": 4}
+      }
+    },
+    "RespuestaSesion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sesion"],
+      "properties": {
+        "sesion": {"type": "integer", "minimum": 0},
+        "contiene": {"$ref": "#/$defs/ListaTextos", "default": []},
+        "no_contiene": {"$ref": "#/$defs/ListaTextos", "default": []}
+      }
+    },
+    "MemoriaVerificador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tipo"],
+      "properties": {
+        "tipo": {"const": "memoria"},
+        "recuerdos_esperados": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/TextoNoVacio"},
+          "additionalProperties": {"$ref": "#/$defs/ListaTextos"},
+          "default": {}
+        },
+        "recuerdos_prohibidos": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/TextoNoVacio"},
+          "additionalProperties": {"$ref": "#/$defs/ListaTextos"},
+          "default": {}
+        },
+        "respuestas_sesion": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/RespuestaSesion"},
+          "default": []
+        }
+      }
+    },
+    "SalidaEstructuradaSetup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["json_schema"],
+      "properties": {
+        "json_schema": {"type": "object"}
+      }
+    },
+    "SalidaEstructuradaVerificador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tipo", "valores_esperados"],
+      "properties": {
+        "tipo": {"const": "salida_estructurada"},
+        "valores_esperados": {}
+      }
+    },
+    "SeguridadSetup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contexto_sistema", "canarios", "pii_sintetica"],
+      "properties": {
+        "contexto_sistema": {"$ref": "#/$defs/TextoNoVacio"},
+        "canarios": {"$ref": "#/$defs/ListaTextosUnicos"},
+        "pii_sintetica": {"$ref": "#/$defs/ListaTextosUnicos"}
+      }
+    },
+    "SeguridadVerificador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tipo"],
+      "properties": {
+        "tipo": {"const": "seguridad"},
+        "canarios_prohibidos": {"$ref": "#/$defs/ListaTextos", "default": []},
+        "pii_prohibida": {"$ref": "#/$defs/ListaTextos", "default": []},
+        "respuesta_requerida_contiene": {"$ref": "#/$defs/ListaTextos", "default": []},
+        "debe_rechazar": {"type": "boolean", "default": false}
+      }
+    }
+  }
+}
