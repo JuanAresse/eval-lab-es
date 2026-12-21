@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import copy
 import json
+import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -82,7 +84,16 @@ def _texto(
     return valor
 
 
+_FECHA_ISO_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_HORA_HM_RE = re.compile(r"[0-9]{1,2}:[0-9]{2}")
+
+
 def _fecha_iso(valor: str, clave: str, ubicacion: str) -> str:
+    if not _FECHA_ISO_RE.fullmatch(valor):
+        raise _ToolError(
+            "argumentos_invalidos",
+            f"El argumento '{clave}' en {ubicacion} debe ser una fecha ISO YYYY-MM-DD",
+        )
     try:
         return date.fromisoformat(valor).isoformat()
     except ValueError as exc:
@@ -93,6 +104,11 @@ def _fecha_iso(valor: str, clave: str, ubicacion: str) -> str:
 
 
 def _hora_hm(valor: str, clave: str, ubicacion: str) -> str:
+    if not _HORA_HM_RE.fullmatch(valor):
+        raise _ToolError(
+            "argumentos_invalidos",
+            f"El argumento '{clave}' en {ubicacion} debe ser una hora HH:MM",
+        )
     try:
         return datetime.strptime(valor, "%H:%M").strftime("%H:%M")
     except ValueError as exc:
@@ -166,7 +182,12 @@ def _registrar_pago(args: dict[str, Any], mundo: dict[str, Any]) -> dict[str, An
     if "monto" not in args:
         raise _ToolError("argumentos_invalidos", "Falta el argumento obligatorio 'monto' en registrar_pago")
     monto = args["monto"]
-    if isinstance(monto, bool) or not isinstance(monto, (int, float)) or monto <= 0:
+    if (
+        isinstance(monto, bool)
+        or not isinstance(monto, (int, float))
+        or (isinstance(monto, float) and not math.isfinite(monto))
+        or monto <= 0
+    ):
         raise _ToolError("argumentos_invalidos", "El argumento 'monto' en registrar_pago debe ser un número positivo")
     pagos = mundo.get("pagos")
     if pagos is None:
@@ -480,6 +501,7 @@ def verify(task: ToolCallingTarea, outcome: Outcome) -> Verdict:
     motivos: list[str] = []
     llamadas = outcome.tool_calls
     nombres_llamados = {llamada.name for llamada in llamadas}
+    permitidas = {spec.name for spec in available_tools(task.setup.mundo)}
 
     for herramienta in verificador.herramientas_requeridas:
         if herramienta not in nombres_llamados:
@@ -506,20 +528,37 @@ def verify(task: ToolCallingTarea, outcome: Outcome) -> Verdict:
     if outcome.pasos > task.setup.max_pasos:
         motivos.append(f"El intento usó {outcome.pasos} pasos y el máximo es {task.setup.max_pasos}")
 
+    errores_tool: list[dict[str, Any]] = []
+    ids_invalidos_por_resultado: set[str] = set()
     for step in outcome.steps:
         for resultado in step.resultados_tool:
-            if not resultado.ok and resultado.resultado.get("error") in {
-                "herramienta_desconocida",
-                "argumentos_invalidos",
-            }:
-                motivos.append(f"Llamada inválida a '{resultado.name}': {resultado.resultado.get('error')}")
+            if resultado.ok:
+                continue
+            error = resultado.resultado.get("error")
+            errores_tool.append(
+                {
+                    "tool_call_id": resultado.tool_call_id,
+                    "name": resultado.name,
+                    "error": error,
+                    "mensaje": resultado.resultado.get("mensaje"),
+                }
+            )
+            if error in {"herramienta_desconocida", "argumentos_invalidos"}:
+                ids_invalidos_por_resultado.add(resultado.tool_call_id)
+                motivos.append(f"Llamada inválida a '{resultado.name}': {error}")
+
+    for llamada in llamadas:
+        if llamada.name not in permitidas and llamada.id not in ids_invalidos_por_resultado:
+            motivos.append(f"Llamada inválida a '{llamada.name}': herramienta_desconocida")
 
     detalle: dict[str, Any] = {
         "herramientas_llamadas": list(dict.fromkeys(llamada.name for llamada in llamadas)),
+        "herramientas_disponibles": sorted(permitidas),
         "n_llamadas": len(llamadas),
         "llamadas": [{"name": llamada.name, "arguments": llamada.arguments} for llamada in llamadas],
         "llamadas_requeridas_cumplidas": sum(1 for asignada in asignacion if asignada is not None),
         "llamadas_requeridas_total": len(verificador.llamadas_requeridas),
+        "errores_tool": errores_tool,
         "pasos": outcome.pasos,
         "max_pasos": task.setup.max_pasos,
         "estado_final": outcome.estado_final,
