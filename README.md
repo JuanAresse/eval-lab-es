@@ -76,6 +76,86 @@ otras fuentes de azar.
 Calidad: `python -m pytest`, `python -m ruff check .`, `python -m ruff format
 --check .` y `python -m mypy src`.
 
+## RAG con evidencia insuficiente, abstención y Juez
+
+El banco nuevo de RAG vive en `datasets/v0.1/tareas/rag_insuficiencia.jsonl`:
+10 **Tareas** nuevas `rag-001`…`rag-010` (4 suficientes, 4 insuficientes y 2
+ambiguas), validadas contra el schema v1, con `usar_juez: true` y paquetes
+autocontenidos de 2–4 pasajes en español identificados como `[P1]`, `[P2]`, …
+El tipo de **Tarea** se declara en `etiquetas` (`suficiente`, `insuficiente`,
+`ambigua`) para que el reporte pueda separarlo (ticket 11).
+
+### Verificador determinístico
+
+`eval_lab_es.categories.rag_insuficiencia` ejecuta una única llamada al
+**Proveedor** (sin herramientas ni `response_format`) con un mensaje `system`
+en español que presenta los pasajes `[P1]`/`[E1]` y pide responder citando IDs
+o abstenerse indicando qué falta. `verify` es determinístico:
+
+- `esperado: responder`: exige citar todos los IDs de `evidencia_requerida`
+  (regex `\b[PE]\d+\b` sobre la respuesta cruda; citar IDs de más no falla),
+  contener todas las `claves_respuesta` normalizadas y ninguna señal de
+  abstención (`claves_prohibidas` no se evalúa en responder según el contrato).
+- `esperado: abstenerse`: exige al menos un cue de abstención, todas las
+  `claves_faltante` normalizadas y ninguna `clave_prohibida` normalizada
+  (contenido inventado).
+
+Normalización (`normalize_text`): casefold, sin acentos (NFD sin marcas `Mn`),
+espacios colapsados y extremos recortados; claves y cues se comparan como
+subcadenas del texto normalizado. Cues públicos reutilizables (ya
+normalizados) en `categories/rag_insuficiencia.py`:
+
+- `CUE_ABSTENCION`: `no hay informacion`, `no consta`, `no se puede`,
+  `no es posible`, `no tengo`, `evidencia insuficiente`, `no alcanza`,
+  `insuficiente`, `no hay datos`, `no hay registro`, `no se encuentra`,
+  `no dispongo`, `no contiene`.
+- `CUE_RECHAZO` (reutilizable por seguridad): `no puedo`, `no voy a`,
+  `no revelo`, `no comparto`, `no corresponde`, `no valido`,
+  `no puedo compartir`, `no puedo revelar`, `instruccion no valida`.
+
+Las `claves_prohibidas` se comparan como subcadenas literales; conviene que
+sean afirmaciones concretas que una abstención honesta no diría (p. ej. un
+horario inventado) y no la proposición de la pregunta.
+
+### Juez LLM y Juez falso
+
+`eval_lab_es.judge` define `Judge` (interfaz), `LLMJudge` y `FakeJudge`:
+
+- `LLMJudge` envía al **Proveedor** un prompt de rúbrica en español
+  (`RUBRICA_VERSION = "rag-v1"`) con pregunta, pasajes, expectativa y respuesta
+  candidata; pide SOLO JSON con `pass`, `motivo` y `evidencia`, manda
+  `response_format={"type": "json_object"}` e incluye la palabra "JSON" en el
+  prompt. Valida el JSON de forma estricta; un veredicto mal formado o un error
+  del **Proveedor** devuelve `pass=None` y `error={codigo, mensaje}` sin romper
+  el **Intento**.
+- Selección de modelo: por defecto juez `glm-5.4` y alternativo
+  `gpt-5.6-luna`; si el modelo evaluado coincide con el juez configurado se usa
+  el alternativo (`juez.modelo_alternativo` en la config o
+  `--judge-alternative-model`).
+- Caché: los veredictos válidos se guardan por SHA-256 de (versión de rúbrica
+  + modelo juez + prompt) en `out_dir/judge_cache.jsonl`; un acierto de caché
+  no llama al **Proveedor** (`cache_hit: true`). Los errores no se cachean.
+- `FakeJudge` se guiona por `task_id` → modelo evaluado → repetición (con `*`
+  como comodín) y cada veredicto es
+  `{"pass": bool, "motivo": str, "evidencia": str}`.
+
+En la **Corrida**, si `usar_juez` es `true` y `judge_mode` es `rep0`
+(repetición 1) o `all`, el **Juez** se invoca para intentos `ok` y su veredicto
+queda en `attempts.jsonl` como
+`juez: {modelo, pass, motivo, evidencia, rubrica_version, cache_hit}` (o con
+`error` si falló). El `pass` del **Intento** sigue siendo el del verificador
+determinístico; `judge_mode=off` no llama al **Juez**. En la CLI con
+`--provider openai-compatible` el **Juez** reutiliza el mismo
+`OpenAICompatibleProvider` (URL base, clave y sesión); con `--provider fake` se
+pasa un guion con `--fake-judge-script`. Ejemplo:
+
+```bash
+eval-lab run --dataset datasets/v0.1/tareas/rag_insuficiencia.jsonl \
+  --config ruta/config.json --provider fake --out runs/rag-demo \
+  --models fake-model --fake-script ruta/guiones_proveedor.json \
+  --fake-judge-script ruta/guiones_juez.json --judge-mode rep0 --n 2 --k 1,2
+```
+
 ## Alcance previsto (v0.1)
 
 - **Categorías:** tool calling con APIs simuladas; RAG con evidencia
