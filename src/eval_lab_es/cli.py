@@ -22,11 +22,12 @@ from eval_lab_es.dataset import (
     load_tasks,
     verificar_manifiesto,
 )
+from eval_lab_es.judge import FakeJudge, Judge
 from eval_lab_es.providers.base import ChatProvider, ProviderError
 from eval_lab_es.providers.fake import FakeProvider
 from eval_lab_es.providers.openai_compatible import OpenAICompatibleProvider
 from eval_lab_es.report import DEMO_BANNER
-from eval_lab_es.runner import run_corrida
+from eval_lab_es.runner import run_corrida, tarea_usa_juez
 
 DEMO_MODEL = "fake-model"
 DEMO_N = 3
@@ -116,9 +117,19 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--max-tokens", type=int, default=None, help="Máximo de tokens de salida por request.")
     run.add_argument("--reasoning-effort", default=None, help="Esfuerzo de razonamiento (p. ej. low).")
     run.add_argument("--fake-script", default=None, help="Guion JSON del Proveedor falso.")
+    run.add_argument(
+        "--fake-judge-script",
+        default=None,
+        help="Guion JSON del Juez falso (obligatorio con --provider fake y --judge-mode distinto de off).",
+    )
     run.add_argument("--run-id", default=None, help="Identificador de la corrida.")
     run.add_argument("--fecha", default=None, help="Fecha ISO que fija fecha_inicio/fecha_fin.")
-    run.add_argument("--judge-model", default=None, help="Modelo Juez (reservado para ticket 12).")
+    run.add_argument(
+        "--judge-model",
+        default=None,
+        help="Modelo Juez (default: glm-5.4; si coincide con el modelo evaluado se usa el alternativo).",
+    )
+    run.add_argument("--judge-alternative-model", default=None, help="Modelo Juez alternativo (default: gpt-5.6-luna).")
     run.add_argument("--judge-mode", default=None, choices=["off", "rep0", "all"])
 
     dataset = subparsers.add_parser(
@@ -236,6 +247,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
     reasoning_effort = args.reasoning_effort if args.reasoning_effort is not None else run_cfg.reasoning_effort
     judge_mode = str(args.judge_mode if args.judge_mode is not None else run_cfg.juez.modo)
     judge_model = args.judge_model if args.judge_model is not None else run_cfg.juez.modelo
+    judge_alternative_model = (
+        args.judge_alternative_model if args.judge_alternative_model is not None else run_cfg.juez.modelo_alternativo
+    )
     run_id = str(args.run_id if args.run_id is not None else (run_cfg.run_id or "run"))
 
     dataset_path = Path(args.dataset)
@@ -251,9 +265,21 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
     base_url: str | None = None
     proveedor: ChatProvider
+    juez: Judge | None = None
+    judge_provider: ChatProvider | None = None
     if provider_name == "fake":
         script_path = Path(args.fake_script) if args.fake_script is not None else find_demo_dir() / "guiones_fake.json"
         proveedor = FakeProvider.from_file(script_path)
+        if judge_mode != "off" and any(tarea_usa_juez(tarea) for tarea in tasks):
+            if args.fake_judge_script is None:
+                raise ValueError(
+                    "judge_mode activo con Proveedor falso requiere --fake-judge-script (guion JSON del Juez falso)"
+                )
+            juez = FakeJudge.from_file(
+                Path(args.fake_judge_script),
+                modelo_juez=judge_model,
+                modelo_alternativo=judge_alternative_model,
+            )
     else:
         api_key = load_api_key()
         base_url = resolve_base_url()
@@ -268,6 +294,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
             presupuesto_por_modelo_usd=budget_per_model_usd,
             precios=precios,
         )
+        # El Juez reutiliza el mismo Proveedor (misma URL base, clave y sesión).
+        judge_provider = proveedor
 
     try:
         run = run_corrida(
@@ -289,6 +317,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
             reasoning_effort=reasoning_effort,
             judge_model=judge_model,
             judge_mode=judge_mode,
+            judge=juez,
+            judge_provider=judge_provider,
+            judge_alternative_model=judge_alternative_model,
             fecha=args.fecha,
             manifest_sha256=manifest_sha256,
             base_url=base_url,

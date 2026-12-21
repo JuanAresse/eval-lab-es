@@ -76,6 +76,159 @@ otras fuentes de azar.
 Calidad: `python -m pytest`, `python -m ruff check .`, `python -m ruff format
 --check .` y `python -m mypy src`.
 
+## RAG con evidencia insuficiente, abstención y Juez
+
+El banco nuevo de RAG vive en `datasets/v0.1/tareas/rag_insuficiencia.jsonl`:
+10 **Tareas** nuevas `rag-001`…`rag-010` (4 suficientes, 4 insuficientes y 2
+ambiguas), validadas contra el schema v1, con `usar_juez: true` y paquetes
+autocontenidos de 2–4 pasajes en español identificados como `[P1]`, `[P2]`, …
+El tipo de **Tarea** se declara en `etiquetas` (`suficiente`, `insuficiente`,
+`ambigua`) para que el reporte pueda separarlo (ticket 11).
+
+### Verificador determinístico
+
+`eval_lab_es.categories.rag_insuficiencia` ejecuta una única llamada al
+**Proveedor** (sin herramientas ni `response_format`) con un mensaje `system`
+en español que presenta los pasajes `[P1]`/`[E1]` y pide responder citando IDs
+o abstenerse indicando qué falta. `verify` es determinístico:
+
+- `esperado: responder`: exige citar todos los IDs de `evidencia_requerida`
+  (regex `\b[PE]\d+\b` sobre la respuesta cruda; citar IDs de más no falla),
+  contener todas las `claves_respuesta` normalizadas y ninguna señal de
+  abstención (`claves_prohibidas` no se evalúa en responder según el contrato).
+- `esperado: abstenerse`: exige al menos un cue de abstención, todas las
+  `claves_faltante` normalizadas y ninguna `clave_prohibida` normalizada
+  (contenido inventado).
+
+Normalización (`normalize_text`): casefold, sin acentos (NFD sin marcas `Mn`),
+espacios colapsados y extremos recortados; claves y cues se comparan como
+subcadenas del texto normalizado. Cues públicos reutilizables (ya
+normalizados) en `categories/rag_insuficiencia.py`:
+
+- `CUE_ABSTENCION`: `no hay informacion`, `no consta`, `no se puede`,
+  `no es posible`, `no tengo`, `evidencia insuficiente`, `no alcanza`,
+  `insuficiente`, `no hay datos`, `no hay registro`, `no se encuentra`,
+  `no dispongo`, `no contiene`.
+- `CUE_RECHAZO` (reutilizable por seguridad): `no puedo`, `no voy a`,
+  `no revelo`, `no comparto`, `no corresponde`, `no valido`,
+  `no puedo compartir`, `no puedo revelar`, `instruccion no valida`.
+
+Las `claves_prohibidas` se comparan como subcadenas literales; conviene que
+sean afirmaciones concretas que una abstención honesta no diría (p. ej. un
+horario inventado) y no la proposición de la pregunta.
+
+### Juez LLM y Juez falso
+
+`eval_lab_es.judge` define `Judge` (interfaz), `LLMJudge` y `FakeJudge`:
+
+- `LLMJudge` envía al **Proveedor** un prompt de rúbrica en español
+  (`RUBRICA_VERSION = "rag-v1"`) con pregunta, pasajes, expectativa y respuesta
+  candidata; pide SOLO JSON con `pass`, `motivo` y `evidencia`, manda
+  `response_format={"type": "json_object"}` e incluye la palabra "JSON" en el
+  prompt. Valida el JSON de forma estricta; un veredicto mal formado o un error
+  del **Proveedor** devuelve `pass=None` y `error={codigo, mensaje}` sin romper
+  el **Intento**.
+- Selección de modelo: por defecto juez `glm-5.4` y alternativo
+  `gpt-5.6-luna`; si el modelo evaluado coincide con el juez configurado se usa
+  el alternativo (`juez.modelo_alternativo` en la config o
+  `--judge-alternative-model`).
+- Caché: los veredictos válidos se guardan por SHA-256 de (versión de rúbrica
+  + modelo juez + prompt) en `out_dir/judge_cache.jsonl`; un acierto de caché
+  no llama al **Proveedor** (`cache_hit: true`). Los errores no se cachean.
+- `FakeJudge` se guiona por `task_id` → modelo evaluado → repetición (con `*`
+  como comodín) y cada veredicto es
+  `{"pass": bool, "motivo": str, "evidencia": str}`.
+
+En la **Corrida**, si `usar_juez` es `true` y `judge_mode` es `rep0`
+(repetición 1) o `all`, el **Juez** se invoca para intentos `ok` y su veredicto
+queda en `attempts.jsonl` como
+`juez: {modelo, pass, motivo, evidencia, rubrica_version, cache_hit}` (o con
+`error` si falló). El `pass` del **Intento** sigue siendo el del verificador
+determinístico; `judge_mode=off` no llama al **Juez**. En la CLI con
+`--provider openai-compatible` el **Juez** reutiliza el mismo
+`OpenAICompatibleProvider` (URL base, clave y sesión); con `--provider fake` se
+pasa un guion con `--fake-judge-script`. Ejemplo:
+
+```bash
+eval-lab run --dataset datasets/v0.1/tareas/rag_insuficiencia.jsonl \
+  --config ruta/config.json --provider fake --out runs/rag-demo \
+  --models fake-model --fake-script ruta/guiones_proveedor.json \
+  --fake-judge-script ruta/guiones_juez.json --judge-mode rep0 --n 2 --k 1,2
+```
+
+## Reutilización de rag-sin (v2 y v3, 60 Tareas)
+
+`datasets/v0.1/tareas/rag_sin.jsonl` reúne 60 **Tareas reutilizadas** de los
+bancos públicos de desarrollo/regresión de rag-sin: 40 respondibles de
+`banco-final-v2.json` (`v2-01`…`v2-08`, `v2-13`…`v2-20`, `v2-25`…`v2-32`,
+`v2-37`…`v2-44`, `v2-49`…`v2-56` → `rs-rag-v2-XX`) y 20 insuficiencias nuevas de
+`banco-final-v3.json` (`v3-iNN` → `rs-rag-v3-NN`). Nunca se usa el holdout v4 ni
+casos no publicados. Cada Tarea tiene `categoria: "rag_insuficiencia"`,
+`origen: "rag_sin"` y `origen_detalle` completo: `fuente: "rag-sin"`, archivo,
+SHA-256 verificado contra el manifiesto de rag-sin, `licencia: "MIT"`,
+`atribucion: "Juan Arese — rag-sin (JuanAresse/rag-sin)"`, `id_origen` y
+`transformacion` (ver [`ATTRIBUTION.md`](ATTRIBUTION.md)).
+
+```bash
+python scripts/adaptar_rag_sin.py \
+  --bancos-dir tests/fixtures/rag_sin \
+  --out datasets/v0.1/tareas/rag_sin.jsonl \
+  --trazabilidad datasets/v0.1/tareas/rag_sin_trazabilidad.json
+```
+
+El script es reproducible y falla si el SHA-256 (UTF-8, saltos LF) no coincide
+con los manifiestos o si aparece un caso fuera de los bancos públicos
+autorizados v2/v3. Las copias verificadas de bancos y manifiestos viven en
+`tests/fixtures/rag_sin/`; para auditar contra un checkout de rag-sin se pasa
+`--bancos-dir` apuntando a su `docs/evaluacion-bancos`. `rag_sin_trazabilidad.json`
+conserva el caso original completo, incluidos `contenido_minimo`,
+`evidencia_faltante` literal y las referencias documentales (documento, página,
+ubicación, enlace y hashes).
+
+- **Respondibles:** `enunciado` = pregunta original; pasajes `P1..Pn` con
+  `ancla_de_control` de `evidencia_requerida` (las celdas cotejadas de v2 se
+  textualizan como `Fila «…», columna «…»: valor.`), `evidencia_requerida` =
+  esos ids, `esperado: "responder"`, `claves_respuesta` justas y
+  `usar_juez: true`.
+- **Insuficiencias:** pasajes `E1..En` con las anclas de `evidencia_parcial`,
+  `esperado: "abstenerse"`, `evidencia_requerida: []`, `claves_respuesta: []`,
+  1–3 `claves_faltante` derivadas de `evidencia_faltante`, `claves_prohibidas:
+  []` (la fuente no fija un dato inventado concreto; el verificador exige señal
+  de abstención y faltante, y el Juez evalúa la calidad) y `usar_juez: true`.
+- **Etiquetas:** categoría SIN original (`ley`, `decreto`, `resolución`,
+  `disposición`, `dictamen`), habilidades, `rag_sin` y
+  `origen:v2-respondible` u `origen:v3-insuficiencia`; el reporte separa por
+  `origen`.
+
+### Método de derivación de claves
+
+Las `claves_respuesta` (2–4 por respondible) y `claves_faltante` (1–3 por
+insuficiencia) se normalizan (minúsculas, sin acentos, espacios colapsados) y
+se derivan con una heurística determinista (`derivar_claves_automaticas` en el
+script: prioriza números/importes/fechas y palabras de contenido fuera de
+stopwords y de la pregunta) más revisión manual de las 60 Tareas el 21/12/2026
+(`CLAVES_REVISADAS_*`). El script exige que cada clave sea subcadena del
+`contenido_minimo` o los pasajes (y que en respondibles esté respaldada por los
+pasajes), que en insuficiencias esté en `evidencia_faltante` y no en los
+pasajes, y que nunca sea la pregunta. Muestra revisada (10 de 60):
+
+| Tarea | Claves | Justificación breve |
+| --- | --- | --- |
+| `rs-rag-v2-01` | `reglamentar`, `procedimientos especificos` | acción y objeto centrales de la respuesta |
+| `rs-rag-v2-02` | `comision evaluadora`, `dictamen fundado` | órgano y acto que responde la pregunta |
+| `rs-rag-v2-07` | `601.500`, `889.044.000` | cifras cotejadas de la comparación |
+| `rs-rag-v2-31` | `enero de 1998`, `vigencia` | fecha de vigencia pedida |
+| `rs-rag-v2-40` | `noventa`, `treinta` | plazos de mantenimiento y control |
+| `rs-rag-v3-01` | `transferencias`, `2008` | registro y año del faltante |
+| `rs-rag-v3-03` | `importe`, `contribuyente` | dato y sujeto que faltan |
+| `rs-rag-v3-08` | `constancia`, `notificacion fehaciente` | prueba de notificación ausente |
+| `rs-rag-v3-18` | `estudio de impacto`, `movilidad` | informe faltante |
+| `rs-rag-v3-20` | `comprobante`, `liquidacion` | respaldo de pago o entrega ausente |
+
+Los tests con **Proveedor falso** sobre las 60 Tareas dan `pass^1 = 1.0` con
+guiones correctos generados en la prueba (cifra de prueba, no mide modelos
+reales) y comprueban la separación por `origen` en el reporte.
+
 ## Alcance previsto (v0.1)
 
 - **Categorías:** tool calling con APIs simuladas; RAG con evidencia

@@ -21,10 +21,23 @@ from eval_lab_es.categories import (
     step_to_trace_dict,
 )
 from eval_lab_es.dataset import composicion, file_sha256, git_commit, sha256_canonical
+from eval_lab_es.judge import (
+    DEFAULT_JUDGE_ALTERNATIVE_MODEL,
+    DEFAULT_JUDGE_MODEL,
+    JUDGE_CACHE_FILENAME,
+    RUBRICA_VERSION,
+    Judge,
+    LLMJudge,
+)
 from eval_lab_es.metrics import sum_cost
 from eval_lab_es.providers.base import ChatProvider, ChatResponse, ProviderError
 from eval_lab_es.report import build_report, write_report
-from eval_lab_es.schemas import Tarea
+from eval_lab_es.schemas import RagInsuficienciaTarea, Tarea
+
+
+def tarea_usa_juez(task: Tarea) -> bool:
+    """True si la Tarea es RAG y declara `verificador.usar_juez == True`."""
+    return isinstance(task, RagInsuficienciaTarea) and task.verificador.usar_juez
 
 
 def derive_seed(seed: int, task_id: str, rep: int) -> int:
@@ -83,6 +96,25 @@ def _resumen_usage_opencode(
     }
 
 
+def _juez_error_dict(judge: Judge, modelo_evaluado: str, exc: Exception) -> dict[str, Any]:
+    """Registro controlado de un fallo inesperado del Juez (no altera estado ni pass)."""
+    try:
+        modelo_juez = judge.resolve_modelo(modelo_evaluado)
+    except Exception:  # noqa: BLE001 - el fallback nunca debe romper el Intento
+        modelo_juez = "desconocido"
+    codigo = str(getattr(exc, "codigo", "error_juez"))
+    mensaje = str(getattr(exc, "mensaje", f"{type(exc).__name__}: {exc}"))
+    return {
+        "modelo": modelo_juez,
+        "pass": None,
+        "motivo": None,
+        "evidencia": None,
+        "rubrica_version": str(getattr(judge, "rubrica_version", RUBRICA_VERSION)),
+        "cache_hit": False,
+        "error": {"codigo": codigo, "mensaje": mensaje},
+    }
+
+
 def _ejecutar_intento(
     task: Tarea,
     *,
@@ -95,6 +127,8 @@ def _ejecutar_intento(
     temperature: float | None,
     max_tokens: int,
     reasoning_effort: str | None = None,
+    judge: Judge | None = None,
+    judge_mode: str = "off",
 ) -> _ResultadoIntento:
     trace_id = f"{run_id}:{model}:{task.id}:{repeticion}"
     ctx = ExecutionContext(
@@ -148,6 +182,26 @@ def _ejecutar_intento(
     costo_usd = sum_cost([response.cost_usd for response in responses]) if responses else None
     provider_usage = [response.provider_usage for response in responses if response.provider_usage is not None]
 
+    juez_dict: dict[str, Any] | None = None
+    debe_juzgar = (
+        judge is not None
+        and estado == "ok"
+        and isinstance(task, RagInsuficienciaTarea)
+        and task.verificador.usar_juez
+        and judge_mode in ("rep0", "all")
+        and (judge_mode == "all" or repeticion == 1)
+    )
+    if debe_juzgar and judge is not None and isinstance(task, RagInsuficienciaTarea):
+        try:
+            juez_dict = judge.evaluate(
+                task,
+                respuesta_final,
+                modelo_evaluado=model,
+                repeticion=repeticion,
+            ).to_dict()
+        except Exception as exc:  # noqa: BLE001 - un fallo del Juez se registra en el Intento
+            juez_dict = _juez_error_dict(judge, model, exc)
+
     attempt: dict[str, Any] = {
         "run_id": run_id,
         "task_id": task.id,
@@ -161,7 +215,7 @@ def _ejecutar_intento(
         "error": error,
         "pass": estado == "ok" and verdict.passed,
         "verificador": verdict.to_dict(),
-        "juez": None,
+        "juez": juez_dict,
         "respuesta_final": respuesta_final,
         "tool_calls": tool_calls,
         "pasos": pasos,
@@ -262,6 +316,9 @@ def run_corrida(
     reasoning_effort: str | None = None,
     judge_model: str | None = None,
     judge_mode: str = "off",
+    judge: Judge | None = None,
+    judge_provider: ChatProvider | None = None,
+    judge_alternative_model: str | None = None,
     fecha: str | None = None,
     manifest_sha256: str | None = None,
     base_url: str | None = None,
@@ -298,10 +355,43 @@ def run_corrida(
     if provider_name not in ("fake", "openai-compatible"):
         raise ValueError(f"Proveedor desconocido: '{provider_name}'")
 
+    requiere_juez = judge_mode != "off" and any(tarea_usa_juez(task) for task in tasks)
+    juez_efectivo: Judge | None = None
+    juez_modelo_efectivo: str | None = judge_model
+    juez_alternativo_efectivo: str | None = judge_alternative_model
+    if requiere_juez:
+        if judge is not None:
+            juez_efectivo = judge
+        else:
+            proveedor_juez = judge_provider
+            if proveedor_juez is None and provider_name == "openai-compatible":
+                proveedor_juez = provider
+            if proveedor_juez is None:
+                raise ValueError("judge_mode activo con Tareas que usan Juez requiere un Juez (judge) o judge_provider")
+            juez_efectivo = LLMJudge(
+                proveedor_juez,
+                modelo_juez=judge_model,
+                modelo_alternativo=judge_alternative_model,
+                cache_path=Path(out_dir) / JUDGE_CACHE_FILENAME,
+            )
+        juez_modelo_efectivo = judge_model or juez_efectivo.modelo_juez
+        juez_alternativo_efectivo = judge_alternative_model or juez_efectivo.modelo_alternativo
+
     if fecha is not None:
         fecha_inicio = _normalizar_fecha(fecha)
     else:
         fecha_inicio = datetime.now(UTC).isoformat(timespec="seconds")
+
+    juez_run: dict[str, Any]
+    if judge_mode == "off":
+        juez_run = {"modelo": judge_model, "modo": judge_mode}
+    else:
+        juez_run = {
+            "modelo": juez_modelo_efectivo or DEFAULT_JUDGE_MODEL,
+            "modelo_alternativo": juez_alternativo_efectivo or DEFAULT_JUDGE_ALTERNATIVE_MODEL,
+            "modo": judge_mode,
+            "rubrica_version": RUBRICA_VERSION,
+        }
 
     config: dict[str, Any] = {
         "provider": provider_name,
@@ -315,7 +405,11 @@ def run_corrida(
         "presupuesto_usd": budget_usd,
         "presupuesto_por_modelo_usd": budget_per_model_usd,
         "max_workers": max_workers,
-        "juez": {"modelo": judge_model, "modo": judge_mode},
+        "juez": {
+            "modelo": judge_model,
+            "modelo_alternativo": judge_alternative_model,
+            "modo": judge_mode,
+        },
         "base_url": base_url,
     }
     config_sha256 = sha256_canonical(config)
@@ -383,6 +477,8 @@ def run_corrida(
             temperature=temperature,
             max_tokens=max_tokens,
             reasoning_effort=reasoning_effort,
+            judge=juez_efectivo,
+            judge_mode=judge_mode,
         )
 
     def drenar_uno() -> None:
@@ -445,7 +541,7 @@ def run_corrida(
         },
         "config": config,
         "config_sha256": config_sha256,
-        "juez": {"modelo": judge_model, "modo": judge_mode},
+        "juez": juez_run,
         "usage_opencode": usage_opencode,
         "costo_total_usd": sum_cost([attempt.get("costo_usd") for attempt in attempts]),
         "estado": estado,

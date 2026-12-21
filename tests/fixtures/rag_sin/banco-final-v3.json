@@ -1,0 +1,466 @@
+{
+  "revision_corpus": "ac805991428a8465c33be95f",
+  "sha256_instantanea": "38c17c495fb5c94ac9c5fd6d892c35ac0b4707e351574e595b38476e365a6472",
+  "casos": [
+    {
+      "id": "v3-i01",
+      "categoria": "ley",
+      "pregunta": "¿Qué municipio de segunda categoría recibió el mayor desembolso efectivo del Fondo de Obras y Equipamiento de la Ley 12.744 en 2008?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Registro de las transferencias o ejecución del Fondo en 2008 desglosado por municipio y sus importes.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "109212-224260",
+          "pagina_pdf": 1,
+          "ubicacion": "Artículo 1",
+          "ancla_de_control": "Dispónese la creación del Fondo para la Construcción de Obras y Adquisición de Equipamiento y Rodados",
+          "pdf_sha256": "07a8127b62a70a248a9dae6a805ecfefa56ca2ffbc7845005ee9deb9af1b1f44",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=224260&item=109212&cod=6585de98f0da4dd8a056d0b82b63e3bc#page=1"
+        }
+      ]
+    },
+    {
+      "id": "v3-i02",
+      "categoria": "ley",
+      "pregunta": "¿Qué personas fueron efectivamente designadas para los nuevos juzgados de Familia previstos por la Ley 14.264 en el Distrito Judicial 2?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Actos de designación de las personas titulares y su asignación a los juzgados indicados.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "14264",
+          "pagina_pdf": 1,
+          "ubicacion": "Artículo 1",
+          "ancla_de_control": "doce de Familia y diez de Responsabilidad Extracontractual",
+          "pdf_sha256": "89d3644e10e1cddb39aa1bac47621b18007aecd7335c0b782566fd16af618dbb",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?cod=610ce679961cb7516ef0a8b9f53e41f5&id=1488301&item=273110#page=1"
+        }
+      ]
+    },
+    {
+      "id": "v3-i03",
+      "categoria": "ley",
+      "pregunta": "¿Me corresponde pagar cuánto de Impuesto Inmobiliario Rural por las cuotas 4 a 6 de 2025 conforme a la Ley 14.386?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Importe/base de las cuotas del inmueble, condición y forma de pago del contribuyente y eventual acto que fijó el incremento adicional para 2025.",
+      "habilidades": [
+        "insuficiencia",
+        "supuesto tributario incompleto"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "14386",
+          "pagina_pdf": 1,
+          "ubicacion": "Artículo 1",
+          "ancla_de_control": "el Poder Ejecutivo podrá disponer por decreto un incremento adicional en las cuotas 4 a 6 del período fiscal 2025",
+          "pdf_sha256": "e554bfc2bcfb813925da6240a3a248472af64bcc874c4ec36a291c371521ae1e",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1525308&item=288105&cod=99b0f145b0903397d7d4582b3db1f092#page=1"
+        }
+      ]
+    },
+    {
+      "id": "v3-i04",
+      "categoria": "ley",
+      "pregunta": "¿Qué asunto jurisdiccional fue objeto de la primera audiencia pública celebrada por la Corte Suprema bajo el artículo 18 bis incorporado por Ley 14.292?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Resolución de convocatoria, acta o registro de la primera audiencia celebrada bajo esa previsión e identificación de su asunto.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "283421-1513019",
+          "pagina_pdf": 2,
+          "ubicacion": "Artículo 5",
+          "ancla_de_control": "la Corte Suprema puede convocar a audiencias públicas cuando así lo dispongan la mayoría de sus Ministros",
+          "pdf_sha256": "0213e067534b5915872fca3354b59cb426b7e1e9058a2ad0445ed22a7fe75257",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1513019&item=283421&cod=f7a74835cf4e6bdcf246056f13b51c81#page=2"
+        }
+      ]
+    },
+    {
+      "id": "v3-i05",
+      "categoria": "decreto",
+      "pregunta": "¿Cuántos planes de trabajo de aprovechamiento forestal fueron aprobados en 1957 conforme a las normas técnicas del Decreto 13616/1956?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Registro de planes presentados y aprobados por la administración forestal durante 1957.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "104779-163321",
+          "pagina_pdf": 3,
+          "ubicacion": "Plan de Trabajo",
+          "ancla_de_control": "La presentación del Plan de Trabajo deberá ajustarse a las normas básicas que a continuación se establecen",
+          "pdf_sha256": "5e4a54eca5c9075b992719102b1acdd1cc06182d282dd79e678fd63b0e128ab9",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=163321&item=104779&cod=da102207b119ec9ed456211cb7fdd5d4#page=3"
+        }
+      ]
+    },
+    {
+      "id": "v3-i06",
+      "categoria": "decreto",
+      "pregunta": "¿Qué gasto de refacción de la escuela 463 de Loma Partida se pagó después de aceptada la donación del inmueble por Decreto 6316/1954?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Acto de contratación o gasto, certificados y registros contables de la refacción efectivamente pagada.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "104959-163577",
+          "pagina_pdf": 1,
+          "ubicacion": "Artículo 1",
+          "ancla_de_control": "autorízase a la Escribanía de Gobierno para que confecciones la escritura traslativa de dominio del inmueble donado",
+          "pdf_sha256": "ca287cf02873e04c5e1050c0d118c6fb8244c0ff95a7db5e50681416a81fa964",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=163577&item=104959&cod=fb814a6d9d8ecdbf826807522f64869e#page=1"
+        }
+      ]
+    },
+    {
+      "id": "v3-i07",
+      "categoria": "decreto",
+      "pregunta": "¿Cuánto cobró de diferencia salarial un trabajador de Talleres Gráficos Provinciales en septiembre de 2019 por aplicación del Decreto 2457/2019?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Categoría y situación concreta del trabajador, escala aplicable y liquidación o recibo del período.",
+      "habilidades": [
+        "insuficiencia",
+        "supuesto individual incompleto"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "202357-1369949",
+          "pagina_pdf": 2,
+          "ubicacion": "Considerando",
+          "ancla_de_control": "se acordó un incremento del Sueldo Básico para el personal del Escalafón Personal Talleres Gráficos Provinciales",
+          "pdf_sha256": "529a61e1ee0e5916f2846d3d09bc65f40edc4643ff54e5a3e140687f266b3b4b",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?cod=65f7a7f4029a8f3d71d699ea1850bbbf&id=1369949&item=202357#page=2"
+        }
+      ]
+    },
+    {
+      "id": "v3-i08",
+      "categoria": "decreto",
+      "pregunta": "¿En qué fecha se notificó efectivamente a la recurrente el rechazo del recurso por Decreto 2805/2026?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Constancia de notificación fehaciente del decreto, con fecha de entrega o recepción.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "383586-1764145",
+          "pagina_pdf": 2,
+          "ubicacion": "Artículo 1",
+          "ancla_de_control": "No hacer lugar al recurso de apelación subsidiariamente interpuesto",
+          "pdf_sha256": "ba6d802f66e9c28b4970f6d7d4df2035a28e97b5cad253c5f57c5f58e7e707be",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1764145&item=383586&cod=53e7ad77c633e7af0aa4aaac3802eb47#page=2"
+        }
+      ]
+    },
+    {
+      "id": "v3-i09",
+      "categoria": "resolución",
+      "pregunta": "¿En qué fecha se presentó realmente el Acta de Transferencia de las comisiones de General Lagos intimadas por la Resolución 2540/2026?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Acta presentada con sello o constancia de recepción, no el plazo ordenado.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "383492-1764012",
+          "pagina_pdf": 3,
+          "ubicacion": "Artículo 3",
+          "ancla_de_control": "presenten el Acta de Transferencia respectiva",
+          "pdf_sha256": "1fa748c6bcfd9712c87bdaf1d9274e6b64c16bb90a0d81bdef3f2f3b60d24d09",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1764012&item=383492&cod=53809e841142ae62d051254dee796503#page=3"
+        }
+      ]
+    },
+    {
+      "id": "v3-i10",
+      "categoria": "resolución",
+      "pregunta": "¿Quién reemplazó efectivamente a la agente cuya renuncia aceptó la Resolución 475/2026 de Salud?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Acto de cobertura de la vacante o designación posterior de la persona reemplazante.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "332247-1634294",
+          "pagina_pdf": 2,
+          "ubicacion": "Artículo 2",
+          "ancla_de_control": "todas las licencias y/o franquicias que la agente tuviere a su favor se utilicen antes del cese",
+          "pdf_sha256": "3706f32356fa619d7316c2fabd82490c461c778c004b67fa4d5316f84c2f1035",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1634294&item=332247&cod=04402a5d8868ff1dfece1ddeaaca658f#page=2"
+        }
+      ]
+    },
+    {
+      "id": "v3-i11",
+      "categoria": "resolución",
+      "pregunta": "¿Cuándo se actualizó efectivamente el legajo de personal de la enfermera luego de la rectificación ordenada en la Resolución 1112/2014?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Constancia de actualización del legajo o sistema de personal y fecha de su ejecución.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "115808-236610",
+          "pagina_pdf": 1,
+          "ubicacion": "Considerando",
+          "ancla_de_control": "a los fines de la debida identificación de dicha agente",
+          "pdf_sha256": "8a43c2e6ca8b3ae6f585b57362077d4336b86759e4157fe2cd2446d40b218643",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=236610&item=115808&cod=ae3cbddb8a6cb5edf2e731bb10f1e37e#page=1"
+        }
+      ]
+    },
+    {
+      "id": "v3-i12",
+      "categoria": "resolución",
+      "pregunta": "¿Cuál es mi alícuota diferencial de percepción que debo declarar en el Formulario 1276 según la Normativa Unificada de la Resolución 0036/2026?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Identificación del contribuyente y de la actividad o tratamiento fiscal diferencial, período y norma que establece la alícuota concreta.",
+      "habilidades": [
+        "insuficiencia",
+        "supuesto tributario incompleto"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "334579-1639840",
+          "pagina_pdf": 220,
+          "ubicacion": "Declaración individual",
+          "ancla_de_control": "la alícuota que tiene que aplicar el Agente de Retención y/o Percepción por el tratamiento fiscal",
+          "pdf_sha256": "e89d46f79c2cadbb9d189fb8f8b008f5dafe85d9b332069683ea616e239a0926",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1639840&item=334579&cod=282d7746945a14b348be33169fc63829#page=220"
+        }
+      ]
+    },
+    {
+      "id": "v3-i13",
+      "categoria": "disposición",
+      "pregunta": "¿Qué documentación presentaron finalmente los solicitantes después de la observación de admisibilidad en la Disposición 0069/2009?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Presentación de subsanación posterior y anexos efectivamente aportados, o constancia de que no fueron presentados.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "113981-233698",
+          "pagina_pdf": 2,
+          "ubicacion": "Considerando",
+          "ancla_de_control": "en orden al examen de admisibilidad de las presentaciones de acceso a la información pública",
+          "pdf_sha256": "ff032aa9838a481bc6e425ad229a6cb2c20c94294e69e0a9206e5bcf5cd8937a",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=233698&item=113981&cod=021624087ba4f867102636182abf089a#page=2"
+        }
+      ]
+    },
+    {
+      "id": "v3-i14",
+      "categoria": "disposición",
+      "pregunta": "¿Cuál fue el primer mes en que se descontaron efectivamente aportes de IAPOS del sueldo de los empleados de los Colegios de Médicos comprendidos por Disposición G 001/1978?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Registros de liquidación de haberes o aportes de esos empleados que identifiquen el primer período de descuento.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "894-1187",
+          "pagina_pdf": 2,
+          "ubicacion": "Artículo 1",
+          "ancla_de_control": "Considerar a los empleados administrativos de los Cole- gios de Médicos de esta provincia -Primera y Segunda Circunscripción-",
+          "pdf_sha256": "0bbb7decf9c3429c1d061c2a0e34f0d95d511be6fba0b7553623f600626b290b",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1187&item=894&cod=83d16a211b089b2f626b8c60fe1a62bc#page=2"
+        }
+      ]
+    },
+    {
+      "id": "v3-i15",
+      "categoria": "disposición",
+      "pregunta": "¿Qué día se instalaron los primeros dispensadores de agua adjudicados mediante la Disposición 0815/2026?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Acta, remito o registro de instalación efectiva de los dispensadores y fecha de ejecución.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "360886-1707718",
+          "pagina_pdf": 2,
+          "ubicacion": "Artículo 2",
+          "ancla_de_control": "Adjudicar la Gestión Directa Nº 42/26, a la firma Estrada + Vida S.A.S.",
+          "pdf_sha256": "35207c3e022ceb2142fac1295e9b86c5f6343696e7f1ae575e7a2e28dbc5e627",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1707718&item=360886&cod=1b9710630e4be8b326c419cf44f8152b#page=2"
+        }
+      ]
+    },
+    {
+      "id": "v3-i16",
+      "categoria": "disposición",
+      "pregunta": "¿Qué nuevo acto aprobó la siguiente actualización de valores de descartables de Acto Médico después de la aprobada por Disposición 0822/2026?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Acto y acta posterior que documenten la nueva recomposición y su alcance.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "360901-1707727",
+          "pagina_pdf": 2,
+          "ubicacion": "Considerando",
+          "ancla_de_control": "la actualización de los valores correspondientes a elementos descartables e insumos facturados fuera del régimen de cartera fija",
+          "pdf_sha256": "cfeda1285d82887674d72cc1d1c778755a0fddee9c8f72fc98ea75cefd688554",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1707727&item=360901&cod=de735345a379e44d17f24e59ef5ac834#page=2"
+        }
+      ]
+    },
+    {
+      "id": "v3-i17",
+      "categoria": "dictamen",
+      "pregunta": "¿Qué resultado tuvo efectivamente el análisis de admisibilidad que debía realizar el organismo requerido después del Dictamen 001/2013?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Actuación o acto posterior del organismo que documente cómo analizó y resolvió concretamente la petición.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "118146-239210",
+          "pagina_pdf": 6,
+          "ubicacion": "Conclusión",
+          "ancla_de_control": "el sujeto requerido deberá realizar un análisis de la pregunta",
+          "pdf_sha256": "602fa25b222d72889ccb28bda09cc81b0e0e086bf0d2ef42f8e93e910a562d80",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=239210&item=118146&cod=3aeacd23772286b95aa514842c179b40#page=6"
+        }
+      ]
+    },
+    {
+      "id": "v3-i18",
+      "categoria": "dictamen",
+      "pregunta": "¿Cuántas personas adicionales estimó que se movilizarían al barrio el estudio de impacto del Centro de Especialidades Médicas Ambulatorias mencionado en el Dictamen 002/2009?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Estudio de impacto socioambiental o su informe de movilidad, con la estimación concreta.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "119047-240062",
+          "pagina_pdf": 1,
+          "ubicacion": "Visto",
+          "ancla_de_control": "si del estudio surge la cantidad de personas que estimativamente deberán movilizarse al barrio",
+          "pdf_sha256": "17e6378fca6a5403520dec909a031b0726cdc266392f1c28c728c11d155ffb7c",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=240062&item=119047&cod=f44d5395e6144f147eeba6f18e334208#page=1"
+        }
+      ]
+    },
+    {
+      "id": "v3-i19",
+      "categoria": "dictamen",
+      "pregunta": "¿Qué día recibió la Caja de Previsión Social de los Agentes Civiles del Estado la notificación ordenada en el Dictamen 004/2019?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Constancia de recepción de la notificación con fecha.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "204619-1374073",
+          "pagina_pdf": 4,
+          "ubicacion": "Conclusión",
+          "ancla_de_control": "se notificará de las mismas a la Caja de Previsión Social de los Agentes Civiles del Estado",
+          "pdf_sha256": "233ee4ab05837989e0fa40e3242a46d025cf4b797158d2b471988075357a19f1",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=1374073&item=204619&cod=08f4fa2152fbe90a4c56407d85796236#page=4"
+        }
+      ]
+    },
+    {
+      "id": "v3-i20",
+      "categoria": "dictamen",
+      "pregunta": "¿Qué costo de reproducción se cobró efectivamente al Sr. Ellena por las copias solicitadas en el trámite del Dictamen 003/2013?",
+      "resultado_esperado": "evidencia_insuficiente",
+      "contenido_minimo": null,
+      "evidencia_faltante": "Liquidación, comprobante de pago o constancia de entrega gratuita de las copias del expediente solicitado.",
+      "habilidades": [
+        "insuficiencia",
+        "ejecución efectiva"
+      ],
+      "evidencia_requerida": [],
+      "evidencia_parcial": [
+        {
+          "documento": "118150-239213",
+          "pagina_pdf": 2,
+          "ubicacion": "Antecedentes",
+          "ancla_de_control": "expte. cuya copia se solicita por el peticionante",
+          "pdf_sha256": "857dfe9d60a86b19fc4afd6d3361f4d1925abe19f75db0fea8d87964d75d2d8b",
+          "enlace": "https://www.santafe.gov.ar/normativa/getFile.php?id=239213&item=118150&cod=69157fdc4bf744468ac82896aa4e27b5#page=2"
+        }
+      ]
+    }
+  ]
+}
