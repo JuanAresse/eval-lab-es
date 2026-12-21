@@ -42,11 +42,33 @@ nuevas propias usan `origen: "nueva"` y `origen_detalle: null`.
 ### rag-sin
 
 Las Tareas reutilizadas de **rag-sin** provienen únicamente de sus bancos
-públicos de desarrollo/regresión v2 y v3 (nunca del holdout v4). El material de
-origen se distribuye bajo licencia **MIT**, con atribución a **Juan Arese**. En
-cada Tarea el `origen_detalle` debe registrar `fuente: "rag-sin"`, el archivo
-fuente, su `sha256`, `licencia: "MIT"`, `atribucion: "Juan Arese"`,
-`id_origen` y la `transformacion` aplicada.
+públicos de desarrollo/regresión v2 y v3 (nunca del holdout v4 ni de casos no
+publicados). El material de origen se distribuye bajo licencia **MIT**, con
+atribución a **Juan Arese — rag-sin (JuanAresse/rag-sin)**. La reutilización de
+estos bancos públicos fue confirmada por el owner el 21/12/2026 (P1).
+
+Bancos utilizados (SHA-256 calculado sobre UTF-8 con saltos de línea
+normalizados a LF, igual que los manifiestos de rag-sin):
+
+| Banco | Archivo fuente | SHA-256 (UTF-8, LF) | Uso en Eval-lab ES |
+| --- | --- | --- | --- |
+| v2 | `docs/evaluacion-bancos/banco-final-v2.json` | `234944d625c242967c2994eccf93a5a0740c05b7ef2f3544f1b0462894ac0a74` | 40 respondibles (`rs-rag-v2-XX`) |
+| v3 | `docs/evaluacion-bancos/banco-final-v3.json` | `ec429d1143e0a1b1fff9d3f8a478aa985e53ab520db11ab2ab1fcd1a65351774` | 20 insuficiencias (`rs-rag-v3-NN`) |
+
+Manifiestos de origen: `docs/evaluacion-bancos/manifiesto-v2.json` y
+`docs/evaluacion-bancos/manifiesto-v3.json`. Las copias de verificación están en
+`tests/fixtures/rag_sin/`, la adaptación reproducible en
+`scripts/adaptar_rag_sin.py` y la trazabilidad completa (pregunta, contenido
+mínimo, evidencia faltante literal y referencias documentales) en
+`datasets/v0.1/tareas/rag_sin_trazabilidad.json`.
+
+En cada Tarea el `origen_detalle` registra `fuente: "rag-sin"`, el archivo
+fuente, su `sha256`, `licencia: "MIT"`,
+`atribucion: "Juan Arese — rag-sin (JuanAresse/rag-sin)"`, `id_origen` y la
+`transformacion` aplicada. La adaptación conserva la pregunta y el resultado
+esperado; empaqueta anclas como pasajes `P1..Pn` (respondibles) o `E1..En`
+(insuficiencias), deriva `claves_respuesta` y `claves_faltante`, y no incorpora
+ningún caso del holdout v4.
 
 ### Vox
 
