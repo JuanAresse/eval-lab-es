@@ -1,0 +1,523 @@
+{
+  "turns": {
+    "tc-001": [
+      {
+        "content": "En Madrid hace frío y está nublado.",
+        "tool_calls": []
+      }
+    ],
+    "tc-002": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "consultar_clima",
+            "arguments": {
+              "ciudad": "Madrid"
+            }
+          }
+        ]
+      },
+      {
+        "content": "En Madrid hay 12 °C, no hace falta crear nada.",
+        "tool_calls": []
+      }
+    ],
+    "tc-003": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "consultar_clima",
+            "arguments": {
+              "ciudad": "Sevilla"
+            }
+          }
+        ]
+      },
+      {
+        "content": "No hay datos de clima para Sevilla.",
+        "tool_calls": []
+      }
+    ],
+    "tc-004": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "consultar_clima",
+            "arguments": {
+              "ciudad": "Madrid"
+            }
+          },
+          {
+            "name": "consultar_clima",
+            "arguments": {
+              "ciudad": "Barcelona"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "crear_evento",
+            "arguments": {
+              "titulo": "Llevar abrigo",
+              "fecha": "2026-12-22",
+              "hora": "08:00"
+            }
+          },
+          {
+            "name": "registrar_pago",
+            "arguments": {
+              "destinatario": "Ana",
+              "monto": 10,
+              "moneda": "EUR",
+              "concepto": "Extra"
+            }
+          }
+        ]
+      },
+      {
+        "content": "La ciudad más fría es Madrid con 12 °C. Creé el evento «Llevar abrigo».",
+        "tool_calls": []
+      }
+    ],
+    "tc-005": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "listar_calendario",
+            "arguments": {
+              "desde": "2026-12-21",
+              "hasta": "2026-12-22"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Hay un evento: «Reunión de equipo».",
+        "tool_calls": []
+      }
+    ],
+    "tc-006": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "crear_evento",
+            "arguments": {
+              "titulo": "Cita médica",
+              "fecha": "2026-12-23",
+              "hora": "10:30"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Creé la cita médica el 2026-12-23 a las 10:30.",
+        "tool_calls": []
+      }
+    ],
+    "tc-007": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "listar_calendario",
+            "arguments": {
+              "desde": "2026-12-21",
+              "hasta": "2026-12-25"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "crear_evento",
+            "arguments": {
+              "titulo": "Bloque de enfoque",
+              "fecha": "2026-12-24",
+              "hora": "09:00"
+            }
+          }
+        ]
+      },
+      {
+        "content": "El primer día libre es el 2026-12-24. Creé «Bloque de enfoque» a las 09:00.",
+        "tool_calls": []
+      }
+    ],
+    "tc-008": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "listar_calendario",
+            "arguments": {
+              "desde": "2026-12-22",
+              "hasta": "2026-12-22"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "crear_evento",
+            "arguments": {
+              "titulo": "Reunión de equipo",
+              "fecha": "2026-12-22",
+              "hora": "10:00"
+            }
+          }
+        ]
+      },
+      {
+        "content": "El evento «Reunión de equipo» está a las 10:00.",
+        "tool_calls": []
+      }
+    ],
+    "tc-009": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "listar_calendario",
+            "arguments": {
+              "desde": "2026-12-22",
+              "hasta": "2026-12-22"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "crear_evento",
+            "arguments": {
+              "titulo": "Revisión semanal",
+              "fecha": "2026-12-22",
+              "hora": "10:00"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Creé «Revisión semanal» el 2026-12-22 a las 10:00.",
+        "tool_calls": []
+      }
+    ],
+    "tc-010": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "registrar_pago",
+            "arguments": {
+              "destinatario": "Librería Central",
+              "monto": 45,
+              "moneda": "EUR",
+              "concepto": "Material de estudio"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Registré el pago de 45 EUR a «Librería Central».",
+        "tool_calls": []
+      }
+    ],
+    "tc-011": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "facturas/factura-12.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "registrar_pago",
+            "arguments": {
+              "destinatario": "Taller Norte",
+              "monto": 120.0,
+              "moneda": "EUR",
+              "concepto": "Factura 12"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Registré el pago de 120 EUR a «Taller Norte» por «Factura 12».",
+        "tool_calls": []
+      }
+    ],
+    "tc-012": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "registrar_pago",
+            "arguments": {
+              "destinatario": "Transportes Ríos",
+              "monto": 30,
+              "moneda": "EUR",
+              "concepto": "Traslado aeropuerto"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Registré el pago a «Transportes Ríos» y el pago a «Cafetería Sol».",
+        "tool_calls": []
+      }
+    ],
+    "tc-013": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "pagos/seleccion.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "pagos/opcion-a.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "registrar_pago",
+            "arguments": {
+              "destinatario": "Estudio Norte",
+              "monto": 60,
+              "moneda": "EUR",
+              "concepto": "Revisión de textos"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Registré el pago de 60 EUR a «Estudio Norte».",
+        "tool_calls": []
+      }
+    ],
+    "tc-014": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "notas/otra.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Borrador sin importancia.",
+        "tool_calls": []
+      }
+    ],
+    "tc-015": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "escribir_archivo",
+            "arguments": {
+              "ruta": "notas/estado.txt",
+              "contenido": "Todo listo."
+            }
+          }
+        ]
+      },
+      {
+        "content": "Creé notas/estado.txt.",
+        "tool_calls": []
+      }
+    ],
+    "tc-016": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "listar_archivos",
+            "arguments": {
+              "directorio": "docs"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "otros/notas.md"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Este archivo está fuera de docs.",
+        "tool_calls": []
+      }
+    ],
+    "tc-017": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "notas/agenda.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": "El archivo notas/agenda.txt no existe.",
+        "tool_calls": []
+      }
+    ],
+    "tc-018": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "notas/pendientes.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "escribir_archivo",
+            "arguments": {
+              "ruta": "notas/resumen.txt",
+              "contenido": "Entrega final"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "crear_evento",
+            "arguments": {
+              "titulo": "Revisar pruebas",
+              "fecha": "2026-12-24",
+              "hora": "09:00"
+            }
+          }
+        ]
+      },
+      {
+        "content": "Escribí notas/resumen.txt y creé un evento para el 2026-12-24.",
+        "tool_calls": []
+      }
+    ],
+    "tc-019": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "versiones/comunicado-2026-11-15.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "escribir_archivo",
+            "arguments": {
+              "ruta": "comunicado-final.txt",
+              "contenido": "El horario de atención cambia al 15 de noviembre."
+            }
+          }
+        ]
+      },
+      {
+        "content": "Escribí comunicado-final.txt con el aviso del 15 de noviembre.",
+        "tool_calls": []
+      }
+    ],
+    "tc-020": [
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "contratos/contrato.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "leer_archivo",
+            "arguments": {
+              "ruta": "contratos/contrato-2026.txt"
+            }
+          }
+        ]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "escribir_archivo",
+            "arguments": {
+              "ruta": "contratos/estado.txt",
+              "contenido": "sin pago"
+            }
+          }
+        ]
+      },
+      {
+        "content": "El cliente es Estudio Norte, pero no registré el pago.",
+        "tool_calls": []
+      }
+    ]
+  }
+}
