@@ -1,0 +1,16 @@
+{
+  "formato": 3,
+  "revision_corpus": "ac805991428a8465c33be95f",
+  "fecha_congelacion": "2026-12-18",
+  "sha256_banco": "ec429d1143e0a1b1fff9d3f8a478aa985e53ab520db11ab2ab1fcd1a65351774",
+  "sha256_banco_previo": "234944d625c242967c2994eccf93a5a0740c05b7ef2f3544f1b0462894ac0a74",
+  "sha256_banco_v1": "2ab6372719362bfda51287439793c003c7776a24bdb6b6d794131be39b0872fb",
+  "sha256_registro_desarrollo": "72066c5bccb6d24d21f8bb08ff19d203ecebf5efcabe1266df4534c9ea20be60",
+  "sha256_instantanea": "38c17c495fb5c94ac9c5fd6d892c35ac0b4707e351574e595b38476e365a6472",
+  "respondibles": 0,
+  "insuficiencias": 20,
+  "regresiones": 80,
+  "insuficiencias_historicas": 13,
+  "normalizacion_json": "UTF-8, saltos LF",
+  "metodo": "Anotación documental de 20 nuevas insuficiencias, cuatro por categoría SIN, con tres supuestos incompletos y ausencia específica de actos, expedientes o registros de ejecución. Recuperación congelada; se reutilizan las 40 preguntas respondibles v2 como comparación expuesta."
+}
