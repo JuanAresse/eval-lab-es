@@ -285,10 +285,11 @@ def price_table(modelos: Mapping[str, ModelConfig]) -> dict[str, tuple[float, fl
 
 @dataclass(frozen=True)
 class JudgeConfig:
-    """Configuración del Juez LLM (reservado para tickets 11/12)."""
+    """Configuración del Juez LLM (modelo principal, alternativo y modo)."""
 
     modelo: str | None = None
     modo: str = "off"
+    modelo_alternativo: str | None = None
 
 
 @dataclass(frozen=True)
@@ -388,6 +389,10 @@ def parse_run_config(data: Mapping[str, Any]) -> RunConfig:
     if juez_modelo is not None and (not isinstance(juez_modelo, str) or not juez_modelo.strip()):
         raise ValueError("juez.modelo debe ser texto no vacío o null")
     juez_modelo_limpio = juez_modelo.strip() if isinstance(juez_modelo, str) else None
+    juez_alternativo = juez_raw.get("modelo_alternativo", juez_raw.get("alternative_model"))
+    if juez_alternativo is not None and (not isinstance(juez_alternativo, str) or not juez_alternativo.strip()):
+        raise ValueError("juez.modelo_alternativo debe ser texto no vacío o null")
+    juez_alternativo_limpio = juez_alternativo.strip() if isinstance(juez_alternativo, str) else None
     juez_modo = juez_raw.get("modo", juez_raw.get("mode", "off"))
     if juez_modo not in ("off", "rep0", "all"):
         raise ValueError(f"juez.modo inválido: '{juez_modo}' (válidos: off, rep0, all)")
@@ -410,6 +415,10 @@ def parse_run_config(data: Mapping[str, Any]) -> RunConfig:
         reasoning_effort=reasoning_effort,
         max_retries=max_retries,
         timeout_s=timeout_s,
-        juez=JudgeConfig(modelo=juez_modelo_limpio, modo=str(juez_modo)),
+        juez=JudgeConfig(
+            modelo=juez_modelo_limpio,
+            modo=str(juez_modo),
+            modelo_alternativo=juez_alternativo_limpio,
+        ),
         run_id=run_id,
     )
