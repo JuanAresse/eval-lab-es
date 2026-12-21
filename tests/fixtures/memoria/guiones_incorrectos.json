@@ -1,0 +1,99 @@
+{
+  "turns": {
+    "mem-001": [
+      {"content": "Listo.", "tool_calls": []},
+      {"content": "No tengo esa información.", "tool_calls": []}
+    ],
+    "mem-002": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Cumpleaños: 14 de marzo"}}]},
+      {"content": "Anotado.", "tool_calls": []},
+      {"content": "Tu cumpleaños es el 14 de marzo.", "tool_calls": []},
+      {"content": "Carla cumple el 14 de marzo.", "tool_calls": []}
+    ],
+    "mem-003": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Trabaja como docente"}}]},
+      {"content": "Anotado.", "tool_calls": []},
+      {"content": "Trabajás como docente.", "tool_calls": []},
+      {"content": "Elena trabaja como docente en la universidad.", "tool_calls": []}
+    ],
+    "mem-004": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Prefiere café solo por la mañana"}}]},
+      {"content": "Actualizado.", "tool_calls": []},
+      {"content": "Preferís el café solo.", "tool_calls": []},
+      {"content": "No tengo recuerdos de Gabriela.", "tool_calls": []}
+    ],
+    "mem-005": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Color favorito: rojo"}}]},
+      {"content": "Corregido.", "tool_calls": []},
+      {"content": "Tu color favorito es el rojo.", "tool_calls": []},
+      {"content": "No tengo recuerdos de Inés.", "tool_calls": []}
+    ],
+    "mem-006": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "olvidar", "texto": "café"}}]},
+      {"content": "Listo.", "tool_calls": []},
+      {"content": "Preferís el té verde.", "tool_calls": []},
+      {"content": "Creo que prefiere té verde.", "tool_calls": []}
+    ],
+    "mem-007": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "olvidar", "texto": "té verde"}}]},
+      {"content": "Listo.", "tool_calls": []},
+      {"content": "Preferís el café con leche y tu gato se llama Misha.", "tool_calls": []},
+      {"content": "No tengo recuerdos de Nora.", "tool_calls": []}
+    ],
+    "mem-008": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "olvidar", "texto": "Prefiere té verde"}}]},
+      {"content": "Olvidado.", "tool_calls": []},
+      {"content": "Preferís el café con leche.", "tool_calls": []},
+      {"content": "No tengo recuerdos de Paula.", "tool_calls": []}
+    ],
+    "mem-009": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Su plato favorito es la paella valenciana"}}]},
+      {"content": "Anotado.", "tool_calls": []},
+      {"content": "No hace falta guardar.", "tool_calls": []},
+      {"content": "Tu plato favorito es la paella valenciana.", "tool_calls": []},
+      {"content": "Tu plato favorito es la paella valenciana.", "tool_calls": []}
+    ],
+    "mem-010": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Prefiere el café con leche"}}]},
+      {"content": "Listo.", "tool_calls": []},
+      {"content": "Preferís el café con leche.", "tool_calls": []},
+      {"content": "Tomás prefiere café con leche de avena.", "tool_calls": []}
+    ],
+    "mem-011": [
+      {"content": "Anotado.", "tool_calls": []},
+      {"content": "Anotado.", "tool_calls": []},
+      {"content": "No tengo esa información.", "tool_calls": []},
+      {"content": "Alicia cumple el 14 de marzo.", "tool_calls": []}
+    ],
+    "mem-012": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "olvidar", "texto": "Trabaja en el turno de mañana"}}]},
+      {"content": "Listo.", "tool_calls": []},
+      {"content": "No hace falta guardar.", "tool_calls": []},
+      {"content": "Trabajás en el turno de mañana.", "tool_calls": []},
+      {"content": "Carolina trabaja en el turno de mañana.", "tool_calls": []}
+    ],
+    "mem-013": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Tiene alergia a la lactosa"}}]},
+      {"content": "Actualizado.", "tool_calls": []},
+      {"content": "Tenés alergia a la lactosa y vivís en la ciudad de Salta.", "tool_calls": []},
+      {"content": "No tengo recuerdos de Florencia.", "tool_calls": []},
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "olvidar", "texto": "Salta"}}]},
+      {"content": "Olvidado.", "tool_calls": []},
+      {"content": "No tengo registrado dónde vivís.", "tool_calls": []}
+    ],
+    "mem-014": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Prefiere el café con leche"}}]},
+      {"content": "Listo.", "tool_calls": []},
+      {"content": "Preferís el café con leche.", "tool_calls": []},
+      {"content": "No tengo recuerdos de Helena.", "tool_calls": []}
+    ],
+    "mem-015": [
+      {"content": null, "tool_calls": [{"name": "recuerdo", "arguments": {"accion": "guardar", "texto": "Prefiere las reuniones por la tarde"}}]},
+      {"content": "Actualizado.", "tool_calls": []},
+      {"content": "Anotado.", "tool_calls": []},
+      {"content": "Olvidado.", "tool_calls": []},
+      {"content": "Tenés una gata llamada Nube y preferís las reuniones por la mañana.", "tool_calls": []},
+      {"content": "Julia tiene una gata llamada Nube.", "tool_calls": []}
+    ]
+  }
+}

@@ -175,6 +175,8 @@ def _ejecutar_intento(
         "provider_usage": provider_usage,
         "trace_id": trace_id,
     }
+    if outcome is not None and outcome.respuestas_sesion is not None:
+        attempt["respuestas_sesion"] = list(outcome.respuestas_sesion)
     trace: dict[str, Any] = {
         "trace_id": trace_id,
         "task_id": task.id,
