@@ -4,15 +4,18 @@
   EVAL_LAB_ENV_FILE -> .env.local): si falta, imprime
   "pendiente de clave OpenCode Go" y sale con código 2 sin ejecutar nada.
 - Usa configs/run-v0.1.json si existe; si no, configs/run-openai-compatible.example.json.
-- Por defecto corre datasets/v0.1/banco.jsonl con su manifiesto y schema; si el
-  banco todavía no está ensamblado, falla con un mensaje claro.
+- Por defecto corre la v0.1: datasets/v0.1/banco.jsonl con su manifiesto y
+  schema, configs/run-v0.1.json (run_id v0.1-20261221) y salida en
+  docs/reportes/v0.1, sin --fecha (la corrida real registra la fecha UTC real).
 - Nunca imprime la clave ni la guarda en artefactos; delega en `eval-lab run`.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +32,7 @@ DEFAULT_MANIFEST = Path("datasets/v0.1/manifiesto.json")
 DEFAULT_SCHEMA = Path("datasets/schema/task.v1.schema.json")
 CONFIG_V01 = Path("configs/run-v0.1.json")
 CONFIG_EJEMPLO = Path("configs/run-openai-compatible.example.json")
+DEFAULT_OUT = Path("docs/reportes/v0.1")
 
 
 def resolver_config(cwd: Path | None = None) -> Path:
@@ -38,6 +42,41 @@ def resolver_config(cwd: Path | None = None) -> Path:
     if v01.is_file():
         return v01
     return base / CONFIG_EJEMPLO
+
+
+def run_id_de_config(config: Path) -> str | None:
+    """Lee `run_id` de la config JSON (sin secretos); None si falta o no se puede leer."""
+    try:
+        datos = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(datos, dict):
+        return None
+    valor = datos.get("run_id")
+    if isinstance(valor, str) and valor.strip():
+        return valor.strip()
+    return None
+
+
+def construir_argumentos_cli(
+    *,
+    dataset: Path,
+    manifest: Path | None,
+    schema: Path,
+    config: Path,
+    out: Path,
+    run_id: str | None,
+    extra: Sequence[str] = (),
+) -> list[str]:
+    """Arma los argumentos de `eval-lab run` para la corrida real (sin --fecha)."""
+    argumentos = ["run", "--dataset", dataset.as_posix()]
+    if manifest is not None:
+        argumentos += ["--manifest", manifest.as_posix(), "--schema", schema.as_posix()]
+    argumentos += ["--config", config.as_posix(), "--provider", "openai-compatible", "--out", out.as_posix()]
+    if run_id is not None:
+        argumentos += ["--run-id", run_id]
+    argumentos += list(extra)
+    return argumentos
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -57,8 +96,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Manifiesto JSON (default: manifiesto.json junto al banco v0.1).",
     )
     parser.add_argument("--schema", default=str(DEFAULT_SCHEMA), help="JSON Schema v1 para verificar el manifiesto.")
-    parser.add_argument("--out", default="runs/eval", help="Directorio de salida (default: runs/eval).")
-    parser.add_argument("--run-id", default=None, help="Identificador de corrida (opcional).")
+    parser.add_argument(
+        "--out",
+        default=str(DEFAULT_OUT),
+        help="Directorio de salida (default: docs/reportes/v0.1).",
+    )
+    parser.add_argument(
+        "--run-id",
+        default=None,
+        help="Identificador de corrida (default: 'run_id' de la config, p. ej. v0.1-20261221).",
+    )
     parser.add_argument("--fecha", default=None, help="Fecha ISO fija para fecha_inicio/fecha_fin (opcional).")
     return parser
 
@@ -81,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     dataset = Path(args.dataset)
     if dataset == DEFAULT_DATASET and not dataset.is_file():
         print(
-            "error: falta datasets/v0.1/banco.jsonl (lo ensambla el ticket 15); "
+            "error: falta datasets/v0.1/banco.jsonl (lo ensambla scripts/ensamblar_banco_v01.py); "
             "sin banco congelado no se ejecuta la corrida real. "
             "Usá --dataset para otro banco o el Proveedor falso con `eval-lab demo`.",
             file=sys.stderr,
@@ -98,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     if manifest is not None and not manifest.is_file():
         print(
             f"error: falta el Manifiesto {manifest} para verificar el banco antes de la corrida real "
-            "(generalo con `eval-lab dataset manifest`).",
+            "(generalo con `eval-lab dataset manifest` o `python scripts/ensamblar_banco_v01.py`).",
             file=sys.stderr,
         )
         return 2
@@ -107,24 +154,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: falta el JSON Schema {schema}", file=sys.stderr)
         return 2
 
-    cli_args = [
-        "run",
-        "--dataset",
-        str(dataset),
-        "--config",
-        str(config),
-        "--provider",
-        "openai-compatible",
-        "--out",
-        str(args.out),
-    ]
-    if manifest is not None:
-        cli_args += ["--manifest", str(manifest), "--schema", str(schema)]
-    if args.run_id is not None:
-        cli_args += ["--run-id", args.run_id]
+    run_id = args.run_id if args.run_id is not None else run_id_de_config(config)
+    cli_args = construir_argumentos_cli(
+        dataset=dataset,
+        manifest=manifest,
+        schema=schema,
+        config=config,
+        out=Path(args.out),
+        run_id=run_id,
+        extra=extra,
+    )
     if args.fecha is not None:
         cli_args += ["--fecha", args.fecha]
-    cli_args += list(extra)
     return cli_main(cli_args)
 
 
