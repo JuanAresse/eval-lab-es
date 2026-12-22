@@ -98,6 +98,7 @@ class Outcome:
     pasos: int
     steps: list[Step]
     estado_final: dict[str, Any]
+    respuestas_sesion: list[str] | None = None
 
 
 @dataclass

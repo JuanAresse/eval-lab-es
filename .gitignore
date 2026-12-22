@@ -20,3 +20,7 @@ htmlcov/
 # Temporales y salidas locales
 .scratch/tmp/
 tmp/
+
+# Corridas y artefactos locales (nunca se commitean)
+/runs/
+judge_cache.jsonl

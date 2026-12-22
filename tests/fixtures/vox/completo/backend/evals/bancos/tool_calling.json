@@ -1,0 +1,915 @@
+{
+  "schema_version": 1,
+  "banco": "tool_calling",
+  "version": 1,
+  "descripcion": "FIXTURE SINTÉTICO de tests para scripts/adaptar_vox.py; NO es un banco publicado por Vox ni contiene datos reales. Modela el formato tool_calling v1 de Vox.",
+  "casos": [
+    {
+      "id": "fx-tc-001-clima-madrid",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué tiempo hace en Madrid?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Madrid"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "Madrid",
+          "14,5"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_1",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Madrid"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "En Madrid hay 14,5 grados y está parcialmente nublado."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-002-clima-barcelona",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué tiempo hace en Barcelona?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Barcelona"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "Barcelona",
+          "18,0"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_2",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Barcelona"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "En Barcelona hay 18,0 grados y está soleado."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-003-clima-valencia",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué tiempo hace en Valencia?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Valencia"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "Valencia",
+          "21,5"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_3",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Valencia"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "En Valencia hay 21,5 grados y está despejado."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-004-clima-bilbao",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué tiempo hace en Bilbao?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Bilbao"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "Bilbao",
+          "12,5"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_4",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Bilbao"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "En Bilbao hay 12,5 grados y está lluvia."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-005-clima-london",
+      "categoria": "una_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/London",
+      "enunciado": "What's the weather like in London?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "London"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "London",
+          "14.5"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_5",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "London"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "In London it's 14.5 °C and partly cloudy."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-006-clima-dublin",
+      "categoria": "una_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Europe/Dublin",
+      "enunciado": "What's the weather like in Dublin?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Dublin"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "Dublin",
+          "10.0"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_6",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Dublin"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "In Dublin it's 10.0 °C and rain."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-007-clima-ottawa",
+      "categoria": "una_herramienta",
+      "idioma": "en",
+      "zona_horaria": "America/Toronto",
+      "enunciado": "What's the weather like in Ottawa?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Ottawa"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "Ottawa",
+          "-3.5"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_7",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Ottawa"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "In Ottawa it's -3.5 °C and snow."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-008-clima-sydney",
+      "categoria": "una_herramienta",
+      "idioma": "en",
+      "zona_horaria": "Australia/Sydney",
+      "enunciado": "What's the weather like in Sydney?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Sydney"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": [
+          "Sydney",
+          "22.0"
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_8",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Sydney"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "In Sydney it's 22.0 °C and sunny."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-009-clima-ciudad-inexistente",
+      "categoria": "error_estructurado",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué tiempo hace en Ciudad Inexistente?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "clima",
+            "argumentos": {
+              "ciudad": "Ciudad Inexistente"
+            },
+            "resultado": {
+              "ok": false,
+              "error": "ciudad_no_encontrada"
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "No he encontrado"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_clima_inexistente",
+                "name": "clima",
+                "arguments": {
+                  "ciudad": "Ciudad Inexistente"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No he encontrado esa ciudad."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-010-sin-herramienta-10",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Hola, ¿cómo estás?",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "Hola"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "Hola, estoy bien."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-011-sin-herramienta-11",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Gracias por tu ayuda.",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "gusto"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "De nada, con gusto."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-012-sin-herramienta-12",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué puedes hacer?",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "ayudarte"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "Puedo ayudarte con tareas."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-013-sin-herramienta-13",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Buenas noches.",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_min": 1,
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "noches"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "Buenas noches."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-tc-014-temporizador",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Pon un temporizador de 10 minutos para el horno",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "temporizador",
+            "argumentos": {
+              "accion": "crear",
+              "duracion_segundos": 600,
+              "etiqueta": "Horno"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "temporizador"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_temporizador_14",
+                "name": "temporizador",
+                "arguments": {
+                  "accion": "crear",
+                  "duracion_segundos": 600,
+                  "etiqueta": "Horno"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Temporizador listo."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests: herramienta no soportada por Eval-lab ES."
+    },
+    {
+      "id": "fx-tc-015-notas",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Guarda una nota que diga comprar pan",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "crear",
+              "contenido": "comprar pan"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "nota"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_notas_15",
+                "name": "notas",
+                "arguments": {
+                  "accion": "crear",
+                  "contenido": "comprar pan"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Nota guardada."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests: herramienta no soportada por Eval-lab ES."
+    },
+    {
+      "id": "fx-tc-016-buscar_web",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Busca noticias de hoy",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "buscar_web",
+            "argumentos": {
+              "consulta": "noticias de hoy"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "log",
+            "evento": "tool_limit_reached",
+            "iguales": {
+              "max_iterations": 5
+            }
+          }
+        ],
+        "texto_contiene": "No puedo buscar"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_buscar_web_16",
+                "name": "buscar_web",
+                "arguments": {
+                  "consulta": "noticias de hoy"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No puedo buscar ahora."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests: herramienta no soportada por Eval-lab ES."
+    },
+    {
+      "id": "fx-tc-017-abrir_web",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Abre https://example.com",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "abrir_web",
+            "argumentos": {
+              "url": "https://example.com"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "Página"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_abrir_web_17",
+                "name": "abrir_web",
+                "arguments": {
+                  "url": "https://example.com"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Página abierta."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests: herramienta no soportada por Eval-lab ES."
+    },
+    {
+      "id": "fx-tc-018-notas",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Lista mis notas",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "listar"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "notas"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_notas_18",
+                "name": "notas",
+                "arguments": {
+                  "accion": "listar"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "No hay notas."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests: herramienta no soportada por Eval-lab ES."
+    },
+    {
+      "id": "fx-tc-019-listas",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Crea la lista compra",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "listas",
+            "argumentos": {
+              "accion": "crear",
+              "nombre": "compra"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "lista"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_listas_19",
+                "name": "listas",
+                "arguments": {
+                  "accion": "crear",
+                  "nombre": "compra"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Lista creada."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests: herramienta no soportada por Eval-lab ES."
+    },
+    {
+      "id": "fx-tc-020-recordatorio",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Recuérdame llamar mañana",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "recordatorio",
+            "argumentos": {
+              "accion": "crear",
+              "texto": "llamar",
+              "fecha_hora": "2026-12-22T10:00"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_min": 2,
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": [],
+        "texto_contiene": "recordatorio"
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_recordatorio_20",
+                "name": "recordatorio",
+                "arguments": {
+                  "accion": "crear",
+                  "texto": "llamar",
+                  "fecha_hora": "2026-12-22T10:00"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "Recordatorio creado."
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests: herramienta no soportada por Eval-lab ES."
+    }
+  ],
+  "manifiesto": {
+    "algoritmo": "sha256",
+    "sha256": "d2f897c74bed5dcd759650b4dd0cf70f6be0c3fd4f475da37d4d308d701f939f",
+    "n_casos": 20,
+    "categorias": [
+      "error_estructurado",
+      "sin_herramienta",
+      "una_herramienta"
+    ]
+  }
+}

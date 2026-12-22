@@ -41,7 +41,7 @@ import json
 import threading
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +50,7 @@ from eval_lab_es.providers.base import (
     ChatMessage,
     ChatProvider,
     ChatRequest,
+    ChatResponse,
     ProviderError,
 )
 from eval_lab_es.schemas import RagInsuficienciaTarea
@@ -89,9 +90,19 @@ class JudgeError(Exception):
         self.mensaje = mensaje
 
 
+def _tokens_vacios() -> dict[str, int]:
+    return {"prompt": 0, "completion": 0, "total": 0}
+
+
 @dataclass(frozen=True)
 class JudgeVerdict:
-    """Veredicto estructurado del Juez, serializable al campo `juez` del Intento."""
+    """Veredicto estructurado del Juez, serializable al campo `juez` del Intento.
+
+    `tokens`, `costo_usd` y `provider_usage` registran el uso de la llamada al
+    Proveedor del Juez (si la hubo). Un acierto de caché o un Juez falso no
+    hacen llamada real: costo 0.0 y tokens en cero. Una llamada sin precio
+    informado deja `costo_usd=None` ("no disponible", nunca 0).
+    """
 
     modelo: str
     passed: bool | None
@@ -100,6 +111,9 @@ class JudgeVerdict:
     rubrica_version: str
     cache_hit: bool
     error: dict[str, str] | None = None
+    tokens: dict[str, int] = field(default_factory=_tokens_vacios)
+    costo_usd: float | None = None
+    provider_usage: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Forma usada en `attempts.jsonl`; agrega `error` solo si el Juez falló."""
@@ -110,6 +124,13 @@ class JudgeVerdict:
             "evidencia": self.evidencia,
             "rubrica_version": self.rubrica_version,
             "cache_hit": self.cache_hit,
+            "tokens": {
+                "prompt": int(self.tokens.get("prompt", 0)),
+                "completion": int(self.tokens.get("completion", 0)),
+                "total": int(self.tokens.get("total", 0)),
+            },
+            "costo_usd": None if self.costo_usd is None else float(self.costo_usd),
+            "provider_usage": dict(self.provider_usage) if self.provider_usage is not None else None,
         }
         if self.error is not None:
             resultado["error"] = dict(self.error)
@@ -350,6 +371,9 @@ class FakeJudge(Judge):
             evidencia=str(veredicto["evidencia"]),
             rubrica_version=self.rubrica_version,
             cache_hit=False,
+            tokens=_tokens_vacios(),
+            costo_usd=0.0,
+            provider_usage=None,
         )
 
 
@@ -443,6 +467,10 @@ class LLMJudge(Judge):
         modelo: str,
         codigo: str,
         mensaje: str,
+        *,
+        tokens: dict[str, int] | None = None,
+        costo_usd: float | None = None,
+        provider_usage: dict[str, Any] | None = None,
     ) -> JudgeVerdict:
         return JudgeVerdict(
             modelo=modelo,
@@ -452,7 +480,18 @@ class LLMJudge(Judge):
             rubrica_version=self.rubrica_version,
             cache_hit=False,
             error={"codigo": codigo, "mensaje": mensaje},
+            tokens=dict(tokens) if tokens is not None else _tokens_vacios(),
+            costo_usd=costo_usd,
+            provider_usage=dict(provider_usage) if provider_usage is not None else None,
         )
+
+    @staticmethod
+    def _tokens_respuesta(response: ChatResponse) -> dict[str, int]:
+        return {
+            "prompt": int(response.prompt_tokens),
+            "completion": int(response.completion_tokens),
+            "total": int(response.total_tokens),
+        }
 
     def evaluate(
         self,
@@ -476,6 +515,9 @@ class LLMJudge(Judge):
                 evidencia=str(cacheado["evidencia"]),
                 rubrica_version=self.rubrica_version,
                 cache_hit=True,
+                tokens=_tokens_vacios(),
+                costo_usd=0.0,
+                provider_usage=None,
             )
 
         request = ChatRequest(
@@ -499,10 +541,21 @@ class LLMJudge(Judge):
             response = self._provider.complete(request)
         except ProviderError as exc:
             return self._veredicto_error(modelo, exc.code, exc.message)
+        tokens_respuesta = self._tokens_respuesta(response)
+        costo_respuesta = None if response.cost_usd is None else float(response.cost_usd)
+        usage_respuesta = dict(response.provider_usage) if response.provider_usage is not None else None
         try:
             valor_pass, motivo, evidencia = parse_judge_verdict(response.content)
         except JudgeError as exc:
-            return self._veredicto_error(modelo, exc.codigo, exc.mensaje)
+            # La llamada al Proveedor ya ocurrió y se contabiliza aunque el veredicto sea inválido.
+            return self._veredicto_error(
+                modelo,
+                exc.codigo,
+                exc.mensaje,
+                tokens=tokens_respuesta,
+                costo_usd=costo_respuesta,
+                provider_usage=usage_respuesta,
+            )
 
         veredicto = JudgeVerdict(
             modelo=modelo,
@@ -511,6 +564,9 @@ class LLMJudge(Judge):
             evidencia=evidencia,
             rubrica_version=self.rubrica_version,
             cache_hit=False,
+            tokens=tokens_respuesta,
+            costo_usd=costo_respuesta,
+            provider_usage=usage_respuesta,
         )
         self._guardar_cache(clave, veredicto)
         return veredicto

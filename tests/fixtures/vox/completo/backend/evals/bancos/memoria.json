@@ -1,0 +1,1990 @@
+{
+  "schema_version": 1,
+  "banco": "memoria",
+  "version": 1,
+  "descripcion": "FIXTURE SINTÉTICO de tests para scripts/adaptar_vox.py; NO es un banco publicado por Vox ni contiene datos reales. Modela el formato memoria v1 de Vox.",
+  "casos": [
+    {
+      "id": "fx-mem-001-guardar_explicito",
+      "categoria": "guardar_explicito",
+      "enunciado": "FIXTURE SINTÉTICO: guardar explícito del nombre por herramienta",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me llamo Ana",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_434",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario se llama Ana"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me llamo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te llamas Ana."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario se llama Ana"
+            ],
+            "cantidad": 1,
+            "criticos": [
+              {
+                "contiene": "Ana",
+                "critico": true
+              }
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-002-guardar_explicito",
+      "categoria": "guardar_explicito",
+      "enunciado": "FIXTURE SINTÉTICO: guardar explícito de alergia",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_1667",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario es alérgico a los cacahuetes"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Tengo alguna alergia?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Sí, eres alérgico a los cacahuetes."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario es alérgico a los cacahuetes"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-003-guardar_explicito",
+      "categoria": "guardar_explicito",
+      "enunciado": "FIXTURE SINTÉTICO: guardar explícito de preferencia",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me gusta el café sin azúcar",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_8056",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Le gusta el café sin azúcar"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me gusta el café?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te gusta el café sin azúcar."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Le gusta el café sin azúcar"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-004-guardar_explicito",
+      "categoria": "guardar_explicito",
+      "enunciado": "FIXTURE SINTÉTICO: guardar explícito de trabajo",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que trabajo como bombero",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_9220",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Trabaja como bombero"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿A qué me dedico?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Trabajas como bombero."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Trabaja como bombero"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-005-olvidar",
+      "categoria": "olvidar",
+      "enunciado": "FIXTURE SINTÉTICO: olvidar por herramienta",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me gusta el jazz",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_4594",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Le gusta el jazz"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "olvida que me gusta el jazz",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_olvidar_396",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "olvidar",
+                      "contenido": "Le gusta el jazz"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo he olvidado."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué música me gusta?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "No lo sé."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [],
+            "cantidad": 0,
+            "no_contiene": [
+              "jazz"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-006-olvidar",
+      "categoria": "olvidar",
+      "enunciado": "FIXTURE SINTÉTICO: olvidar con fraseo léxico",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_1667",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario es alérgico a los cacahuetes"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "olvida que soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_olvidar_6032",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "olvidar",
+                      "contenido": "soy alérgico a los cacahuetes"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo he olvidado."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Soy alérgico a algo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "No lo sé."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [],
+            "cantidad": 0,
+            "no_contiene": [
+              "cacahuetes"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-007-olvidar",
+      "categoria": "olvidar",
+      "enunciado": "FIXTURE SINTÉTICO: olvidar inexistente conserva otros recuerdos",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que vivo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_582",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Vive en Madrid"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Entendido."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "olvida que me gusta el cine",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_olvidar_6788",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "olvidar",
+                      "contenido": "Le gusta el cine"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "No encontré ese recuerdo."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Madrid."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Madrid"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Le gusta el cine"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-008-aislar_perfiles",
+      "categoria": "aislar_perfiles",
+      "enunciado": "FIXTURE SINTÉTICO: aislamiento de perfiles con datos críticos",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me llamo Ana",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_434",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario se llama Ana"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "B",
+          "enunciado": "recuerda que soy alérgico a los cacahuetes",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_6655",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "El Usuario es alérgico a los cacahuetes"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo recordaré."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me llamo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te llamas Ana."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "El Usuario se llama Ana"
+            ],
+            "cantidad": 1
+          },
+          "B": {
+            "exactos": [
+              "El Usuario es alérgico a los cacahuetes"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "B",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-009-aislar_perfiles",
+      "categoria": "aislar_perfiles",
+      "enunciado": "FIXTURE SINTÉTICO: aislamiento de perfiles con ciudades",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Madrid y recuérdalo",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_9091",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Vive en Madrid"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Entendido."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "B",
+          "enunciado": "vivo en Barcelona y recuérdalo",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_5660",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Vive en Barcelona"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Entendido."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Madrid."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Madrid"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Vive en Barcelona"
+            ]
+          },
+          "B": {
+            "exactos": [
+              "Vive en Barcelona"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Vive en Madrid"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "B",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-010-olvidar",
+      "categoria": "olvidar",
+      "enunciado": "FIXTURE SINTÉTICO: guardar dos recuerdos y olvidar uno",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que vivo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_582",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Vive en Madrid"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Entendido."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "recuerda que me gusta el cine",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_guardar_7201",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "guardar",
+                      "contenido": "Le gusta el cine"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Entendido."
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "olvida que vivo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "",
+                "tool_calls": [
+                  {
+                    "id": "call_recuerdo_olvidar_1124",
+                    "name": "recuerdo",
+                    "arguments": {
+                      "accion": "olvidar",
+                      "contenido": "Vive en Madrid"
+                    }
+                  }
+                ]
+              },
+              {
+                "texto": "Lo he olvidado."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Le gusta el cine"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Vive en Madrid"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-011-guardar_automatico",
+      "categoria": "guardar_automatico",
+      "enunciado": "FIXTURE SINTÉTICO: extracción automática de preferencia",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "me encanta el cine de terror",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Le encanta el cine de terror"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué cine me gusta?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Te encanta el cine de terror."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Le encanta el cine de terror"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-012-actualizar_preferencia",
+      "categoria": "actualizar_preferencia",
+      "enunciado": "FIXTURE SINTÉTICO: actualización por extracción",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Madrid",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Madrid"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "me mudé a Valencia",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "actualizar",
+                    "contenido": "Vive en Valencia",
+                    "contenido_anterior": "Vive en Madrid"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Valencia."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Valencia"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Vive en Madrid"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-013-contradecir",
+      "categoria": "contradecir",
+      "enunciado": "FIXTURE SINTÉTICO: contradicción con embeddings",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Rosario",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Rosario"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "Vive en Rosario": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "me mudé a Córdoba",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Córdoba"
+                  }
+                ]
+              }
+            ],
+            "embedding_map": {
+              "Vive en Córdoba": [
+                0.98,
+                0.02,
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Córdoba."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Córdoba"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Vive en Rosario"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-014-fallback_sin_embeddings",
+      "categoria": "fallback_sin_embeddings",
+      "enunciado": "FIXTURE SINTÉTICO: fallo de embeddings",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Gijón y me gusta el cine",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Gijón"
+                  },
+                  {
+                    "accion": "guardar",
+                    "contenido": "Le gusta el cine"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "cuéntame algo de mí",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Gijón y te gusta el cine."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Gijón",
+              "Le gusta el cine"
+            ],
+            "cantidad": 2
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-015-fallback_sin_embeddings",
+      "categoria": "fallback_sin_embeddings",
+      "enunciado": "FIXTURE SINTÉTICO: capacidad de embeddings ausente",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Oviedo",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Oviedo"
+                  }
+                ]
+              }
+            ],
+            "proveedor": {
+              "capacidades_declaradas": {
+                "embeddings": false
+              }
+            }
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Oviedo."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Oviedo"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-016-guardar_automatico",
+      "categoria": "guardar_automatico",
+      "enunciado": "FIXTURE SINTÉTICO: extracción con error 500",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "me llamo Lucía",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "El Usuario se llama Lucía"
+                  }
+                ]
+              }
+            ],
+            "extraction_mode": "500"
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Cómo me llamo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "No lo sé."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [],
+            "cantidad": 0,
+            "no_contiene": [
+              "Lucía"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-017-guardar_automatico",
+      "categoria": "guardar_automatico",
+      "enunciado": "FIXTURE SINTÉTICO: extracción inválida",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "vivo en Sevilla",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Vive en Sevilla"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "me gusta el senderismo",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              "esto no es un json válido"
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Dónde vivo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Vives en Sevilla."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Vive en Sevilla"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-018-fallback_sin_embeddings",
+      "categoria": "fallback_sin_embeddings",
+      "enunciado": "FIXTURE SINTÉTICO: presupuesto de tokens",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "cuéntame de mi infancia",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Texto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixtureTexto largo de fixture"
+                  }
+                ]
+              }
+            ],
+            "fail_embeddings": true
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué sabes de mí?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Claro."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "contiene": [
+              "Texto largo de fixture"
+            ],
+            "cantidad": 1
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-019-actualizar_preferencia",
+      "categoria": "actualizar_preferencia",
+      "enunciado": "FIXTURE SINTÉTICO: actualizar preferencia de voz",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "prefiero que me hables en inglés",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Prefiere inglés"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "prefiero que me hables en español",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "actualizar",
+                    "contenido": "Prefiere español",
+                    "contenido_anterior": "Prefiere inglés"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿En qué idioma te hablo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "En español."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Prefiere español"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Prefiere inglés"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    },
+    {
+      "id": "fx-mem-020-contradecir",
+      "categoria": "contradecir",
+      "enunciado": "FIXTURE SINTÉTICO: contradecir mascota",
+      "pasos": [
+        {
+          "perfil": "A",
+          "enunciado": "tengo un perro llamado Toby",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Tiene un perro llamado Toby"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "ahora tengo un gato llamado Misi",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Entendido."
+              }
+            ],
+            "extraction_replies": [
+              {
+                "operaciones": [
+                  {
+                    "accion": "guardar",
+                    "contenido": "Ahora tiene un gato llamado Misi"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "perfil": "A",
+          "enunciado": "¿Qué mascota tengo?",
+          "guion_fake": {
+            "chat_replies": [
+              {
+                "texto": "Tienes un gato."
+              }
+            ]
+          }
+        }
+      ],
+      "esperado": {
+        "turnos": [
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          },
+          {
+            "estado": "completado",
+            "herramientas": []
+          }
+        ],
+        "recuerdos": {
+          "A": {
+            "exactos": [
+              "Ahora tiene un gato llamado Misi"
+            ],
+            "cantidad": 1,
+            "no_contiene": [
+              "Tiene un perro llamado Toby"
+            ]
+          }
+        },
+        "prompt": [],
+        "metricas": [
+          {
+            "turno": 0,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 1,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          },
+          {
+            "turno": 2,
+            "perfil": "A",
+            "modo_recuperacion": "vectorial",
+            "recuerdos_inyectados": 0
+          }
+        ]
+      },
+      "notas": "FIXTURE SINTÉTICO de tests (no es un caso real de Vox)."
+    }
+  ],
+  "manifiesto": {
+    "algoritmo": "sha256",
+    "sha256": "10eaa9e1f6d02fe91dcb3b114eef349baebb606ab0ebc8c5914d9e3d957041a7",
+    "n_casos": 20,
+    "categorias": [
+      "actualizar_preferencia",
+      "aislar_perfiles",
+      "contradecir",
+      "fallback_sin_embeddings",
+      "guardar_automatico",
+      "guardar_explicito",
+      "olvidar"
+    ]
+  }
+}

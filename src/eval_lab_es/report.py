@@ -8,10 +8,39 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from eval_lab_es.metrics import sum_cost, sum_tokens, summarize_attempts
+from eval_lab_es.metrics import (
+    BOOTSTRAP_REPLICAS,
+    BOOTSTRAP_SEED,
+    WILSON_Z_95,
+    sum_cost,
+    summarize_attempts,
+)
 
 DEMO_BANNER = "DEMO — Proveedor falso, cifras no miden modelos reales"
+DECLARACION_CONTAMINACION = (
+    "Este Banco de tareas es abierto y público: no es un holdout ciego y no se afirma no contaminación. "
+    "No puede descartarse que los modelos evaluados hayan visto sus Tareas durante su entrenamiento o en "
+    "datos posteriores; las cifras son de comparación y regresión sobre un banco expuesto, no de capacidad "
+    "no vista, y no deben leerse como ranking definitivo (ADR 0002)."
+)
+LIMITES: tuple[str, ...] = (
+    "Las cifras no prueban capacidades fuera de las Tareas incluidas en este Banco de tareas "
+    "ni generalización a otros dominios o idiomas.",
+    "Con N y k chicos y un banco acotado no se afirman diferencias significativas ni ranking definitivo "
+    "entre modelos; los IC 95 % son bootstrap percentil estratificado por categoría y Tarea (Wilson sobre "
+    "intentos para k=1).",
+    "Los errores del Proveedor se cuentan aparte de las fallas del modelo; una corrida incompleta por "
+    "presupuesto no representa el desempeño completo del modelo.",
+    "El Juez LLM puede tener sesgos; su acuerdo con etiquetas humanas se reporta aparte en la sección de "
+    "calibración y no se inventa si falta.",
+    "Los costos dependen de la tabla de precios y del usage informado por el Proveedor; 'no disponible' "
+    "significa que faltó el precio y nunca se asume 0.",
+)
 _ESTADOS_ORDEN = ("ok", "error_proveedor", "error_ejecucion")
+
+
+def _mapping_or_empty(valor: Any) -> Mapping[str, Any]:
+    return valor if isinstance(valor, Mapping) else {}
 
 
 def _task_pass_k(fila: Sequence[bool], k: int) -> float | None:
@@ -38,25 +67,106 @@ def _resumen_tarea(
         if cuenta:
             estados[estado] = cuenta
 
+    base = summarize_attempts(intentos, n=len(intentos), ks=ks, bootstrap_replicas=0)
+    ic95: dict[str, dict[str, Any]] = {}
+    for k in ks:
+        valor = base["pass_k"].get(str(k))
+        # Para una sola Tarea, cualquier remuestreo con reposición devuelve la misma Tarea.
+        ic95[str(k)] = {
+            "bootstrap": [valor, valor] if valor is not None else None,
+            "wilson_k1": base["ic95"][str(k)].get("wilson_k1") if k == 1 else None,
+        }
     latencias = [float(intento["latencia_ms"]) for intento in intentos if intento.get("latencia_ms") is not None]
-    costos = [intento.get("costo_usd") for intento in intentos]
-    costo_completo = bool(intentos) and all(costo is not None for costo in costos)
-    return {
+    resultado: dict[str, Any] = {
         "task_id": task_id,
         "categoria": str(intentos[0].get("categoria", "")),
         "origen": str(intentos[0].get("origen", "")),
         "intentos": len(intentos),
+        "n_tareas": 1,
+        "n_intentos": len(intentos),
         "pass_1": _task_pass_k(fila, 1),
-        "pass_k": {str(k): _task_pass_k(fila, k) for k in ks},
+        "pass_k": base["pass_k"],
+        "ic95": ic95,
         "estados": estados,
+        "errores": base["errores"],
+        "tasa_error": base["tasa_error"],
+        "tasa_error_proveedor": base["tasa_error_proveedor"],
+        "latencia_ms": base["latencia_ms"],
         "latencia_ms_promedio": (sum(latencias) / len(latencias)) if latencias else None,
-        "tokens": sum_tokens([intento.get("tokens") or {} for intento in intentos]),
-        "costo_usd": sum_cost(costos) if costo_completo else None,
+        "costo_usd": base["costo_usd"],
+        "costo_completo": base["costo_completo"],
+        "costo_no_disponible": base["costo_no_disponible"],
+        "tokens": base["tokens"],
+    }
+    if "tokens_juez" in base:
+        resultado["tokens_juez"] = base["tokens_juez"]
+        resultado["costo_juez_usd"] = base["costo_juez_usd"]
+    return resultado
+
+
+def _resumen_costo_global(run: Mapping[str, Any], attempts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Costo global: modelos, Juez y total, más usage_opencode/usage_juez de la Corrida."""
+    if "costo_modelos_usd" in run:
+        modelos_usd = run.get("costo_modelos_usd")
+    else:
+        modelos_usd = sum_cost([attempt.get("costo_usd") for attempt in attempts])
+    veredictos = [juez for juez in (attempt.get("juez") for attempt in attempts) if isinstance(juez, Mapping)]
+    if "costo_juez_usd" in run:
+        juez_usd = run.get("costo_juez_usd")
+    elif veredictos:
+        juez_usd = sum_cost([veredicto.get("costo_usd") for veredicto in veredictos])
+    else:
+        juez_usd = 0.0
+    if "costo_modelos_usd" in run and "costo_total_usd" in run:
+        total_usd = run.get("costo_total_usd")
+    elif modelos_usd is None or juez_usd is None:
+        total_usd = None
+    else:
+        total_usd = float(modelos_usd) + float(juez_usd)
+    return {
+        "modelos_usd": modelos_usd,
+        "juez_usd": juez_usd,
+        "total_usd": total_usd,
+        "usage_opencode": run.get("usage_opencode") or {},
+        "usage_juez": run.get("usage_juez") or {},
     }
 
 
-def build_report(run: Mapping[str, Any], attempts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Construye el reporte JSON determinista a partir de run.json y los Intentos."""
+def build_report(
+    run: Mapping[str, Any],
+    attempts: Sequence[Mapping[str, Any]],
+    calibracion: Mapping[str, Any] | None = None,
+    *,
+    bootstrap_replicas: int | None = None,
+    bootstrap_seed: int | None = None,
+) -> dict[str, Any]:
+    """Construye el reporte JSON determinista a partir de run.json y los Intentos.
+
+    `calibracion` es el contenido de `calibracion.json` si existe (o None).
+    """
+    ic_run = _mapping_or_empty(run.get("ic95"))
+    if bootstrap_replicas is None:
+        valor_replicas = ic_run.get("replicas")
+        bootstrap_replicas = (
+            int(valor_replicas)
+            if isinstance(valor_replicas, int) and not isinstance(valor_replicas, bool)
+            else BOOTSTRAP_REPLICAS
+        )
+    if bootstrap_seed is None:
+        valor_semilla = ic_run.get("semilla")
+        bootstrap_seed = (
+            int(valor_semilla)
+            if isinstance(valor_semilla, int) and not isinstance(valor_semilla, bool)
+            else BOOTSTRAP_SEED
+        )
+
+    if calibracion is None:
+        calibracion_dict: dict[str, Any] | None = None
+    elif isinstance(calibracion, Mapping):
+        calibracion_dict = dict(calibracion)
+    else:
+        raise ValueError("calibracion debe ser un objeto JSON o None")
+
     modelos = [str(modelo) for modelo in run.get("modelos", [])]
     ks = [int(k) for k in run.get("k", [1])]
     n = int(run["n"])
@@ -69,22 +179,24 @@ def build_report(run: Mapping[str, Any], attempts: Sequence[Mapping[str, Any]]) 
         categorias = list(dict.fromkeys(str(intento.get("categoria")) for intento in intentos_modelo))
         origenes = list(dict.fromkeys(str(intento.get("origen")) for intento in intentos_modelo))
         tareas_ids = list(dict.fromkeys(str(intento.get("task_id")) for intento in intentos_modelo))
+
+        def resumir(grupo: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+            return summarize_attempts(
+                grupo,
+                n,
+                ks,
+                bootstrap_replicas=bootstrap_replicas,
+                bootstrap_seed=bootstrap_seed,
+            )
+
         modelos_reporte[modelo] = {
-            "general": summarize_attempts(intentos_modelo, n, ks),
+            "general": resumir(intentos_modelo),
             "por_categoria": {
-                categoria: summarize_attempts(
-                    [intento for intento in intentos_modelo if intento.get("categoria") == categoria],
-                    n,
-                    ks,
-                )
+                categoria: resumir([intento for intento in intentos_modelo if intento.get("categoria") == categoria])
                 for categoria in categorias
             },
             "por_origen": {
-                origen: summarize_attempts(
-                    [intento for intento in intentos_modelo if intento.get("origen") == origen],
-                    n,
-                    ks,
-                )
+                origen: resumir([intento for intento in intentos_modelo if intento.get("origen") == origen])
                 for origen in origenes
             },
             "por_tarea": [
@@ -98,8 +210,17 @@ def build_report(run: Mapping[str, Any], attempts: Sequence[Mapping[str, Any]]) 
         }
 
     demo = run.get("provider") == "fake"
+    dataset = _mapping_or_empty(run.get("dataset"))
     condiciones = {
+        "run_id": run.get("run_id"),
         "provider": run.get("provider"),
+        "fecha_inicio": run.get("fecha_inicio"),
+        "fecha_fin": run.get("fecha_fin"),
+        "commit": run.get("commit"),
+        "dataset": run.get("dataset"),
+        "dataset_sha256": dataset.get("sha256"),
+        "manifest_sha256": dataset.get("manifest_sha256"),
+        "n_tareas": dataset.get("n_tareas"),
         "modelos": modelos,
         "base_url": run.get("base_url"),
         "n": n,
@@ -113,6 +234,13 @@ def build_report(run: Mapping[str, Any], attempts: Sequence[Mapping[str, Any]]) 
         "max_workers": run.get("max_workers"),
         "juez": run.get("juez"),
         "config_sha256": run.get("config_sha256"),
+        "ic95": {
+            "metodo": "bootstrap percentil estratificado por categoría y Tarea (Wilson sobre intentos para k=1)",
+            "nivel": 0.95,
+            "replicas": bootstrap_replicas,
+            "semilla": bootstrap_seed,
+            "z_wilson": WILSON_Z_95,
+        },
     }
     return {
         "run_id": run.get("run_id"),
@@ -126,8 +254,11 @@ def build_report(run: Mapping[str, Any], attempts: Sequence[Mapping[str, Any]]) 
         "estado": run.get("estado"),
         "motivo_cierre": run.get("motivo_cierre"),
         "condiciones": condiciones,
+        "costo": _resumen_costo_global(run, attempts),
         "modelos": modelos_reporte,
-        "calibracion": None,
+        "calibracion": calibracion_dict,
+        "declaracion_contaminacion": DECLARACION_CONTAMINACION,
+        "limites": list(LIMITES),
     }
 
 
@@ -154,22 +285,92 @@ def _fmt_tokens(tokens: Mapping[str, Any]) -> str:
     return f"{prompt}/{completion}/{total}"
 
 
-def _pass_k_texto(pass_k: Mapping[str, Any], ks: Sequence[int]) -> str:
-    return ", ".join(f"pass^{k} = {_fmt(pass_k.get(str(k)))}" for k in ks)
+def _fmt_ic_bootstrap(resumen: Mapping[str, Any], k: int) -> str:
+    ic = ((resumen.get("ic95") or {}).get(str(k)) or {}) if isinstance(resumen.get("ic95"), Mapping) else {}
+    bootstrap = ic.get("bootstrap") if isinstance(ic, Mapping) else None
+    if not isinstance(bootstrap, (list, tuple)) or len(bootstrap) != 2:
+        return "—"
+    return f"[{_fmt(bootstrap[0])}, {_fmt(bootstrap[1])}]"
 
 
-def _fila_resumen(nombre_columna: str, nombre: str, resumen: Mapping[str, Any], ks: Sequence[int]) -> str:
-    celdas = [nombre, str(resumen.get("n_tareas", 0)), str(resumen.get("n_intentos", 0))]
-    celdas += [_fmt(resumen.get("pass_k", {}).get(str(k))) for k in ks]
-    celdas.append(_fmt(resumen.get("tasa_error", 0.0)))
-    return "| " + " | ".join(celdas) + " |"
+def _fmt_ic_wilson(resumen: Mapping[str, Any], k: int) -> str:
+    if int(k) != 1:
+        return "—"
+    ic = ((resumen.get("ic95") or {}).get("1") or {}) if isinstance(resumen.get("ic95"), Mapping) else {}
+    wilson = ic.get("wilson_k1") if isinstance(ic, Mapping) else None
+    if not isinstance(wilson, (list, tuple)) or len(wilson) != 2:
+        return "—"
+    return f"[{_fmt(wilson[0])}, {_fmt(wilson[1])}]"
+
+
+def _fmt_ic_cell(resumen: Mapping[str, Any], k: int) -> str:
+    bootstrap = _fmt_ic_bootstrap(resumen, k)
+    if int(k) == 1:
+        wilson = _fmt_ic_wilson(resumen, k)
+        if wilson != "—":
+            return f"{bootstrap} · Wilson {wilson}"
+    return bootstrap
+
+
+def _pass_k_texto(resumen: Mapping[str, Any], ks: Sequence[int]) -> str:
+    pass_k = _mapping_or_empty(resumen.get("pass_k"))
+    partes: list[str] = []
+    for k in ks:
+        valor = _fmt(pass_k.get(str(k)))
+        partes.append(f"pass^{k} = {valor} (IC 95% {_fmt_ic_cell(resumen, k)})")
+    return ", ".join(partes)
 
 
 def _encabezado_resumen(nombre_columna: str, ks: Sequence[int]) -> list[str]:
     columnas = [nombre_columna, "Tareas", "Intentos"]
-    columnas += [f"pass^{k}" for k in ks]
-    columnas.append("Tasa de error")
+    for k in ks:
+        columnas += [f"pass^{k}", f"IC 95% pass^{k}"]
+    columnas += ["Tasa error", "Costo (USD)", "p50 (ms)", "p95 (ms)"]
     return ["| " + " | ".join(columnas) + " |", "| " + " | ".join(["---"] * len(columnas)) + " |"]
+
+
+def _fila_resumen(nombre: str, resumen: Mapping[str, Any], ks: Sequence[int]) -> str:
+    celdas = [nombre, str(resumen.get("n_tareas", 0)), str(resumen.get("n_intentos", 0))]
+    pass_k = _mapping_or_empty(resumen.get("pass_k"))
+    for k in ks:
+        celdas.append(_fmt(pass_k.get(str(k))))
+        celdas.append(_fmt_ic_cell(resumen, k))
+    latencia = _mapping_or_empty(resumen.get("latencia_ms"))
+    celdas += [
+        _fmt(resumen.get("tasa_error", 0.0)),
+        _fmt_usd(resumen.get("costo_usd")),
+        _fmt(latencia.get("p50"), decimales=2),
+        _fmt(latencia.get("p95"), decimales=2),
+    ]
+    return "| " + " | ".join(celdas) + " |"
+
+
+def _fila_resumen_vacia(ks: Sequence[int]) -> str:
+    celdas = ["—", "0", "0"] + ["—"] * (2 * len(ks) + 4)
+    return "| " + " | ".join(celdas) + " |"
+
+
+def _json_compacto(valor: Any) -> str:
+    return json.dumps(valor, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _fmt_calibracion_valor(valor: Any) -> str:
+    if isinstance(valor, (Mapping, list, tuple)):
+        return _json_compacto(valor)
+    if isinstance(valor, bool):
+        return "sí" if valor else "no"
+    if valor is None:
+        return "—"
+    return str(valor)
+
+
+def _calibracion_pendiente(calibracion: Mapping[str, Any]) -> bool:
+    if not calibracion:
+        return True
+    if calibracion.get("pendiente") is True:
+        return True
+    estado = calibracion.get("estado")
+    return isinstance(estado, str) and estado.lower().startswith("pendiente")
 
 
 def render_markdown(report: Mapping[str, Any]) -> str:
@@ -178,6 +379,8 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     dataset = report.get("dataset") or {}
     ks = [int(k) for k in condiciones.get("k", [1])]
     modelos = [str(modelo) for modelo in condiciones.get("modelos", [])]
+    modelos_reporte = report.get("modelos") or {}
+    costo_global = report.get("costo") or {}
     lineas: list[str] = []
 
     lineas.append(f"# Eval-lab ES — Reporte de corrida `{report.get('run_id')}`")
@@ -185,6 +388,14 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     banner = report.get("banner")
     if banner:
         lineas.append(f"> **{banner}**")
+        lineas.append("")
+    estado = report.get("estado")
+    motivo = report.get("motivo_cierre") or "—"
+    if estado == "incompleta_por_presupuesto":
+        lineas.append(f"> **Corrida incompleta por presupuesto** (`{estado}`): {motivo}")
+        lineas.append("")
+    elif estado and estado != "completa":
+        lineas.append(f"> **Atención — corrida `{estado}`**: {motivo}")
         lineas.append("")
 
     lineas.append("## Condiciones")
@@ -197,7 +408,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     )
     lineas.append(
         f"- Semilla: {condiciones.get('semilla')} · Temperatura: {_fmt(condiciones.get('temperatura'))} "
-        f"· Max tokens: {condiciones.get('max_tokens')}"
+        f"· Max tokens: {condiciones.get('max_tokens')} · reasoning_effort: {_fmt(condiciones.get('reasoning_effort'))}"
     )
     lineas.append(f"- Fecha inicio: {report.get('fecha_inicio')} · Fecha fin: {report.get('fecha_fin')}")
     lineas.append(f"- Commit: `{report.get('commit')}`")
@@ -223,18 +434,48 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         f"· max_workers: {condiciones.get('max_workers')}"
     )
     lineas.append(f"- Juez: modo `{juez.get('modo', 'off')}`, modelo: {juez.get('modelo') or '—'}")
+    ic = condiciones.get("ic95") or {}
+    if ic:
+        lineas.append(
+            f"- IC 95 %: {ic.get('metodo')} · réplicas: {ic.get('replicas')} · semilla bootstrap: {ic.get('semilla')}"
+        )
     lineas.append(f"- config_sha256: `{condiciones.get('config_sha256')}`")
-    lineas.append(
-        f"- Estado de la corrida: `{report.get('estado')}` · motivo de cierre: {report.get('motivo_cierre') or '—'}"
-    )
+    lineas.append(f"- Estado de la corrida: `{report.get('estado')}` · motivo de cierre: {motivo}")
     lineas.append("")
 
     lineas.append("## Resultados")
     lineas.append("")
-    modelos_reporte = report.get("modelos") or {}
     if not modelos_reporte:
         lineas.append("(sin modelos registrados)")
         lineas.append("")
+    else:
+        columnas = ["Modelo", "Tareas", "Intentos"]
+        for k in ks:
+            columnas += [f"pass^{k}", f"IC 95% pass^{k}"]
+        columnas += ["Tasa error", "Costo (USD)", "p50 (ms)", "p95 (ms)"]
+        lineas.append("| " + " | ".join(columnas) + " |")
+        lineas.append("| " + " | ".join(["---"] * len(columnas)) + " |")
+        for modelo in modelos:
+            general = _mapping_or_empty(_mapping_or_empty(modelos_reporte.get(modelo)).get("general"))
+            celdas = [
+                f"`{modelo}`",
+                str(general.get("n_tareas", 0)),
+                str(general.get("n_intentos", 0)),
+            ]
+            pass_k = _mapping_or_empty(general.get("pass_k"))
+            for k in ks:
+                celdas.append(_fmt(pass_k.get(str(k))))
+                celdas.append(_fmt_ic_cell(general, k))
+            latencia = _mapping_or_empty(general.get("latencia_ms"))
+            celdas += [
+                _fmt(general.get("tasa_error", 0.0)),
+                _fmt_usd(general.get("costo_usd")),
+                _fmt(latencia.get("p50"), decimales=2),
+                _fmt(latencia.get("p95"), decimales=2),
+            ]
+            lineas.append("| " + " | ".join(celdas) + " |")
+        lineas.append("")
+
     for modelo in modelos:
         datos = modelos_reporte.get(modelo) or {}
         general = datos.get("general") or {}
@@ -243,8 +484,10 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         lineas.append(
             f"- Tareas: {general.get('n_tareas', 0)} · Intentos: {general.get('n_intentos', 0)} "
             f"· Tasa de error: {_fmt(general.get('tasa_error', 0.0))} "
-            f"· {_pass_k_texto(general.get('pass_k') or {}, ks)}"
+            f"(proveedor: {_fmt(general.get('tasa_error_proveedor', 0.0))}) "
+            f"· Costo: {_fmt_usd(general.get('costo_usd'))} USD"
         )
+        lineas.append(f"- {_pass_k_texto(general, ks)}")
         lineas.append("")
         lineas.append("#### Por categoría")
         lineas.append("")
@@ -252,9 +495,9 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         categorias = datos.get("por_categoria") or {}
         if categorias:
             for categoria, resumen in categorias.items():
-                lineas.append(_fila_resumen("Categoría", categoria, resumen, ks))
+                lineas.append(_fila_resumen(categoria, resumen, ks))
         else:
-            lineas.append("| — | 0 | 0 | " + " | ".join(["—"] * (len(ks) + 1)) + " |")
+            lineas.append(_fila_resumen_vacia(ks))
         lineas.append("")
         lineas.append("#### Por origen")
         lineas.append("")
@@ -262,9 +505,9 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         origenes = datos.get("por_origen") or {}
         if origenes:
             for origen, resumen in origenes.items():
-                lineas.append(_fila_resumen("Origen", origen, resumen, ks))
+                lineas.append(_fila_resumen(origen, resumen, ks))
         else:
-            lineas.append("| — | 0 | 0 | " + " | ".join(["—"] * (len(ks) + 1)) + " |")
+            lineas.append(_fila_resumen_vacia(ks))
         lineas.append("")
         lineas.append("#### Por tarea")
         lineas.append("")
@@ -301,13 +544,24 @@ def render_markdown(report: Mapping[str, Any]) -> str:
 
     lineas.append("## Costo y latencia")
     lineas.append("")
+    lineas.append(
+        f"- Costo modelos: {_fmt_usd(costo_global.get('modelos_usd'))} USD · "
+        f"Costo Juez: {_fmt_usd(costo_global.get('juez_usd'))} USD · "
+        f"Costo total: {_fmt_usd(costo_global.get('total_usd'))} USD"
+    )
+    lineas.append(f"- usage_opencode: `{_json_compacto(costo_global.get('usage_opencode') or {})}`")
+    lineas.append(f"- usage_juez: `{_json_compacto(costo_global.get('usage_juez') or {})}`")
+    lineas.append("")
     columnas = [
         "Modelo",
+        "Costo modelos (USD)",
+        "Costo Juez (USD)",
         "Costo total (USD)",
         "Costo completo",
         "p50 (ms)",
         "p95 (ms)",
         "Tokens (prompt/completion/total)",
+        "Tokens Juez (prompt/completion/total)",
         "Tasa de error",
         "Tasa de error proveedor",
     ]
@@ -316,50 +570,66 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     for modelo in modelos:
         general = ((modelos_reporte.get(modelo) or {}).get("general")) or {}
         latencia = general.get("latencia_ms") or {}
+        costo_modelo = general.get("costo_usd")
+        tiene_juez = "costo_juez_usd" in general
+        costo_juez_modelo = general.get("costo_juez_usd") if tiene_juez else 0.0
+        if costo_modelo is None or costo_juez_modelo is None:
+            costo_total_modelo: float | None = None
+        else:
+            costo_total_modelo = float(costo_modelo) + float(costo_juez_modelo)
         celdas = [
             modelo,
-            _fmt_usd(general.get("costo_usd")),
+            _fmt_usd(costo_modelo),
+            _fmt_usd(costo_juez_modelo),
+            _fmt_usd(costo_total_modelo),
             _fmt(general.get("costo_completo", False)),
             _fmt(latencia.get("p50"), decimales=2),
             _fmt(latencia.get("p95"), decimales=2),
             _fmt_tokens(general.get("tokens") or {}),
+            _fmt_tokens(general.get("tokens_juez") or {}) if tiene_juez else "—",
             _fmt(general.get("tasa_error", 0.0)),
             _fmt(general.get("tasa_error_proveedor", 0.0)),
         ]
         lineas.append("| " + " | ".join(celdas) + " |")
     lineas.append("")
 
-    lineas.append("## Calibración")
+    lineas.append("## Calibración del Juez")
     lineas.append("")
     calibracion = report.get("calibracion")
-    if not calibracion:
-        lineas.append("Pendiente: sin Juez ni muestra ciega etiquetada por una persona en esta corrida.")
+    if not isinstance(calibracion, Mapping) or _calibracion_pendiente(calibracion):
+        lineas.append(
+            "Pendiente de etiquetado humano: no hay muestra ciega etiquetada por una persona "
+            "en esta corrida (`calibracion.json` ausente o pendiente)."
+        )
     else:
+        insuficiente = calibracion.get("suficiente_para_informe") is False or calibracion.get("suficiente") is False
+        if insuficiente:
+            n_muestra = calibracion.get("n")
+            minimo = calibracion.get("minimo_para_informe", 40)
+            lineas.append(
+                f"Pendiente de etiquetado humano: muestra insuficiente (N = {n_muestra} < {minimo}); "
+                "se muestran valores preliminares y no se usan como calibración del informe."
+            )
+            lineas.append("")
         for clave, valor in calibracion.items():
-            lineas.append(f"- {clave}: {valor}")
+            lineas.append(f"- {clave}: {_fmt_calibracion_valor(valor)}")
     lineas.append("")
 
     lineas.append("## Declaración de contaminación")
     lineas.append("")
-    lineas.append(
-        "Este Banco de tareas es abierto y público. No puede descartarse que los modelos evaluados "
-        "hayan visto sus Tareas durante entrenamiento o en datos posteriores; las cifras son de "
-        "comparación y regresión, no de capacidad no vista, y no deben leerse como ranking definitivo "
-        "(ADR 0002)."
-    )
+    declaracion = report.get("declaracion_contaminacion")
+    lineas.append(str(declaracion) if declaracion else DECLARACION_CONTAMINACION)
     lineas.append("")
 
-    lineas.append("## Límites")
+    lineas.append("## Límites y qué no prueba")
     lineas.append("")
     if report.get("demo"):
         lineas.append("- Cifras del Proveedor falso: son de demostración del flujo y no miden modelos reales.")
-    lineas.append(
-        "- Con N y k chicos no se afirman diferencias significativas entre modelos; "
-        "intervalos de confianza bootstrap y Wilson quedan pendientes (ticket 11)."
-    )
-    lineas.append("- La calibración humana del Juez está pendiente (ticket 12).")
-    lineas.append("- El Banco v0.1 aún no está congelado; la composición definitiva se publica en el ticket 15.")
-    lineas.append("- El reporte no prueba capacidades fuera de las Tareas incluidas.")
+    limites = report.get("limites")
+    if not isinstance(limites, (list, tuple)) or not limites:
+        limites = list(LIMITES)
+    for limite in limites:
+        lineas.append(f"- {limite}")
     return "\n".join(lineas).rstrip("\n") + "\n"
 
 
@@ -372,3 +642,69 @@ def write_report(out_dir: str | Path, report: dict[str, Any]) -> tuple[Path, Pat
     ruta_json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     ruta_md.write_text(render_markdown(report), encoding="utf-8", newline="\n")
     return ruta_json, ruta_md
+
+
+def load_calibracion(run_dir: str | Path) -> dict[str, Any] | None:
+    """Devuelve `calibracion.json` del directorio de corrida si existe; si no, None."""
+    ruta = Path(run_dir) / "calibracion.json"
+    if not ruta.is_file():
+        return None
+    try:
+        texto = ruta.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(f"No se pudo leer la calibración {ruta}: {exc}") from exc
+    try:
+        data = json.loads(texto)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"La calibración {ruta} no es JSON válido: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"La calibración {ruta} debe ser un objeto JSON")
+    return data
+
+
+def _leer_attempts(ruta: Path) -> list[dict[str, Any]]:
+    try:
+        texto = ruta.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(f"No se pudo leer los Intentos {ruta}: {exc}") from exc
+    attempts: list[dict[str, Any]] = []
+    for numero, linea in enumerate(texto.splitlines(), start=1):
+        if not linea.strip():
+            continue
+        try:
+            item = json.loads(linea)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{ruta} tiene JSON inválido en la línea {numero}: {exc.msg}") from exc
+        if not isinstance(item, dict):
+            raise ValueError(f"{ruta} debe tener objetos JSON por línea (línea {numero})")
+        attempts.append(item)
+    return attempts
+
+
+def regenerate_report(
+    run_dir: str | Path,
+    out_dir: str | Path | None = None,
+    *,
+    calibracion: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Regenera `report.json` y `report.md` desde `run.json` + `attempts.jsonl` sin red.
+
+    Si `calibracion` no se pasa, lee `calibracion.json` del `run_dir` cuando existe.
+    Por defecto escribe en el mismo `run_dir`.
+    """
+    origen = Path(run_dir)
+    ruta_run = origen / "run.json"
+    try:
+        run_data = json.loads(ruta_run.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ValueError(f"No se pudo leer {ruta_run}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{ruta_run} no es JSON válido: {exc}") from exc
+    if not isinstance(run_data, dict):
+        raise ValueError(f"{ruta_run} debe ser un objeto JSON")
+    attempts = _leer_attempts(origen / "attempts.jsonl")
+    calibracion_efectiva = calibracion if calibracion is not None else load_calibracion(origen)
+    report = build_report(run_data, attempts, calibracion_efectiva)
+    destino = Path(out_dir) if out_dir is not None else origen
+    write_report(destino, report)
+    return report

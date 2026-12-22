@@ -167,6 +167,9 @@ def test_cli_fake_juez_off_rep0_y_all_sobre_las_10_tareas(
             "evidencia": "revisión de prueba",
             "rubrica_version": RUBRICA_VERSION,
             "cache_hit": False,
+            "tokens": {"prompt": 0, "completion": 0, "total": 0},
+            "costo_usd": 0.0,
+            "provider_usage": None,
         }
     # FakeJudge no usa la caché del LLMJudge (siempre cache_hit=False y sin archivo de caché).
     assert not (out_rep0 / "judge_cache.jsonl").exists()
@@ -395,8 +398,35 @@ def test_cli_openai_compatible_reutiliza_proveedor_para_el_juez(
         "evidencia": "menciona domingo",
         "rubrica_version": RUBRICA_VERSION,
         "cache_hit": False,
+        "tokens": {"prompt": 50, "completion": 10, "total": 60},
+        "costo_usd": 0.0001,
+        "provider_usage": {"billing_source": "go-plus", "list_cost": 0.0001, "allowance": 0.99},
     }
     assert len(_leer_jsonl(out / "judge_cache.jsonl")) == 1
+    # Costo del modelo evaluado y del Juez separados; total = modelos + Juez.
+    assert run["costo_modelos_usd"] == pytest.approx(0.0001)
+    assert run["costo_juez_usd"] == pytest.approx(0.0001)
+    assert run["costo_total_usd"] == pytest.approx(0.0002)
+    assert run["usage_opencode"] == {
+        "glm-5.4": {
+            "list_cost_usd": 0.0001,
+            "allowance_usd": 0.99,
+            "tokens": {"prompt": 50, "completion": 10, "total": 60},
+            "requests": 1,
+        }
+    }
+    assert run["usage_juez"] == {
+        "gpt-5.6-luna": {
+            "list_cost_usd": 0.0001,
+            "allowance_usd": 0.99,
+            "tokens": {"prompt": 50, "completion": 10, "total": 60},
+            "requests": 1,
+        }
+    }
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["costo"]["modelos_usd"] == pytest.approx(0.0001)
+    assert report["costo"]["juez_usd"] == pytest.approx(0.0001)
+    assert report["costo"]["total_usd"] == pytest.approx(0.0002)
 
     for ruta in out.rglob("*"):
         if ruta.is_file():

@@ -142,6 +142,9 @@ def test_fake_judge_guionado_por_tarea_modelo_y_repeticion() -> None:
         "evidencia": "cita [P1]",
         "rubrica_version": RUBRICA_VERSION,
         "cache_hit": False,
+        "tokens": {"prompt": 0, "completion": 0, "total": 0},
+        "costo_usd": 0.0,
+        "provider_usage": None,
     }
 
     v2 = juez.evaluate(tarea, "otra respuesta", modelo_evaluado="modelo-a", repeticion=2)
@@ -291,6 +294,10 @@ def test_llm_judge_construye_request_con_rubrica_json_y_sin_tools() -> None:
     assert veredicto.rubrica_version == RUBRICA_VERSION
     assert veredicto.cache_hit is False
     assert veredicto.error is None
+    # La llamada registra tokens y costo devueltos por el Proveedor.
+    assert veredicto.tokens == {"prompt": 20, "completion": 10, "total": 30}
+    assert veredicto.costo_usd == pytest.approx(0.0001)
+    assert veredicto.provider_usage is None
 
 
 def test_llm_judge_prompt_de_abstencion_incluye_faltante_y_prohibidas() -> None:
@@ -375,6 +382,31 @@ def test_llm_judge_error_de_proveedor_se_registra_en_veredicto() -> None:
     assert veredicto.evidencia is None
     assert veredicto.error == {"codigo": "limite_velocidad", "mensaje": "HTTP 429 del Proveedor"}
     assert veredicto.cache_hit is False
+    # Error del Proveedor sin respuesta: no hay tokens ni costo conocido (None, no 0).
+    assert veredicto.tokens == {"prompt": 0, "completion": 0, "total": 0}
+    assert veredicto.costo_usd is None
+    assert veredicto.provider_usage is None
+
+
+def test_llm_judge_contabiliza_tokens_y_costo_aunque_el_veredicto_sea_invalido() -> None:
+    proveedor = _ProveedorJuez(
+        lambda _request: ChatResponse(
+            content="no es JSON",
+            prompt_tokens=11,
+            completion_tokens=7,
+            total_tokens=18,
+            cost_usd=0.0003,
+            provider_usage={"list_cost": 0.0003, "allowance": 0.5},
+        )
+    )
+    juez = LLMJudge(proveedor)
+    veredicto = juez.evaluate(_tarea(), "París [P1]", modelo_evaluado="modelo-a", repeticion=1)
+    assert veredicto.passed is None
+    assert veredicto.error is not None
+    assert veredicto.tokens == {"prompt": 11, "completion": 7, "total": 18}
+    assert veredicto.costo_usd == pytest.approx(0.0003)
+    assert veredicto.provider_usage == {"list_cost": 0.0003, "allowance": 0.5}
+    assert veredicto.to_dict()["costo_usd"] == pytest.approx(0.0003)
 
 
 # --- Caché ------------------------------------------------------------------
@@ -406,6 +438,10 @@ def test_llm_judge_cache_evita_segunda_llamada_y_persiste_entre_instancias(tmp_p
     assert segunda.passed is True
     assert segunda.motivo == "correcto"
     assert segunda.evidencia == "cita [P1]"
+    # Un acierto de caché no llama ni cuesta: costo 0 y tokens en cero.
+    assert segunda.tokens == {"prompt": 0, "completion": 0, "total": 0}
+    assert segunda.costo_usd == 0.0
+    assert segunda.provider_usage is None
     assert len(proveedor.requests) == 1
 
     # Nueva instancia (otra corrida) con el mismo archivo de caché: sigue evitando la llamada.
@@ -516,6 +552,10 @@ def test_llm_judge_con_openai_compatible_y_mock_transport_cachea_sin_red(tmp_pat
         assert primera.passed is True
         assert primera.modelo == "glm-5.4"
         assert primera.cache_hit is False
+        assert primera.tokens == {"prompt": 30, "completion": 10, "total": 40}
+        assert primera.costo_usd == pytest.approx(0.0001)
+        assert primera.provider_usage is not None
+        assert primera.provider_usage["list_cost"] == pytest.approx(0.0001)
         assert len(capturados) == 1
         body = capturados[0]["body"]
         assert body["model"] == "glm-5.4"
@@ -532,6 +572,9 @@ def test_llm_judge_con_openai_compatible_y_mock_transport_cachea_sin_red(tmp_pat
         segunda = juez.evaluate(tarea, "París es la capital [P1].", modelo_evaluado="modelo-a", repeticion=2)
         assert segunda.cache_hit is True
         assert segunda.passed is True
+        assert segunda.costo_usd == 0.0
+        assert segunda.tokens == {"prompt": 0, "completion": 0, "total": 0}
+        assert segunda.provider_usage is None
         assert len(capturados) == 1
 
         # Si el modelo evaluado es el juez configurado, se usa el alternativo.
