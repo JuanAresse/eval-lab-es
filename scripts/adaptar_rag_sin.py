@@ -105,7 +105,7 @@ V2_INSUFICIENCIAS_ESPERADAS: tuple[str, ...] = tuple(
 )
 V3_INSUFICIENCIAS_ESPERADAS: tuple[str, ...] = tuple(f"v3-i{numero:02d}" for numero in range(1, 21))
 
-# Reajuste de composición (21/12/2026): con las 15 Tareas de Vox del ticket 10,
+# Reajuste de composición (21/12/2026): con las 7 Tareas de Vox del ticket 10,
 # rag-sin aporta 45 Tareas reutilizadas = 25 respondibles de v2 + 20
 # insuficiencias de v3, para respetar el tope de Tareas reutilizadas del spec.
 # De los 8 respondibles públicos de cada categoría SIN (ordenados por id) se

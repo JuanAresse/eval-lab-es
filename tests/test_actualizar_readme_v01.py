@@ -39,16 +39,16 @@ def _reporte() -> dict[str, Any]:
     dataset = {
         "sha256": "a" * 64,
         "manifest_sha256": "b" * 64,
-        "n_tareas": 120,
+        "n_tareas": 112,
         "composicion": {
             "por_categoria": {
-                "tool_calling": 28,
+                "tool_calling": 22,
                 "rag_insuficiencia": 55,
-                "memoria": 22,
+                "memoria": 20,
                 "salida_estructurada": 10,
                 "seguridad": 5,
             },
-            "por_origen": {"nueva": 60, "rag_sin": 45, "vox": 15},
+            "por_origen": {"nueva": 60, "rag_sin": 45, "vox": 7},
         },
     }
     condiciones = {
@@ -60,7 +60,7 @@ def _reporte() -> dict[str, Any]:
         "dataset": dataset,
         "dataset_sha256": "a" * 64,
         "manifest_sha256": "b" * 64,
-        "n_tareas": 120,
+        "n_tareas": 112,
         "modelos": ["modelo-a", "modelo-b"],
         "n": 3,
         "k": [1, 2],
@@ -197,7 +197,7 @@ def test_actualizar_readme_inserta_tabla_real_condiciones_y_calibracion_pendient
     assert "N = 3" in bloque
     assert "k = 1, 2" in bloque
     assert "semilla = 42" in bloque
-    assert "120" in bloque
+    assert "112" in bloque
     assert "0.320000" in bloque
     assert "pendiente de etiquetado humano" in bloque
     assert "docs/calibracion-humana.md" in bloque

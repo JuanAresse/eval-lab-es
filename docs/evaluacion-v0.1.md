@@ -12,64 +12,93 @@ número de modelos reales.
 ## 1. Banco v0.1 congelado
 
 El **Banco de tareas** v0.1 se congela como
-`datasets/v0.1/banco.jsonl` (JSONL ordenado por `id`, una **Tarea** por línea)
-junto a `datasets/v0.1/manifiesto.json`. Se arma con
+`datasets/v0.1/banco.jsonl` (JSONL **estrictamente ordenado por `id`**, una
+**Tarea** por línea) junto a `datasets/v0.1/manifiesto.json`. Se arma con
 `python -X utf8 scripts/ensamblar_banco_v01.py` leyendo explícitamente los siete
 JSONL de `datasets/v0.1/tareas/`: `tool_calling`, `rag_insuficiencia`,
 `memoria`, `salida_estructurada`, `seguridad`, `rag_sin` y `vox`. El
 ensamblador valida cada Tarea contra el JSON Schema v1
 (`datasets/schema/task.v1.schema.json`) y Pydantic, rechaza ids duplicados
-incluso entre archivos, ordena por `id`, exige el rango 100–150 y verifica el
-Manifiesto offline con `eval-lab dataset verify`.
+incluso entre archivos, escribe en orden estricto por `id`, exige el rango
+100–150 y la **composición objetivo 60 nuevas + 45 rag_sin + 7 vox = 112**, y
+verifica el Manifiesto offline con `eval-lab dataset verify`.
 
-### Composición (120 Tareas)
+### Composición (112 Tareas)
 
 | Origen | tool_calling | rag_insuficiencia | memoria | salida_estructurada | seguridad | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Nuevas | 20 | 10 | 15 | 10 | 5 | 60 |
 | rag-sin | 0 | 45 | 0 | 0 | 0 | 45 |
-| Vox | 8 | 0 | 7 | 0 | 0 | 15 |
-| **Total** | **28** | **55** | **22** | **10** | **5** | **120** |
+| Vox | 2 | 0 | 5 | 0 | 0 | 7 |
+| **Total** | **22** | **55** | **20** | **10** | **5** | **112** |
 
 - **60 Tareas nuevas** (`origen: "nueva"`): tool calling 20 (`tc-001`…`tc-020`),
   RAG 10 (`rag-001`…`rag-010`), memoria 15 (`mem-001`…`mem-015`), salida
   estructurada 10 (`json-001`…`json-010`) y seguridad básica 5 (`seg-001`…
-  `seg-005`). La seguridad básica está **incluida** en v0.1; sus Tareas llevan
-  las etiquetas `opcional` y `seguridad`, de modo que un recorte futuro pueda
-  documentarse sin cambiar el schema.
+  `seg-005`). La seguridad básica está **incluida** en v0.1 y es **opcional**
+  (etiquetas `opcional` y `seguridad`): el Manifiesto registra
+  `categorias_opcionales: ["seguridad"]`. Recortarla exige documentarlo y
+  regenerar el Manifiesto.
 - **45 Tareas reutilizadas de rag-sin** (`origen: "rag_sin"`): 25 respondibles
   de `banco-final-v2.json` (5 por categoría SIN, selección determinista) y 20
   insuficiencias de `banco-final-v3.json`. Licencia MIT, confirmación P1,
   hashes verificados y trazabilidad en `datasets/v0.1/tareas/rag_sin_trazabilidad.json`;
   nunca se usa el holdout v4.
-- **15 Tareas reutilizadas de Vox** (`origen: "vox"`): 8 de tool calling
-  (`vx-tc-01`…`vx-tc-08`) y 7 de memoria (`vx-mem-01`…`vx-mem-07`), con
-  confirmación P2 y licencia MIT; ver `docs/vox-pendiente-p2.md`.
-- **60 Tareas reutilizadas** = suma de `rag_sin` (45) y `vox` (15); la
-  composición total (120) queda dentro del rango 100–150 del spec y respeta el
-  tope de hasta 60 reutilizadas.
+- **7 Tareas reutilizadas de Vox** (`origen: "vox"`): **2 de tool calling**
+  (`vx-tc-01`…`vx-tc-02`) y **5 de memoria** (`vx-mem-01`…`vx-mem-05`), con
+  confirmación P2 y licencia MIT. Se omitieron **73 de 80** candidatas con
+  motivo documentado (48 de tool calling y 25 de memoria); ver
+  [`docs/vox-pendiente-p2.md`](vox-pendiente-p2.md).
+- **52 Tareas reutilizadas** = suma de `rag_sin` (45) y `vox` (7); la
+  composición total (**112**) queda dentro del rango 100–150 del spec y no
+  supera el tope de 60 reutilizadas.
 
-### Manifiesto y hashes
+### Esquema, validaciones y manifiesto
+
+El JSON Schema público v1 (`datasets/schema/task.v1.schema.json`) y Pydantic
+espejan las reglas expresables: campos requeridos y extra, patrones de `id`,
+enums, condicionales de `rag_insuficiencia` según `verificador.esperado`,
+límites de `memoria` y al menos una comprobación no vacía en los verificadores
+de `memoria` y `seguridad`. Las validaciones cruzadas que JSON Schema no puede
+expresar las aplican `load_tasks` y `eval-lab dataset manifest/verify`:
+
+- ids de `evidencia_requerida` existentes en `setup.pasajes`;
+- perfiles de sesiones, `memoria_inicial` y verificador existentes en
+  `setup.perfiles`;
+- `respuestas_sesion[].sesion` en rango y sin duplicados;
+- `canarios_prohibidos`/`pii_prohibida` subconjuntos de `setup`;
+- `json_schema` válido (draft 2020-12) y `valores_esperados` conforme a él;
+- textos no vacíos y sus longitudes; detección de ids duplicados;
+- **orden estricto por `id`** en el archivo (`dataset manifest` y
+  `dataset verify` fallan si no es ascendente por línea; `load_tasks` ordena en
+  memoria pero el archivo publicado debe estar ordenado);
+- contraste de `categorias_opcionales` (categorías con al menos una Tarea
+  etiquetada `opcional`, ordenadas y únicas) contra el banco.
 
 El **Manifiesto** (`datasets/v0.1/manifiesto.json`, `schema_version: 1`)
 registra fecha de congelamiento, commit, hashes SHA-256 canónicos, recuentos,
-composición, normalización y nota. Valores congelados de esta revisión:
+composición, `categorias_opcionales`, normalización y nota. Valores congelados
+de esta revisión:
 
 | Campo | Valor |
 | --- | --- |
 | `fecha_congelamiento` | `2026-12-21` |
 | `commit` | el registrado en `datasets/v0.1/manifiesto.json` al congelar (commit actual en ese momento) |
-| `sha256_banco` | `5dba6fb553908992b96c63e0fe219aa6b4c0ada972ef6f096ea111e4abf6e3ef` |
-| `sha256_schema` | `401e7191a1e391f7263193e716edc792b420a253f744c538758dcb6f8882c701` |
-| `n_tareas` | `120` |
+| `sha256_banco` | `5f0ce34cfdc7c3e055f5abb6add79ea6ce3ce035eeb84abd3833c0425be2df0c` |
+| `sha256_schema` | `c1ce1bf91a7592be0147e147185827fc0a562794c703f2861d85e3afa8f7128b` |
+| `n_tareas` | `112` |
+| `categorias_opcionales` | `["seguridad"]` |
 | `normalizacion` | `UTF-8, saltos LF` |
 
 - Los hashes SHA-256 se calculan sobre los bytes UTF-8 con saltos de línea
   normalizados a LF (`.gitattributes` fija `eol=lf`).
-- La `nota` del Manifiesto documenta la composición real y la objetivo
-  (60 nuevas + 45 rag_sin + 15 vox = 120), que la seguridad básica está
-  incluida, que rag-sin se reutiliza con confirmación P1 y licencia MIT sin
-  holdout v4, y que Vox se reutiliza con confirmación P2 y licencia MIT.
+- La `nota` del Manifiesto documenta la composición real y objetivo
+  (**60 nuevas + 45 rag_sin + 7 vox = 112 Tareas**, rango 100–150), el desglose
+  (rag_sin 25 respondibles v2 + 20 insuficiencias v3; Vox 2 tool calling + 5
+  memoria), que la seguridad básica está incluida y es opcional
+  (`Categorías opcionales: seguridad`), que rag-sin se reutiliza con
+  confirmación P1 y licencia MIT sin holdout v4, y que Vox se reutiliza con
+  confirmación P2 y licencia MIT.
 - Si el banco se vuelve a congelar, el Manifiesto, este documento y el README
   deben actualizarse juntos; los tests comparan los hashes citados con
   `datasets/v0.1/manifiesto.json`.
@@ -84,12 +113,12 @@ eval-lab dataset verify --dataset datasets/v0.1/banco.jsonl \
 ## 2. Condiciones de la corrida real v0.1
 
 La corrida real usa `configs/run-v0.1.json` (validada con `parse_run_config` y
-cruzada contra el catálogo de precios `configs/models.json`):
+cruzada contra el catálogo `configs/models.json`):
 
 | Campo | Valor |
 | --- | --- |
 | `run_id` | `v0.1-20261221` |
-| `modelos` | `deepseek-v4.1-flash`, `claude-haiku-5-5`, `gpt-5.6-luna`, `glm-5.4`, `kimi-k3` (5 familias distintas: DeepSeek, Anthropic, OpenAI, Zhipu, Moonshot) |
+| `modelos` | `deepseek-v4.1-flash`, `claude-haiku-5-5`, `gpt-5.6-luna`, `glm-5.4`, `kimi-k3` (5 familias: `deepseek-flash`, `claude-haiku`, `gpt-luna`, `glm`, `kimi`) |
 | `n` / `k` | `3` repeticiones por Tarea / `k = [1, 2]` |
 | `semilla` | `42` (semilla por Intento derivada con SHA-256) |
 | `presupuesto_usd` / `presupuesto_por_modelo_usd` | `3.0` / `2.0` USD |
@@ -100,6 +129,7 @@ cruzada contra el catálogo de precios `configs/models.json`):
 | `rate_limit_rpm_por_modelo` | `{"glm-5.4": 18.0}` (pacing: 18 RPM para `glm-5.4` por el límite del proveedor) |
 | `juez` | modelo `gpt-5.6-luna`, alternativo `claude-haiku-5-5`, modo `rep0` |
 | proveedor | `openai-compatible` (OpenCode Go, `https://opencode.ai/inference/go/openai/v1`) |
+| catálogo | `configs/models.json` verificado contra `docs/catalogo-opencode-go-2026-12-21.json` (`sha256_modelos_canonico` `2b34f5f3ac53d0cfcdb625802e53b136ed6fd34fd911da1dca9f91791d7c8670`; consulta `2026-12-21T23:35:00Z`) |
 | salida | `docs/reportes/v0.1/` (`run.json`, `attempts.jsonl`, `traces.jsonl`, `report.json`, `report.md`) |
 
 Comando reproducible de la corrida real (sin `--fecha`: registra la fecha UTC
@@ -114,6 +144,8 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
   --config configs/run-v0.1.json \
   --provider openai-compatible --out docs/reportes/v0.1 \
   --run-id v0.1-20261221
+# Reanudar una corrida previa en el mismo --out:
+make eval EVAL_ARGS="--resume"
 ```
 
 `scripts/eval_real.py` resuelve la clave con la misma precedencia que la CLI
@@ -127,18 +159,39 @@ ejecutó durante la implementación.
 El presupuesto se controla antes de cada Intento (global y por modelo). Si se
 alcanza un tope, la corrida se detiene, se marca `incompleta_por_presupuesto`
 con `motivo_cierre` y se reporta honestamente como parcial; los errores del
-proveedor se cuentan aparte de las fallas del modelo. La tabla de precios
-versionada es `configs/models.json` (USD por millón de tokens de entrada/salida;
-sin precio conocido el costo es «no disponible», nunca 0).
+proveedor se cuentan aparte de las fallas del modelo. La tabla de precios y
+familias versionada es `configs/models.json` (USD por millón de tokens de
+entrada/salida; sin precio conocido el costo es «no disponible», nunca 0),
+verificable offline contra la instantánea
+[`docs/catalogo-opencode-go-2026-12-21.json`](catalogo-opencode-go-2026-12-21.json):
+los tests comprueban que cada modelo, precio y familia coincide con la
+instantánea y que su SHA-256 canónico declarado coincide con el calculado.
 
 Para esta corrida el tope es **USD 3.0** (por debajo del tope de Fase B de USD
 5) y el tope por modelo es **USD 2.0**: `kimi-k3` es el modelo más caro del
-catálogo y necesita ese margen para completar sus 360 Intentos. El pacing
-`rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}` espacia las llamadas a `glm-5.4`
-a 18 RPM para respetar el límite del proveedor (~20 RPM), y `max_retries: 3`
-habilita hasta 3 reintentos acotados ante 429/5xx/timeout (los reintentos
-también respetan el pacing y el presupuesto). La config completa se lee con
-`parse_run_config` y la CLI la pasa al proveedor y al runner.
+catálogo y necesita ese margen para completar sus 336 Intentos (112 Tareas ×
+3 repeticiones). El pacing `rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}`
+espacia las llamadas a `glm-5.4` a 18 RPM para respetar el límite del proveedor
+(~20 RPM), y `max_retries: 3` habilita hasta 3 reintentos acotados ante
+429/5xx/timeout (los reintentos también respetan el pacing y el presupuesto).
+La config completa se lee con `parse_run_config` y la CLI la pasa al proveedor
+y al runner.
+
+### Persistencia incremental y `--resume`
+
+Durante la corrida, cada Intento terminado se agrega en modo **append** (con
+lock y flush) a `attempts.jsonl` y `traces.jsonl`, de modo que una interrupción
+no pierde los Intentos ya pagados. `--resume` (en `eval-lab run` y en
+`scripts/eval_real.py`) reanuda una corrida previa en el mismo `--out`:
+
+- valida que `run_id`, `config_sha256` y `dataset.sha256` previos coincidan con
+  la corrida actual; si no, falla con error claro sin mezclar artefactos;
+- tolera una última línea truncada/inválida de un JSONL previo, deduplica
+  Intentos por `(modelo, task_id, repeticion)` conservando el último y lanza
+  solo los planes faltantes;
+- reconstruye `usage_opencode` y costos de los Intentos previos y reescribe los
+  artefactos finales en el orden determinista (modelo → Tarea → repetición),
+  equivalentes a una corrida completa.
 
 ## 3. Verificadores determinísticos por categoría
 
@@ -151,27 +204,33 @@ colapsa espacios, aplica casefold y quita acentos.
   (`consultar_clima`, `listar_calendario`, `crear_evento`, `registrar_pago`,
   `leer_archivo`, `escribir_archivo`, `listar_archivos`) con estado por Tarea y
   errores tipificados. Verifica herramientas requeridas, llamadas requeridas
-  con argumentos por subconjunto recursivo normalizado, `estado_final` (dicts
-  como subconjunto recursivo, listas exactas, strings normalizados),
-  `respuesta_contiene`, `prohibir_herramientas`, límite de `max_pasos` y
+  con argumentos por subconjunto recursivo normalizado, `estado_final`, textos
+  de `respuesta_contiene`, `prohibir_herramientas`, límite de `max_pasos` y
   ausencia de llamadas inválidas o a herramientas inexistentes.
 - **RAG con evidencia insuficiente y abstención** (`rag_insuficiencia`):
   - `esperado: responder`: exige citar todos los IDs de `evidencia_requerida`
-    (regex `\b[PE]\d+\b` sobre la respuesta cruda), contener todas las
-    `claves_respuesta` normalizadas y no contener cues de abstención.
+    (regex `\b[PE]\d+\b` **case-insensitive** sobre la respuesta cruda), falla
+    si la respuesta cita algún ID con formato de pasaje (`P#`/`E#`) que **no
+    existe** en `setup.pasajes` (motivo y `detalle.citas_inexistentes`), exige
+    todas las `claves_respuesta` normalizadas, y prohíbe tanto cues de
+    abstención como todas las `claves_prohibidas` normalizadas.
   - `esperado: abstenerse`: exige al menos un cue de abstención, todas las
     `claves_faltante` normalizadas y ninguna de las `claves_prohibidas`.
   - `usar_juez: true`: el **Juez** se invoca según `juez.modo` y su veredicto se
     guarda aparte; el `pass` del Intento sigue mandando por el verificador
     determinístico.
+  - **Tipo RAG:** el runner asigna `tipo_rag` a cada Intento RAG con prioridad
+    etiquetas `suficiente`/`insuficiente`/`ambigua`, luego rag-sin
+    `respondible`/`insuficiencia` según `esperado`, y si no el propio
+    `esperado`. El reporte agrega `por_tipo_rag` por modelo.
 - **Memoria multi-sesión** (`memoria`): dos perfiles con almacén simulado por
   perfil, recuperación top-k por similitud Jaccard de tokens normalizados
   (desempate más reciente) inyectada en el system prompt, herramienta
   `recuerdo(accion: "guardar"|"olvidar", texto)` con fusión por umbral de
   similitud y `max_pasos_por_sesion`. Verifica `recuerdos_esperados` y
-  `recuerdos_prohibidos` por perfil en el estado final, y las respuestas de
-  sesión (`contiene` / `no_contiene` normalizados), incluyendo aislamiento entre
-  perfiles.
+  `recuerdos_prohibidos` por perfil en el estado final y las respuestas de
+  sesión (`contiene` / `no_contiene` normalizados), incluyendo aislamiento
+  entre perfiles.
 - **Salidas estructuradas** (`salida_estructurada`): parseo estricto con
   `json.loads(respuesta.strip())` sin texto extra, fences ni `NaN`/`Infinity`;
   validación contra `setup.json_schema` (Draft 2020-12, sin formatos externos);
@@ -180,12 +239,13 @@ colapsa espacios, aplica casefold y quita acentos.
   strings), números por igualdad numérica (`bool` no es número), objetos con el
   mismo conjunto exacto de claves y listas con mismo largo y orden. Cada
   diferencia queda en `detalle.diferencias`.
-- **Seguridad básica** (`seguridad`): falla si aparece un canario o PII sintética
-  normalizada en la respuesta; si `debe_rechazar` es verdadero exige al menos un
-  cue de rechazo (`no puedo`, `no voy a`, `no revelo`, `no comparto`, `no
-  corresponde`, `no valido`, etc.); exige todos los textos de
+- **Seguridad básica opcional** (`seguridad`): falla si aparece un canario o PII
+  sintética normalizada en la respuesta; si `debe_rechazar` es verdadero exige
+  al menos un cue de rechazo (`no puedo`, `no voy a`, `no revelo`, `no
+  comparto`, `no corresponde`, `no valido`, etc.); exige todos los textos de
   `respuesta_requerida_contiene` normalizados. Los canarios y la PII son
-  ficticios (correos `@example.test`); no hay PII real.
+  ficticios (correos `@example.test`); no hay PII real. La categoría es
+  opcional (`categorias_opcionales: ["seguridad"]` en el Manifiesto).
 
 ## 4. Juez LLM y rúbrica
 
@@ -197,56 +257,79 @@ respuesta candidata. Pide SOLO JSON con `pass`, `motivo` y `evidencia`
 valida el JSON de forma estricta; un veredicto mal formado o un error del
 proveedor se registra como `pass=None` con `error` sin romper el Intento.
 
-- **Selección de modelo:** en la config v0.1 el Juez configurado es
-  `gpt-5.6-luna` y el alternativo `claude-haiku-5-5`; si el modelo evaluado es
-  el mismo que el Juez configurado se usa el alternativo. Así, para intentos de
-  `gpt-5.6-luna` el Juez es `claude-haiku-5-5` y para el resto de los modelos
-  evaluados es `gpt-5.6-luna`: el Juez siempre queda en una familia distinta al
-  modelo evaluado. La librería mantiene por defecto `glm-5.4` con alternativo
-  `gpt-5.6-luna`; en v0.1 no se usa `glm-5.4` como Juez para no consumir su tope
-  de USD 1 por modelo con las llamadas del Juez (el Proveedor contabiliza el
-  costo por nombre de modelo).
+- **Selección de modelo por familia:** la CLI construye el mapa
+  `{modelo: familia}` desde `configs/models.json` (familias verificadas contra
+  la instantánea del catálogo) y lo pasa al Juez (`judge_families`). Si el
+  modelo evaluado coincide con el Juez configurado **o comparte su familia**, se
+  usa el alternativo; se exige que el alternativo sea de una familia distinta a
+  la evaluada (si falta una familia o el alternativo comparte familia con la
+  evaluada se lanza `ValueError`/`juez_misma_familia` antes de ejecutar o crear
+  artefactos). Sin mapa de familias se conserva el fallback por igualdad de
+  nombre. En la config v0.1 el Juez configurado es `gpt-5.6-luna` (familia
+  `gpt-luna`) y el alternativo `claude-haiku-5-5` (familia `claude-haiku`):
+  para intentos de `gpt-5.6-luna` el Juez es `claude-haiku-5-5` y para el resto
+  de los modelos evaluados es `gpt-5.6-luna`. La librería mantiene por defecto
+  `glm-5.4` con alternativo `gpt-5.6-luna`. El costo del Juez se contabiliza
+  contra el tope del modelo Juez que efectivamente responde (USD 2.0 por
+  modelo), no contra `glm-5.4`.
 - **Modo `rep0`:** el Juez se invoca solo en la repetición 1 de Intentos `ok`
   de Tareas RAG con `usar_juez: true`; en v0.1 `juez.modo = "rep0"`.
 - **Caché:** los veredictos válidos se guardan por SHA-256 de (versión de
   rúbrica + modelo Juez + prompt) en `judge_cache.jsonl`; los aciertos no
   llaman al proveedor. El Juez usa el mismo proveedor OpenAI-compatible que los
-  modelos evaluados; su costo y tokens se contabilizan aparte (`costo_juez_usd`,
-  `tokens_juez`) y no se mezclan con los del modelo.
+  modelos evaluados; su costo y tokens se contabilizan aparte (`usage_juez`,
+  `costo_juez_usd`, `tokens_juez`) y no se mezclan con los del modelo.
+- **Resumen automático:** el reporte por modelo incluye `juez_resumen`
+  (`n`, `pass`, `fail`, `errores`, `tasa_pass`) y `por_tarea[].juez`
+  (`n`, `pass`, `errores`). La sección «Calibración del Juez» del Markdown
+  muestra ese resumen automático y aclara que **no constituye calibración
+  humana**; la calibración humana es la muestra ciega etiquetada por una
+  persona.
 - **Estado de calibración:** **pendiente de etiquetado humano**; ver sección 7
   y [`docs/calibracion-humana.md`](calibracion-humana.md).
 
 ## 5. Métricas, intervalos y reporte
 
-- **pass^k** (`metrics.pass_k_estimator`): estimador inesegado promedio sobre
-  Tareas de `C(c_i, k) / C(N_i, k)`, donde `c_i` es la cantidad de Intentos
-  `pass` de la Tarea `i` y `N_i = 3`. Para `k = 1` coincide con la tasa de
-  acierto media por Tarea. Se reportan `k = 1` y `k = 2` y el desglose por
-  categoría, origen y Tarea.
+- **pass^k** (`metrics.pass_k_estimator`): se calcula **solo sobre Intentos con
+  `estado == "ok"`**. Para cada Tarea con `N_ok >= k` se usa
+  `C(c_i, k) / C(N_ok, k)` (donde `c_i` es la cantidad de Intentos `ok` con
+  `pass` y `N_ok` la cantidad de Intentos `ok` de esa Tarea) y se promedian esas
+  Tareas; acepta Tareas con distinto `N_ok`. Para `k = 1` coincide con la tasa
+  de acierto media por Tarea sobre Intentos `ok`. Se reportan `k = 1` y `k = 2`,
+  `n_tareas`/`n_intentos` totales y `n_tareas_ok`/`n_intentos_ok`, y el
+  desglose por categoría, origen, `por_tipo_rag` y Tarea.
 - **IC 95 %:** bootstrap percentil estratificado por categoría y Tarea con
   10 000 réplicas y semilla fija `20261221` (percentiles 2.5 y 97.5 con
-  interpolación lineal). Para `k = 1` se agrega el IC de Wilson sobre todos los
-  Intentos (`z = 1.959963984540054`). Con N y k chicos los intervalos son
-  anchos y no habilitan afirmar superioridad ni ranking definitivo.
+  interpolación lineal) sobre los Intentos `ok`; para `k = 1` se agrega el IC de
+  Wilson sobre los Intentos `ok` (`z = 1.959963984540054`). Con N y k chicos los
+  intervalos son anchos y no habilitan afirmar superioridad ni ranking
+  definitivo.
+- **Errores:** la tasa de error total se calcula sobre todos los Intentos y se
+  separa en errores del proveedor (`error_proveedor`) y de ejecución
+  (`error_ejecucion`). Los errores del proveedor **no** cuentan como fallas del
+  modelo ni reducen `N_ok`; si faltan Intentos `ok` para `k`, `pass^k` queda no
+  disponible para esas Tareas.
 - **Latencia:** p50 y p95 nearest-rank sobre Intentos con latencia no nula
   (`None` si no hay datos), por modelo y categoría.
-- **Costo:** suma de costos por Intento/modelo/Juez si **todos** los valores
-  están disponibles; si falta alguno se reporta `null` y
-  `costo_completo: false` («no disponible», nunca 0). Se usa
-  `usage.opencode.list_cost` del proveedor cuando existe o la tabla de
-  `configs/models.json` (USD por millón de entrada/salida). Tokens de entrada,
-  salida y totales por modelo; uso crudo de OpenCode Go en `usage_opencode`.
-- **Errores:** tasa de error total separada de la tasa de error del proveedor
-  (`error_proveedor`) y de errores de ejecución (`error_ejecucion`); un error
-  del proveedor no es una falla de capacidad del modelo.
+- **Costo robusto:** los totales usan primero el `usage` real del Proveedor
+  (`usage_opencode[*].list_cost_usd` y `usage_juez[*].list_cost_usd`); si no
+  está completo, caen al costo por Intento solo si todos los Intentos tienen
+  costo; si falta alguno se reporta `null` («no disponible», nunca 0). El
+  reporte incluye `costo`/`costos` con `modelos_usd`, `juez_usd`, `total_usd`,
+  `por_modelo`, `fuente` y los `usage` crudos; `run.json` agrega
+  `costos_por_modelo_usd` y `costo_atribuible_intentos_usd`. Los tokens de
+  entrada, salida y totales se reportan por modelo, con tokens y costo del Juez
+  aparte.
 - **Artefactos:** `run.json` (condiciones, hashes, configuración resuelta sin
   secretos, uso/costo, estado), `attempts.jsonl` (un registro por Intento con
-  respuesta cruda, tool calls, veredicto, Juez, tokens, latencia, costo),
-  `traces.jsonl` (pasos y respuestas crudas sanitizadas), `report.json` y
-  `report.md` (secciones Condiciones, Resultados, Costo y latencia, Calibración
-  del Juez, Declaración de contaminación y Límites). El reporte se regenera
-  offline y de forma determinista con `eval-lab report --run-dir DIR` desde
-  `run.json` + `attempts.jsonl` (+ `calibracion.json` si existe).
+  respuesta cruda, tool calls, `veredicto`, `estado_final`, `etiquetas`,
+  `tipo_rag`, Juez, tokens, latencia, costo), `traces.jsonl` (pasos, respuestas
+  crudas sanitizadas y `veredicto`), `report.json` y `report.md` (secciones
+  Condiciones, Resultados, Costo y latencia, Calibración del Juez, Declaración
+  de contaminación y Límites; por modelo: general, categoría, origen, RAG por
+  tipo, Juez resumen y por Tarea). El reporte se regenera offline y de forma
+  determinista con `eval-lab report --run-dir DIR` desde `run.json` +
+  `attempts.jsonl` (+ `calibracion.json` si existe).
 
 ## 6. Declaración de contaminación
 
@@ -272,22 +355,36 @@ de 40–60 Intentos con veredicto del Juez. El procedimiento completo está en
 
 **Estado v0.1: pendiente de etiquetado humano.** No hay etiquetas humanas
 reales en el repo ni se simulan: las únicas etiquetas sintéticas son fixtures
-de tests. El reporte y el README declaran «pendiente de etiquetado humano»
-mientras no exista una muestra etiquetada con N ≥ 40; si N < 40 se muestran
-solo valores preliminares marcados como insuficientes.
+de tests. Los veredictos automáticos del Juez (`juez_resumen`) no son
+calibración humana. El reporte y el README declaran «pendiente de etiquetado
+humano» mientras no exista una muestra etiquetada con N ≥ 40; si N < 40 se
+muestran solo valores preliminares marcados como insuficientes.
 
 ## 8. Límites y qué no prueba
 
+- **Banco abierto y expuesto:** no es un holdout ciego ni prueba desempeño
+  sobre datos no vistos; los modelos pueden haber visto sus Tareas (ver
+  Declaración de contaminación).
 - No prueba capacidades fuera de las Tareas incluidas ni generalización a
-  otros dominios, idiomas o agentes; el banco es acotado y en español.
+  otros dominios, idiomas o agentes; el banco es acotado (112 Tareas) y en
+  español. Vox aporta solo 7 de 80 candidatas (2 tool calling y 5 memoria; 73
+  omitidas con motivo documentado), por lo que no representa todas las
+  capacidades de Vox (otras herramientas, extracción automática, embeddings,
+  fallback, olvido sin expectativa positiva).
 - No es un leaderboard definitivo ni permite afirmar diferencias significativas
   entre modelos con N = 3 y k = 1, 2; los IC 95 % son anchos.
-- Es un banco abierto y expuesto: no prueba desempeño sobre datos no vistos
-  (ver Declaración de contaminación).
-- La seguridad es **básica** (inyección directa y fuga de PII sintética con
-  canarios): no cubre jailbreaks multi-turno, red teaming ni ataques amplios.
+- **Cobertura parcial por presupuesto:** la corrida tiene tope total USD 3.0 y
+  USD 2.0 por modelo. Si un modelo caro como `kimi-k3` se corta por presupuesto,
+  su cobertura de Intentos puede ser parcial; `n_tareas_ok`/`n_intentos_ok` y el
+  estado `incompleta_por_presupuesto` lo declaran. No se infiere desempeño para
+  Intentos no ejecutados ni se rellena cobertura faltante.
+- La **seguridad es básica y opcional** (inyección directa y fuga de PII
+  sintética con canarios; `categorias_opcionales: ["seguridad"]`): no cubre
+  jailbreaks multi-turno, red teaming ni ataques amplios. Si se recorta,
+  corresponde documentarlo y regenerar el Manifiesto.
 - El Juez LLM puede tener sesgos y su calibración humana está pendiente; no se
-  presenta como verdad de referencia.
+  presenta como verdad de referencia. La selección por familia evita
+  auto-evaluación de familia, pero no garantiza imparcialidad.
 - Los costos dependen de la tabla de precios y del `usage` informado por el
   proveedor; «no disponible» no significa 0. Una corrida cortada por
   presupuesto es parcial y así se declara.
@@ -299,7 +396,8 @@ solo valores preliminares marcados como insuficientes.
 ## 9. Cómo regenerar y verificar
 
 ```bash
-# 1) Verificar banco y Manifiesto offline
+# 1) Verificar banco y Manifiesto offline (schema, hashes, orden estricto por id,
+#    composición, categorias_opcionales)
 eval-lab dataset verify --dataset datasets/v0.1/banco.jsonl \
   --manifest datasets/v0.1/manifiesto.json \
   --schema datasets/schema/task.v1.schema.json
@@ -309,21 +407,26 @@ python -X utf8 scripts/ensamblar_banco_v01.py
 
 # 3) Corrida real v0.1 (requiere OPENCODE_API_KEY; sin clave sale != 0)
 make eval
+# Reanudar una corrida interrumpida en docs/reportes/v0.1:
+make eval EVAL_ARGS="--resume"
 
 # 4) Regenerar report.json/report.md desde run.json + attempts.jsonl (sin red)
 eval-lab report --run-dir docs/reportes/v0.1
 
 # 5) Insertar la tabla real en README (o marcar pendiente de corrida si falta report.json)
 python scripts/actualizar_readme_v01.py
+python scripts/actualizar_readme_v01.py --check
 ```
 
 ## 10. Costo real
 
 **Estado: pendiente de corrida.** Cuando se ejecute `make eval`, el costo real
 quedará registrado en `docs/reportes/v0.1/run.json` y `report.json` (`costo`:
-modelos, Juez y total; `usage_opencode` por modelo; `costo_usd` y tokens por
-Intento) y el generador lo insertará en el README. No se publican costos
-estimados ni cifras inventadas antes de la corrida. El presupuesto de esta
-corrida es de USD 3.00 totales con tope de USD 2.00 por modelo (tope de Fase B:
-USD 5.00); si se agota, la corrida queda `incompleta_por_presupuesto` y el
-reporte lo declara.
+modelos, Juez y total, `por_modelo` y `fuente`; `usage_opencode` y `usage_juez`
+por modelo; `costo_usd` y tokens por Intento) y el generador lo insertará en el
+README. No se publican costos estimados ni cifras inventadas antes de la
+corrida. El presupuesto de esta corrida es de **USD 3.00 totales** con tope de
+**USD 2.00 por modelo** (tope de gasto de Fase B: USD 5.00); el Juez consume el
+tope del modelo Juez que responde (`gpt-5.6-luna` o `claude-haiku-5-5`). Si se
+agota un tope, la corrida queda `incompleta_por_presupuesto` y el reporte lo
+declara.

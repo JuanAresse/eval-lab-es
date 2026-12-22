@@ -111,18 +111,34 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
   `presupuesto_por_modelo_usd: 2.0` (por el precio de `kimi-k3`),
   `max_retries: 3` y `rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}` (pacing de
   18 RPM para `glm-5.4` por el límite del proveedor, ~20 RPM).
-- `--n`, `--k`, `--seed`, `--fecha`, `--models`, `--run-id` y `--judge-mode`
-  (`off|rep0|all`) permiten fijar las condiciones de la corrida; en la v0.1
-  todas salen de `configs/run-v0.1.json` y pueden sobrescribirse por CLI.
-  Esa config fija `max_workers: 6` (concurrencia de red) y Juez `gpt-5.6-luna`
-  con alternativo `claude-haiku-5-5` en modo `rep0`: si el modelo evaluado es
-  `gpt-5.6-luna`, el Juez usa `claude-haiku-5-5`; así el Juez nunca pertenece a
-  la familia del modelo evaluado y no consume el tope por modelo de `glm-5.4`.
+- `--n`, `--k`, `--seed`, `--fecha`, `--models`, `--run-id`, `--resume` y
+  `--judge-mode` (`off|rep0|all`) permiten fijar las condiciones de la corrida;
+  en la v0.1 todas salen de `configs/run-v0.1.json` y pueden sobrescribirse por
+  CLI (salvo `--resume`, que es un flag de reanudación). Esa config fija
+  `max_workers: 6` (concurrencia de red) y Juez `gpt-5.6-luna` con alternativo
+  `claude-haiku-5-5` en modo `rep0`, eligiendo por **familia** del catálogo
+  (`configs/models.json`): si el modelo evaluado es de la familia del Juez (p.
+  ej. `gpt-5.6-luna`), el Juez usa `claude-haiku-5-5`; el Juez nunca pertenece
+  a la familia del modelo evaluado y su costo consume el tope del modelo Juez
+  que responde (USD 2.0 por modelo), no el de `glm-5.4`.
+- **Reanudación y persistencia incremental:** cada Intento terminado se agrega
+  con **append** (lock + flush) a `attempts.jsonl` y `traces.jsonl`. Con
+  `--resume` (también en `scripts/eval_real.py`/`make eval EVAL_ARGS="--resume"`)
+  se validan `run_id`, `config_sha256` y `dataset.sha256` previos, se tolera
+  una última línea truncada, se deduplican Intentos por
+  `(modelo, task_id, repeticion)` conservando el último y se ejecutan solo los
+  planes faltantes; al final los artefactos quedan en el mismo orden
+  determinista que una corrida completa. Una corrida previa incompatible falla
+  con error claro sin mezclar artefactos.
 - `docs/reportes/v0.1/` guarda los artefactos de la corrida real (se versionan
   solo cuando la corrida se ejecute; hasta entonces contiene únicamente un
   `README.md` de estado). `runs/` queda ignorado por git para corridas locales.
-- `configs/models.json` es la tabla de precios versionada (USD por millón de
-  tokens); sin precio conocido el costo queda "no disponible", nunca 0.
+- `configs/models.json` es la tabla de precios y familias versionada (USD por
+  millón de tokens); su `fuente` cita la instantánea verificable
+  `docs/catalogo-opencode-go-2026-12-21.json` (`sha256_modelos_canonico`,
+  `fecha_consulta_utc`, URL) y los tests comprueban que cada modelo, precio y
+  `familia` coincide con la instantánea. Sin precio conocido el costo queda
+  "no disponible", nunca 0.
 - La clave se lee de `OPENCODE_API_KEY` en el entorno, `EVAL_LAB_ENV_FILE` o
   `.env.local` (directorio actual y hasta 5 padres). La URL base se resuelve de
   `OPENCODE_GO_BASE_URL` o del default de OpenCode Go.
@@ -157,6 +173,10 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
 - **Fecha**: `eval-lab run` usa UTC actual salvo `--fecha ISO`; `eval-lab demo`
   usa por defecto la fecha fija `2026-12-21` para que el reporte sea
   byte-a-byte reproducible (salvo que cambie el commit del checkout).
+- **Reanudación**: `--resume` reutiliza la misma semilla base y la derivación
+  por `(seed, task_id, rep)`; los Intentos previos conservan su semilla y los
+  faltantes usan exactamente la que les corresponde, sin importar el orden de
+  ejecución.
 
 ## Hashes y Manifiesto
 
@@ -172,11 +192,34 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
   `normalizacion` y `schema_version`.
 - **`run.json`**: registra `dataset.sha256`, `dataset.manifest_sha256`,
   `config_sha256`, commit corto (`git rev-parse --short HEAD` o
-  `"desconocido"` fuera de git), modelos, N, k, semilla, fecha, presupuesto y
-  uso/costo (sin secretos).
+  `"desconocido"` fuera de git), modelos, N, k, semilla, fecha, presupuesto,
+  `usage_opencode`, `usage_juez`, `costos_por_modelo_usd`,
+  `costo_atribuible_intentos_usd` y estado (sin secretos).
 - **`attempts.jsonl` / `traces.jsonl`**: un registro por Intento con respuesta
-  cruda, tool calls, estado final, veredicto, tokens, latencia, costo y pasos;
-  nunca headers ni claves.
+  cruda, tool calls, `estado_final`, `etiquetas`, `tipo_rag`, `veredicto`,
+  Juez, tokens, latencia, costo y pasos; las trazas incluyen `veredicto`;
+  nunca headers ni claves. Se escriben por **append** (lock + flush) durante la
+  corrida y se reordenan de forma determinista al final (modelo → Tarea →
+  repetición).
+- **Reanudación (`--resume`)**: valida `run_id`, `config_sha256` y
+  `dataset.sha256` del `run.json` previo, tolera una última línea truncada,
+  omite los Intentos ya hechos y completa solo los faltantes; el resultado
+  final es equivalente al de una corrida completa. `--resume` está disponible
+  en `eval-lab run` y en `scripts/eval_real.py`/`make eval EVAL_ARGS="--resume"`;
+  sin `run_id`/config/banco compatibles falla con error claro sin mezclar
+  artefactos.
+- **Métricas:** pass^k e IC usan solo Intentos `estado == "ok"` (los errores
+  del proveedor y de ejecución se reportan aparte y no cuentan como fallas del
+  modelo); se reportan `n_tareas_ok`/`n_intentos_ok` junto a los totales, el
+  reporte agrega `por_tipo_rag` y `juez_resumen` por modelo y `juez` por Tarea,
+  y los costos preferentemente salen de `usage_opencode`/`usage_juez`
+  (`list_cost_usd`) con fallback al costo por Intento solo si está completo.
+- **Catálogo:** `configs/models.json` guarda precios por millón y `familia`;
+  su `fuente` cita `docs/catalogo-opencode-go-2026-12-21.json` con
+  `sha256_modelos_canonico`, fecha de consulta y URL, verificados por tests
+  (`tests/test_catalogo_modelos.py`). El Juez usa esas familias para evitar
+  evaluar respuestas de su propia familia (`juez_misma_familia` si el
+  alternativo comparte familia con el modelo evaluado).
 
 Generar un Manifiesto:
 
@@ -195,10 +238,12 @@ eval-lab dataset verify --dataset datasets/v0.1/banco.jsonl \
 ```
 
 `dataset manifest` y `dataset verify` fallan con `DatasetError` si los `id` del
-archivo no están estrictamente ordenados (ascendentes por orden de líneas) o si
-hay duplicados; `verify` además contrasta `categorias_opcionales` con lo
-calculado del banco. `load_tasks` ordena por `id` en memoria, pero el archivo
-publicado debe estar ordenado.
+archivo no están estrictamente ordenados (orden estricto ascendente por orden
+de líneas) o si hay duplicados; `verify` además contrasta `n_tareas`,
+`composicion` y `categorias_opcionales` con lo calculado del banco. `load_tasks`
+ordena por `id` en memoria, pero el archivo publicado debe estar ordenado. El ensamblador
+`scripts/ensamblar_banco_v01.py` exige además la composición objetivo v0.1
+(60 nuevas + 45 rag_sin + 7 vox = 112 Tareas, rango 100–150).
 
 ### Paridad JSON Schema público vs Pydantic
 
@@ -329,6 +374,10 @@ dependencias y construir la imagen). El workflow no referencia
 - `judge_cache.jsonl` (caché de veredictos del Juez);
 - cachés y temporales (`__pycache__/`, `.pytest_cache/`, `.ruff_cache/`,
   `.mypy_cache/`, `.venv/`, `dist/`, `build/`, `.scratch/tmp/`, `tmp/`).
+
+`docs/reportes/v0.1/` no se ignora: solo debe contener `README.md` hasta que
+exista la corrida real (sin artefactos ni cifras inventadas); luego se
+versionan los reportes de la corrida.
 
 Los secretos nunca se escriben en `run.json`, `attempts.jsonl`, `traces.jsonl`,
 reportes, logs ni errores; la clave se lee solo en memoria al construir el

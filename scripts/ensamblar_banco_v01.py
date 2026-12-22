@@ -7,12 +7,13 @@ Qué hace
   `seguridad`, `rag_sin` y `vox`.
 - Valida cada Tarea contra el JSON Schema v1 y Pydantic (`load_tasks`), rechaza
   ids duplicados incluso entre archivos y ordena las Tareas por `id`.
-- Exige que el total quede en el rango 100–150 Tareas de la v0.1.
+- Exige que el total quede en el rango 100–150 Tareas de la v0.1 y que se cumpla
+  la composición objetivo: 60 nuevas + 45 rag_sin + 7 vox = 112 Tareas
+  (seguridad básica incluida y opcional; Vox con confirmación P2 y licencia MIT).
 - Escribe `datasets/v0.1/banco.jsonl` (UTF-8, LF, una Tarea por línea).
 - Genera `datasets/v0.1/manifiesto.json` con fecha de congelamiento
-  `2026-12-21`, commit actual y una `nota` con la composición real y la
-  objetivo (60 nuevas + 45 rag_sin + 15 vox = 120; seguridad básica incluida;
-  Vox reutilizado con confirmación P2 y licencia MIT).
+  `2026-12-21`, commit actual, `categorias_opcionales` y una `nota` con la
+  composición real y la objetivo.
 - Verifica offline el resultado con `eval-lab dataset verify`.
 
 Uso
@@ -43,6 +44,7 @@ if str(SRC_DIR) not in sys.path:
 from eval_lab_es.cli import main as cli_main  # noqa: E402
 from eval_lab_es.dataset import (  # noqa: E402
     DatasetError,
+    categorias_opcionales,
     escribir_manifiesto,
     generar_manifiesto,
     load_schema,
@@ -63,6 +65,21 @@ FUENTES: tuple[str, ...] = (
 FECHA_CONGELAMIENTO = "2026-12-21"
 MIN_TAREAS = 100
 MAX_TAREAS = 150
+OBJETIVO_TOTAL = 112
+OBJETIVO_NUEVAS = 60
+OBJETIVO_NUEVAS_POR_CATEGORIA: dict[str, int] = {
+    "tool_calling": 20,
+    "rag_insuficiencia": 10,
+    "memoria": 15,
+    "salida_estructurada": 10,
+    "seguridad": 5,
+}
+OBJETIVO_RAG_SIN = 45
+OBJETIVO_RAG_SIN_RESPONDIBLES = 25
+OBJETIVO_RAG_SIN_INSUFICIENCIAS = 20
+OBJETIVO_VOX = 7
+OBJETIVO_VOX_TOOL_CALLING = 2
+OBJETIVO_VOX_MEMORIA = 5
 DEFAULT_TAREAS_DIR = REPO_ROOT / "datasets" / "v0.1" / "tareas"
 DEFAULT_BANCO = REPO_ROOT / "datasets" / "v0.1" / "banco.jsonl"
 DEFAULT_MANIFIESTO = REPO_ROOT / "datasets" / "v0.1" / "manifiesto.json"
@@ -146,16 +163,70 @@ def componer_nota(tareas: Sequence[Tarea], fecha: str) -> str:
     vox_memoria = sum(1 for tarea in vox if tarea.categoria == "memoria")
 
     return (
-        f"Banco v0.1 congelado el {fecha}. Composición real: {total} Tareas = "
-        f"{len(nuevas)} nuevas ({detalle_nuevas}; seguridad básica incluida) + "
-        f"{len(rag_sin)} rag_sin ({rag_sin_respondibles} respondibles v2 + "
-        f"{rag_sin_insuficiencias} insuficiencias v3; confirmación P1, licencia MIT, "
-        "bancos públicos dev/regresión, sin holdout v4) + "
-        f"{len(vox)} vox ({vox_tool_calling} tool calling + {vox_memoria} memoria; "
+        f"Banco v0.1 congelado el {fecha}. Composición real (objetivo v0.1, rango 100–150): "
+        f"{len(nuevas)} nuevas + {len(rag_sin)} rag_sin + {len(vox)} vox = {total} Tareas. "
+        f"Desglose: nuevas ({detalle_nuevas}; seguridad básica incluida y opcional); "
+        f"rag_sin ({rag_sin_respondibles} respondibles v2 + {rag_sin_insuficiencias} insuficiencias v3; "
+        "confirmación P1, licencia MIT, bancos públicos dev/regresión, sin holdout v4); "
+        f"vox ({vox_tool_calling} tool calling + {vox_memoria} memoria; "
         "Vox reutilizado con confirmación P2 y licencia MIT). "
-        "Composición objetivo: 60 nuevas + 45 rag_sin (25 respondibles + 20 insuficiencias) + "
-        "15 vox = 120 Tareas (rango 100–150)."
+        f"Categorías opcionales: {', '.join(categorias_opcionales(tareas)) or 'ninguna'}."
     )
+
+
+def validar_composicion_objetivo(tareas: Sequence[Tarea]) -> None:
+    """Exige la composición objetivo v0.1: 60 nuevas + 45 rag_sin + 7 vox = 112 Tareas.
+
+    Lanza `ErrorEnsamblado` con el detalle esperado y el real si alguna cuenta no
+    coincide (también si el total difiere de 112).
+    """
+    nuevas = [tarea for tarea in tareas if tarea.origen == "nueva"]
+    rag_sin = [tarea for tarea in tareas if tarea.origen == "rag_sin"]
+    vox = [tarea for tarea in tareas if tarea.origen == "vox"]
+    nuevas_por_categoria = Counter(tarea.categoria for tarea in nuevas)
+    rag_sin_respondibles = sum(
+        1 for tarea in rag_sin if isinstance(tarea, RagInsuficienciaTarea) and tarea.verificador.esperado == "responder"
+    )
+    rag_sin_insuficiencias = sum(
+        1
+        for tarea in rag_sin
+        if isinstance(tarea, RagInsuficienciaTarea) and tarea.verificador.esperado == "abstenerse"
+    )
+    vox_tool_calling = sum(1 for tarea in vox if tarea.categoria == "tool_calling")
+    vox_memoria = sum(1 for tarea in vox if tarea.categoria == "memoria")
+
+    problemas: list[str] = []
+    if len(tareas) != OBJETIVO_TOTAL:
+        problemas.append(f"total={len(tareas)} (esperado {OBJETIVO_TOTAL})")
+    if len(nuevas) != OBJETIVO_NUEVAS:
+        problemas.append(f"nuevas={len(nuevas)} (esperado {OBJETIVO_NUEVAS})")
+    detalle_nuevas = ", ".join(f"{categoria}={nuevas_por_categoria.get(categoria, 0)}" for categoria in CATEGORIAS)
+    esperado_nuevas = ", ".join(
+        f"{categoria}={OBJETIVO_NUEVAS_POR_CATEGORIA.get(categoria, 0)}" for categoria in CATEGORIAS
+    )
+    if detalle_nuevas != esperado_nuevas:
+        problemas.append(f"nuevas por categoría: {detalle_nuevas} (esperado {esperado_nuevas})")
+    if len(rag_sin) != OBJETIVO_RAG_SIN:
+        problemas.append(f"rag_sin={len(rag_sin)} (esperado {OBJETIVO_RAG_SIN})")
+    if rag_sin_respondibles != OBJETIVO_RAG_SIN_RESPONDIBLES or (
+        rag_sin_insuficiencias != OBJETIVO_RAG_SIN_INSUFICIENCIAS
+    ):
+        problemas.append(
+            f"rag_sin respondibles={rag_sin_respondibles}, insuficiencias={rag_sin_insuficiencias} "
+            f"(esperado {OBJETIVO_RAG_SIN_RESPONDIBLES} y {OBJETIVO_RAG_SIN_INSUFICIENCIAS})"
+        )
+    if len(vox) != OBJETIVO_VOX:
+        problemas.append(f"vox={len(vox)} (esperado {OBJETIVO_VOX})")
+    if vox_tool_calling != OBJETIVO_VOX_TOOL_CALLING or vox_memoria != OBJETIVO_VOX_MEMORIA:
+        problemas.append(
+            f"vox tool_calling={vox_tool_calling}, memoria={vox_memoria} "
+            f"(esperado {OBJETIVO_VOX_TOOL_CALLING} y {OBJETIVO_VOX_MEMORIA})"
+        )
+    if problemas:
+        raise ErrorEnsamblado(
+            "composición objetivo v0.1 incumplida (60 nuevas + 45 rag_sin + 7 vox = 112 Tareas): "
+            + "; ".join(problemas)
+        )
 
 
 def _escribir_banco(tareas: Sequence[Tarea], banco_path: Path) -> None:
@@ -187,6 +258,7 @@ def ensamblar(
         raise ErrorEnsamblado(
             f"El Banco v0.1 debe tener entre {MIN_TAREAS} y {MAX_TAREAS} Tareas; las fuentes suman {total}"
         )
+    validar_composicion_objetivo(tareas)
 
     _escribir_banco(tareas, banco_path)
     try:
@@ -266,14 +338,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         + "."
     )
     print(
+        f"Categorías opcionales: {', '.join(manifiesto.get('categorias_opcionales', [])) or 'ninguna'} · "
+        "composición objetivo v0.1 cumplida (60 nuevas + 45 rag_sin + 7 vox = 112 Tareas)."
+    )
+    print(
         f"Manifiesto escrito en {args.manifiesto}: fecha={manifiesto['fecha_congelamiento']}, "
         f"commit={manifiesto['commit']}, sha256_banco={manifiesto['sha256_banco']}."
     )
-    if manifiesto["n_tareas"] != 120 or por_origen.get("rag_sin", 0) != 45:
-        print(
-            "aviso: el Banco refleja el conteo real de las fuentes; el objetivo v0.1 es "
-            "120 Tareas (60 nuevas + 45 rag_sin + 15 vox)."
-        )
     return 0
 
 

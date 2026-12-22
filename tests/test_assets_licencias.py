@@ -36,13 +36,16 @@ def test_licencia_mit_titular_y_anio() -> None:
     assert "Copyright (c) 2026 Juan Arese" in texto
 
 
-def test_attribution_documenta_composicion_45_rag_sin_y_15_vox() -> None:
+def test_attribution_documenta_composicion_45_rag_sin_y_7_vox() -> None:
     texto = (REPO_ROOT / "ATTRIBUTION.md").read_text(encoding="utf-8")
     for fragmento in (
         "45 Tareas",
         "25 respondibles",
         "20 insuficiencias",
-        "15 Tareas reutilizadas",
+        "7 Tareas reutilizadas",
+        "2 de tool calling",
+        "5 de memoria",
+        "73 de 80 candidatas",
         "datos sintéticos",
         "CC-BY-4.0",
     ):
