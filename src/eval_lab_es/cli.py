@@ -8,6 +8,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from eval_lab_es.calibration import (
+    CLAVE_FILENAME,
+    DEFAULT_N,
+    DEFAULT_SEED,
+    INSTRUCTIVO_FILENAME,
+    RUBRICA_FILENAME,
+    SHEET_FILENAME,
+    analizar_calibracion,
+    generar_hoja_calibracion,
+)
 from eval_lab_es.config import (
     load_api_key,
     load_models_config,
@@ -176,6 +186,79 @@ def build_parser() -> argparse.ArgumentParser:
     dataset_manifest.add_argument("--out", required=True, help="Ruta del Manifiesto JSON de salida.")
     dataset_manifest.add_argument("--fecha", required=True, help="Fecha de congelamiento YYYY-MM-DD.")
     dataset_manifest.add_argument("--nota", default="", help="Nota libre para el Manifiesto (default: vacía).")
+
+    calibration = subparsers.add_parser(
+        "calibration",
+        help="Calibración humana del Juez: hoja ciega y análisis de etiquetas (offline).",
+        description=(
+            "Genera una hoja ciega de Intentos con veredicto del Juez y analiza las etiquetas humanas "
+            "para reportar acuerdo bruto, κ de Cohen con IC bootstrap, matriz de confusión y desacuerdos."
+        ),
+    )
+    calibration_subparsers = calibration.add_subparsers(dest="calibration_command", required=True)
+
+    calibration_sheet = calibration_subparsers.add_parser(
+        "sheet",
+        help="Genera hoja-calibracion.csv, rubrica.md, instructivo.md, clave.json y metadata.json.",
+    )
+    calibration_sheet.add_argument(
+        "--run-dir",
+        required=True,
+        help="Directorio de la Corrida con attempts.jsonl (y run.json).",
+    )
+    calibration_sheet.add_argument(
+        "--out",
+        required=True,
+        help="Directorio de salida de la hoja de calibración (no entregar clave.json a la persona anotadora).",
+    )
+    calibration_sheet.add_argument(
+        "--dataset",
+        default=None,
+        help="Banco de tareas JSONL para el contexto de la hoja (default: el indicado en run.json si es accesible).",
+    )
+    calibration_sheet.add_argument(
+        "--n",
+        type=int,
+        default=DEFAULT_N,
+        help=f"Tamaño objetivo de la muestra (default: {DEFAULT_N}; si hay menos elegibles usa todos).",
+    )
+    calibration_sheet.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SEED,
+        help=f"Semilla del muestreo estratificado por (modelo, categoría) (default: {DEFAULT_SEED}).",
+    )
+
+    calibration_analyze = calibration_subparsers.add_parser(
+        "analyze",
+        help="Lee el CSV etiquetado, lo une con clave.json y escribe calibracion.json y calibracion.md.",
+    )
+    calibration_analyze.add_argument(
+        "--sheet",
+        required=True,
+        help="CSV devuelto con las columnas id_ciego, etiqueta_humana y nota.",
+    )
+    calibration_analyze.add_argument(
+        "--run-dir",
+        required=True,
+        help="Directorio de la Corrida (o ruta directa a clave.json).",
+    )
+    calibration_analyze.add_argument(
+        "--out",
+        required=True,
+        help="Directorio de salida de calibracion.json y calibracion.md.",
+    )
+    calibration_analyze.add_argument(
+        "--clave",
+        default=None,
+        help="Ruta explícita a clave.json (default: junto a la hoja, en --out o en --run-dir).",
+    )
+    calibration_analyze.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SEED,
+        help=f"Semilla del bootstrap (default: {DEFAULT_SEED}).",
+    )
     return parser
 
 
@@ -377,6 +460,43 @@ def _cmd_dataset_manifest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_calibration_sheet(args: argparse.Namespace) -> int:
+    metadata = generar_hoja_calibracion(
+        Path(args.run_dir),
+        Path(args.out),
+        dataset_path=args.dataset,
+        n=int(args.n),
+        seed=int(args.seed),
+    )
+    suficiente = "sí" if metadata["suficiente_para_informe"] else "no"
+    print(
+        f"Hoja de calibración generada en {args.out}: n={metadata['n']} (objetivo {metadata['n_objetivo']}), "
+        f"elegibles={metadata['elegibles']}, suficiente_para_informe={suficiente}. "
+        f"Entregá solo {SHEET_FILENAME}, {RUBRICA_FILENAME} e {INSTRUCTIVO_FILENAME}; "
+        f"no compartas {CLAVE_FILENAME} ni metadata.json antes de etiquetar."
+    )
+    return 0
+
+
+def _cmd_calibration_analyze(args: argparse.Namespace) -> int:
+    resultado = analizar_calibracion(
+        Path(args.sheet),
+        Path(args.run_dir),
+        Path(args.out),
+        clave_path=args.clave,
+        bootstrap_seed=int(args.seed),
+    )
+    kappa = resultado.get("kappa")
+    kappa_texto = "—" if kappa is None else f"{float(kappa):.4f}"
+    suficiente = "sí" if resultado["suficiente_para_informe"] else "no"
+    print(
+        f"Calibración analizada en {args.out}: N={resultado['n']}, "
+        f"acuerdo_bruto={float(resultado['acuerdo_bruto']):.4f}, kappa={kappa_texto}, "
+        f"suficiente_para_informe={suficiente}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Punto de entrada de `eval-lab`."""
     parser = build_parser()
@@ -393,6 +513,11 @@ def main(argv: list[str] | None = None) -> int:
                 return _cmd_dataset_verify(args)
             if args.dataset_command == "manifest":
                 return _cmd_dataset_manifest(args)
+        if args.command == "calibration":
+            if args.calibration_command == "sheet":
+                return _cmd_calibration_sheet(args)
+            if args.calibration_command == "analyze":
+                return _cmd_calibration_analyze(args)
     except ProviderError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
