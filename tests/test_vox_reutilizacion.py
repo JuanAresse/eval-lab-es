@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -70,6 +71,37 @@ def _ejecutar_script(vox_repo: Path, out: Path, *extra: str) -> subprocess.Compl
         encoding="utf-8",
         check=False,
     )
+
+
+def test_adaptar_vox_exige_vox_repo_o_variable_de_entorno(tmp_path: Path) -> None:
+    entorno = {clave: valor for clave, valor in os.environ.items() if clave != "VOX_REPO"}
+    sin_repo = subprocess.run(
+        [sys.executable, "-X", "utf8", str(SCRIPT), "--out", str(tmp_path / "vox.jsonl")],
+        cwd=REPO_ROOT,
+        env=entorno,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert sin_repo.returncode == 2
+    assert "VOX_REPO" in sin_repo.stderr
+    assert not (tmp_path / "vox.jsonl").exists()
+
+    con_env = dict(entorno)
+    con_env["VOX_REPO"] = str(COMPLETO)
+    salida = tmp_path / "vox-env.jsonl"
+    ok = subprocess.run(
+        [sys.executable, "-X", "utf8", str(SCRIPT), "--out", str(salida)],
+        cwd=REPO_ROOT,
+        env=con_env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert ok.returncode == 0, ok.stderr
+    assert salida.is_file()
 
 
 def _copiar_fixture(nombre: str, tmp_path: Path, *, crlf_json: bool = False) -> Path:

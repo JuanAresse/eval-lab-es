@@ -2,7 +2,7 @@
 
 Qué hace
 --------
-- Lee un checkout de Vox (`--vox-repo`, por defecto el worktree local conocido) y
+- Lee un checkout de Vox (`--vox-repo` o variable de entorno `VOX_REPO`) y
   busca bancos versionados en `backend/evals/bancos/*.json` cuyo campo `banco` sea
   `tool_calling` o `memoria`.
 - Verifica la licencia MIT del repositorio (`LICENSE`), la confirmación de
@@ -64,7 +64,8 @@ configuración de Vox.
 
 Uso
 ---
-    python scripts/adaptar_vox.py [--vox-repo DIR] [--out JSONL] [--max-tareas 20]
+    python scripts/adaptar_vox.py --vox-repo DIR [--out JSONL] [--max-tareas 20]
+    # o definir VOX_REPO=DIR y omitir --vox-repo
 
 Devuelve 0 si adapta o si queda `pendiente de P2` (sin escribir); devuelve 1 con
 error legible ante licencia no MIT, hash alterado o banco inválido.
@@ -75,6 +76,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from collections.abc import Callable, Sequence
@@ -90,7 +92,6 @@ if str(SRC_DIR) not in sys.path:
 from eval_lab_es.categories import normalize_text  # noqa: E402
 from eval_lab_es.schemas import parse_task  # noqa: E402
 
-DEFAULT_VOX_REPO = Path(r"C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz")
 DEFAULT_OUT = REPO_ROOT / "datasets" / "v0.1" / "tareas" / "vox.jsonl"
 
 BANCOS_REL = Path("backend") / "evals" / "bancos"
@@ -917,8 +918,8 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--vox-repo",
         type=Path,
-        default=DEFAULT_VOX_REPO,
-        help=f"Checkout de Vox a leer (solo lectura; default: {DEFAULT_VOX_REPO}).",
+        default=None,
+        help="Checkout de Vox a leer (solo lectura; default: variable de entorno VOX_REPO).",
     )
     parser.add_argument(
         "--out",
@@ -932,7 +933,14 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=MAX_TAREAS_DEFAULT,
         help=f"Máximo de Tareas a adaptar (1..{MAX_TAREAS_DEFAULT}; default: {MAX_TAREAS_DEFAULT}).",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.vox_repo is None:
+        vox_env = os.environ.get("VOX_REPO", "").strip()
+        if vox_env:
+            args.vox_repo = Path(vox_env)
+        else:
+            parser.error("--vox-repo es obligatorio (o definí la variable de entorno VOX_REPO)")
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
