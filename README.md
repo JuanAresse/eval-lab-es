@@ -197,23 +197,40 @@ manual de las 45 Tareas (`scripts/adaptar_rag_sin.py`); en insuficiencias
 `claves_prohibidas` queda vacía y el Juez evalúa la calidad. La muestra
 revisada de claves está en el script y en los tests.
 
-## Reutilización de Vox (15 Tareas)
+## Reutilización de Vox (7 Tareas)
 
-`datasets/v0.1/tareas/vox.jsonl` reúne 15 **Tareas reutilizadas** de **Vox**
-(`origen: "vox"`): 8 de tool calling (`vx-tc-01`…`vx-tc-08`) y 7 de memoria
-(`vx-mem-01`…`vx-mem-07`), adaptadas de los bancos versionados
+`datasets/v0.1/tareas/vox.jsonl` reúne **7 Tareas reutilizadas** de **Vox**
+(`origen: "vox"`): **2 de tool calling** (`vx-tc-01`…`vx-tc-02`) y **5 de
+memoria** (`vx-mem-01`…`vx-mem-05`), adaptadas de los bancos versionados
 `backend/evals/bancos/tool_calling.json` (50 casos, manifiesto
 `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5`) y
 `backend/evals/bancos/memoria.json` (30 escenarios, manifiesto
 `c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce`) del repo
 Vox (`JuanAresse/asistente-ia-voz`, MIT, atribución `Juan Arese — Vox
 (JuanAresse/asistente-ia-voz)`), con confirmación de P2 registrada en el README
-de Vox. Cada Tarea registra `origen_detalle` completo. El adaptador
-(`scripts/adaptar_vox.py`) verifica licencia MIT, confirmación de P2,
-manifiestos canónicos de Vox, `n_casos` y umbral de 20 casos por banco; los
-casos no representables con el verificador v1 se omiten y se reportan. Estado,
-contrato y motivos de omisión en
-[`docs/vox-pendiente-p2.md`](docs/vox-pendiente-p2.md).
+de Vox. Cada Tarea registra `origen_detalle` completo.
+
+```bash
+python scripts/adaptar_vox.py \
+  --vox-repo "C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz" \
+  --out datasets/v0.1/tareas/vox.jsonl
+```
+
+El adaptador (`scripts/adaptar_vox.py`) verifica licencia MIT, confirmación de
+P2, manifiestos canónicos de Vox, `n_casos` y umbral de 20 casos por banco.
+Solo adapta tool calling en español con herramienta mapeada
+(`clima` → `consultar_clima`) y `respuesta_contiene` robusta (ciudad y parte
+entera de la temperatura; ciudad en el error), descartando casos en inglés y
+conversacionales sin herramienta. En memoria usa expectativas mínimas
+normalizadas (`ana`, `cacahuetes`, `cafe`, `bombero`), respuestas de sesión en
+preguntas y prohibiciones entre perfiles; exige al menos una expectativa
+positiva para que el no-op falle, por lo que omite los olvidos sin dato
+restante. En total se omiten 73 de 80 candidatas con motivo reportado; detalle
+de las 7 Tareas, contrato y omisiones en
+[`docs/vox-pendiente-p2.md`](docs/vox-pendiente-p2.md). El banco congelado
+`datasets/v0.1/banco.jsonl`/`manifiesto.json` todavía refleja la composición
+anterior de 120 Tareas/15 Vox hasta que el ticket 15 lo reensamble con estas 7
+Tareas.
 
 ## Juez y calibración humana (pendiente)
 

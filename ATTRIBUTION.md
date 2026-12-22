@@ -79,31 +79,35 @@ ningún caso del holdout v4.
 
 ### Vox
 
-Se incorporaron **15 Tareas reutilizadas** de **Vox** (`origen: "vox"`) en
-`datasets/v0.1/tareas/vox.jsonl`: 8 de tool calling (`vx-tc-01`…`vx-tc-08`) y 7
-de memoria (`vx-mem-01`…`vx-mem-07`). El material de origen se atribuye a
+Se incorporaron **7 Tareas reutilizadas** de **Vox** (`origen: "vox"`) en
+`datasets/v0.1/tareas/vox.jsonl`: **2 de tool calling** (`vx-tc-01`…`vx-tc-02`) y
+**5 de memoria** (`vx-mem-01`…`vx-mem-05`). El material de origen se atribuye a
 **Juan Arese — Vox (JuanAresse/asistente-ia-voz)** bajo licencia **MIT**; la
 reutilización de hasta 20 escenarios fue confirmada por P2 en
 `backend/evals/README.md` de Vox y `LICENSE` es MIT. Cada Tarea registra
 `fuente: "vox"`, `archivo`, `sha256` (hash canónico del manifiesto del banco,
 ADR 0008 de Vox), `licencia: "MIT"`, `atribucion`, `id_origen` y
 `transformacion`. La adaptación reproducible es `scripts/adaptar_vox.py`; el
-estado, el contrato y los casos omitidos están en
-[`docs/vox-pendiente-p2.md`](docs/vox-pendiente-p2.md).
+estado, el contrato, el detalle de las 7 Tareas y los motivos de omisión están
+en [`docs/vox-pendiente-p2.md`](docs/vox-pendiente-p2.md).
 
 Bancos utilizados (Vox `feat/vox-evals`, HEAD `58880fc…`):
 
 | Banco | Archivo fuente | SHA-256 manifiesto (JSON canónico) | SHA-256 archivo LF | Uso en Eval-lab ES |
 | --- | --- | --- | --- | --- |
-| `tool_calling` v1 (50 casos) | `backend/evals/bancos/tool_calling.json` | `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5` | `9e56eb1865b3fc9926ba9e6e5117f099d4c4fd8710df3b4cea2e51b85afc772e` | 8 Tareas (`vx-tc-01`…`vx-tc-08`) |
-| `memoria` v1 (30 escenarios) | `backend/evals/bancos/memoria.json` | `c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce` | `916fd57aaf81f53464058f007741cb060515ab9b488c75151a81344a02c99180` | 7 Tareas (`vx-mem-01`…`vx-mem-07`) |
+| `tool_calling` v1 (50 casos) | `backend/evals/bancos/tool_calling.json` | `7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5` | `9e56eb1865b3fc9926ba9e6e5117f099d4c4fd8710df3b4cea2e51b85afc772e` | 2 Tareas (`vx-tc-01`…`vx-tc-02`) |
+| `memoria` v1 (30 escenarios) | `backend/evals/bancos/memoria.json` | `c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce` | `916fd57aaf81f53464058f007741cb060515ab9b488c75151a81344a02c99180` | 5 Tareas (`vx-mem-01`…`vx-mem-05`) |
 
-La adaptación conserva el `enunciado`, las sesiones por perfil y las
-expectativas de recuerdos de los escenarios explícitos de memoria, y mapea
-`clima` → `consultar_clima` y los casos sin herramienta de Vox; no incorpora
-PII ni secretos. Los casos de Vox no representables con el verificador v1
-(otras herramientas, extracción automática, embeddings, fallback) se omiten y se
-reportan, sin inventar Tareas.
+La adaptación conserva el `enunciado`, las sesiones por perfil y expectativas
+mínimas normalizadas de recuerdos de los escenarios explícitos de memoria (con
+respuestas de sesión en preguntas y prohibiciones entre perfiles), y mapea solo
+casos de tool calling en español con `clima` → `consultar_clima` y respuesta
+robusta (ciudad y parte entera de la temperatura, o ciudad en el error). No
+incorpora PII ni secretos. Quedan omitidos con motivo reportado los casos en
+inglés, conversacionales sin herramienta, con herramientas/efectos no
+representables, y los escenarios de memoria con extracción automática,
+embeddings, fallback u olvido sin expectativa positiva (73 de 80 candidatas);
+no se inventan Tareas.
 
 ## Nota sobre datos sintéticos
 
