@@ -26,7 +26,8 @@ La corrida real multi-modelo y la calibración humana del Juez quedan
   JSONL, valida schema/Pydantic, rechaza duplicados, ordena por `id`, verifica
   con `dataset verify`) y **configuración de la corrida real**
   `configs/run-v0.1.json` (`v0.1-20261221`, 5 modelos, N=3, k=[1, 2], semilla
-  42, presupuesto USD 5/1, juez `glm-5.4`/`gpt-5.6-luna` modo `rep0`).
+  42, presupuesto USD 5/1, max_workers 6, juez `gpt-5.6-luna`/`claude-haiku-5-5`
+  modo `rep0`).
 - **Verificadores determinísticos** para tool calling con APIs simuladas, RAG
   con evidencia insuficiente y abstención, memoria multi-sesión, salida
   estructurada JSON estricta y seguridad básica con canarios/PII sintética.

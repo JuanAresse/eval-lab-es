@@ -191,6 +191,25 @@ def test_documento_evaluacion_v01_cubre_metodologia_y_hashes_del_manifiesto() ->
         assert termino in doc.lower(), f"docs/evaluacion-v0.1.md no cubre {termino!r}"
 
 
+def test_documentacion_refleja_juez_y_max_workers_ajustados_v01() -> None:
+    readme = _leer(README)
+    evaluacion = _leer(EVALUACION)
+    reproducibilidad = _leer(REPO_ROOT / "docs" / "reproducibilidad.md")
+    changelog = _leer(CHANGELOG)
+
+    assert "max_workers: 6" in readme
+    assert 'juez: {modelo: "gpt-5.6-luna", modelo_alternativo:' in readme
+    assert '"claude-haiku-5-5"' in readme
+    assert "`max_workers` | `6`" in evaluacion
+    assert "modelo `gpt-5.6-luna`, alternativo `claude-haiku-5-5`, modo `rep0`" in evaluacion
+    assert "`gpt-5.6-luna` el Juez es `claude-haiku-5-5`" in evaluacion.replace("\n  ", " ")
+    assert "familia distinta" in evaluacion
+    assert "max_workers: 6" in reproducibilidad
+    assert "claude-haiku-5-5" in reproducibilidad
+    assert "gpt-5.6-luna" in changelog and "claude-haiku-5-5" in changelog
+    assert "max_workers 6" in changelog
+
+
 def test_changelog_y_carpeta_reportes_v01_sin_datos_falsos() -> None:
     changelog = _leer(CHANGELOG)
     for fragmento in (

@@ -13,6 +13,8 @@ from eval_lab_es.config import (
     parse_run_config,
     price_table,
 )
+from eval_lab_es.judge import LLMJudge
+from eval_lab_es.providers.fake import FakeProvider
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_V01 = REPO_ROOT / "configs" / "run-v0.1.json"
@@ -62,16 +64,16 @@ def test_config_v01_parsea_todos_los_campos_aprobados() -> None:
         semilla=42,
         presupuesto_usd=5.0,
         presupuesto_por_modelo_usd=1.0,
-        max_workers=4,
+        max_workers=6,
         temperatura=0.0,
         max_tokens=700,
         reasoning_effort="low",
         max_retries=1,
         timeout_s=90.0,
         juez=JudgeConfig(
-            modelo="glm-5.4",
+            modelo="gpt-5.6-luna",
             modo="rep0",
-            modelo_alternativo="gpt-5.6-luna",
+            modelo_alternativo="claude-haiku-5-5",
         ),
         run_id="v0.1-20261221",
     )
@@ -111,9 +113,28 @@ def test_config_v01_respeta_invariantes_de_presupuesto_y_condiciones() -> None:
     assert cfg.max_tokens >= 300
     assert cfg.reasoning_effort == "low"
     assert cfg.juez.modo == "rep0"
-    assert cfg.max_workers == 4
+    assert cfg.max_workers == 6
     assert cfg.max_retries == 1
     assert cfg.timeout_s == 90.0
+
+
+def test_config_v01_juez_usa_familia_distinta_al_modelo_evaluado() -> None:
+    cfg = parse_run_config(_cargar_config())
+    assert cfg.juez.modelo == "gpt-5.6-luna"
+    assert cfg.juez.modelo_alternativo == "claude-haiku-5-5"
+
+    juez = LLMJudge(
+        FakeProvider({}),
+        modelo_juez=cfg.juez.modelo,
+        modelo_alternativo=cfg.juez.modelo_alternativo,
+    )
+    assert juez.resolve_modelo("gpt-5.6-luna") == "claude-haiku-5-5"
+    assert juez.resolve_modelo("deepseek-v4.1-flash") == "gpt-5.6-luna"
+    assert juez.resolve_modelo("claude-haiku-5-5") == "gpt-5.6-luna"
+    for modelo in cfg.modelos:
+        elegido = juez.resolve_modelo(modelo)
+        assert elegido != modelo
+        assert elegido in {cfg.juez.modelo, cfg.juez.modelo_alternativo}
 
 
 def test_config_v01_no_contiene_claves_ni_secretos() -> None:

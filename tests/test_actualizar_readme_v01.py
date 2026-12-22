@@ -70,10 +70,10 @@ def _reporte() -> dict[str, Any]:
         "reasoning_effort": "low",
         "presupuesto_usd": 5.0,
         "presupuesto_por_modelo_usd": 1.0,
-        "max_workers": 4,
+        "max_workers": 6,
         "juez": {
-            "modelo": "glm-5.4",
-            "modelo_alternativo": "gpt-5.6-luna",
+            "modelo": "gpt-5.6-luna",
+            "modelo_alternativo": "claude-haiku-5-5",
             "modo": "rep0",
             "rubrica_version": "rag-v1",
         },

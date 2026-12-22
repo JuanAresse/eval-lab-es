@@ -110,6 +110,10 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
 - `--n`, `--k`, `--seed`, `--fecha`, `--models`, `--run-id` y `--judge-mode`
   (`off|rep0|all`) permiten fijar las condiciones de la corrida; en la v0.1
   todas salen de `configs/run-v0.1.json` y pueden sobrescribirse por CLI.
+  Esa config fija `max_workers: 6` (concurrencia de red) y Juez `gpt-5.6-luna`
+  con alternativo `claude-haiku-5-5` en modo `rep0`: si el modelo evaluado es
+  `gpt-5.6-luna`, el Juez usa `claude-haiku-5-5`; así el Juez nunca pertenece a
+  la familia del modelo evaluado y no consume el tope por modelo de `glm-5.4`.
 - `docs/reportes/v0.1/` guarda los artefactos de la corrida real (se versionan
   solo cuando la corrida se ejecute; hasta entonces contiene únicamente un
   `README.md` de estado). `runs/` queda ignorado por git para corridas locales.
