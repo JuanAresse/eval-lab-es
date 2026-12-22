@@ -103,6 +103,9 @@ def _normalizar_precios(precios: Mapping[str, Any] | None) -> dict[str, tuple[fl
 def _mensaje_a_openai(mensaje: ChatMessage) -> dict[str, Any]:
     datos: dict[str, Any] = {"role": mensaje.role}
     if mensaje.role == "tool":
+        # Formato OpenAI de tool: solo role, tool_call_id y content. Incluir `name`
+        # rompe el traductor de Anthropic en OpenCode Go (HTTP 400:
+        # "anthropic-messages cannot preserve named conversation participants").
         datos["tool_call_id"] = mensaje.tool_call_id
         datos["content"] = mensaje.content if mensaje.content is not None else ""
     else:
@@ -119,8 +122,9 @@ def _mensaje_a_openai(mensaje: ChatMessage) -> dict[str, Any]:
                 }
                 for llamada in mensaje.tool_calls
             ]
-    if mensaje.name is not None:
-        datos["name"] = mensaje.name
+    # No se serializa `ChatMessage.name` a nivel de mensaje (ningún rol): el nombre de
+    # la herramienta viaja en `tool_calls[].function.name` y el `tool_call_id` enlaza
+    # el resultado. `name` en mensajes dispara el mismo rechazo del traductor Anthropic.
     return datos
 
 

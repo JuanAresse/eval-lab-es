@@ -3,11 +3,13 @@
 import json
 import logging
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 
+from eval_lab_es.dataset import load_tasks
 from eval_lab_es.providers.base import (
     ChatMessage,
     ChatRequest,
@@ -16,9 +18,11 @@ from eval_lab_es.providers.base import (
     ToolSpec,
 )
 from eval_lab_es.providers.openai_compatible import USER_AGENT, OpenAICompatibleProvider
+from eval_lab_es.runner import run_corrida
 
 SECRET = "sk-prueba-secreta-0123456789"
 BASE_URL = "https://go.test/openai/v1"
+DEMO_BANCO = Path(__file__).resolve().parents[1] / "datasets" / "demo" / "banco.jsonl"
 
 
 def _request(**overrides: Any) -> ChatRequest:
@@ -157,9 +161,12 @@ def test_arma_request_valido_y_parsea_tool_calls_usage_y_list_cost() -> None:
     assert asistente["tool_calls"][0]["function"]["name"] == "consultar_clima"
     assert json.loads(asistente["tool_calls"][0]["function"]["arguments"]) == {"ciudad": "Madrid"}
     tool = body["messages"][3]
-    assert tool["role"] == "tool"
-    assert tool["tool_call_id"] == "call_a"
-    assert tool["content"] == '{"temperatura_c": 12}'
+    assert tool == {
+        "role": "tool",
+        "tool_call_id": "call_a",
+        "content": '{"temperatura_c": 12}',
+    }
+    assert "name" not in tool
     assert body["tools"] == [
         {
             "type": "function",
@@ -190,6 +197,168 @@ def test_arma_request_valido_y_parsea_tool_calls_usage_y_list_cost() -> None:
     }
     assert respuesta.raw["id"] == "chatcmpl-1"
     assert respuesta.latency_ms >= 0.0
+
+
+def test_mensaje_tool_con_name_no_incluye_name_en_el_json_enviado() -> None:
+    capturado: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        capturado.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(200, json=_respuesta(content="ok"))
+
+    proveedor = _proveedor(handler)
+    proveedor.complete(
+        _request(
+            messages=[
+                ChatMessage(role="system", content="Sos útil"),
+                ChatMessage(role="user", content="Consultá el clima"),
+                ChatMessage(
+                    role="assistant",
+                    content=None,
+                    tool_calls=[ToolCall(id="call_1", name="consultar_clima", arguments={"ciudad": "Madrid"})],
+                ),
+                ChatMessage(
+                    role="tool",
+                    tool_call_id="call_1",
+                    name="consultar_clima",
+                    content='{"temperatura_c": 12}',
+                ),
+            ]
+        )
+    )
+
+    assert len(capturado) == 1
+    mensajes = capturado[0]["messages"]
+    tool = mensajes[3]
+    assert tool == {
+        "role": "tool",
+        "tool_call_id": "call_1",
+        "content": '{"temperatura_c": 12}',
+    }
+    assert "name" not in tool
+    # El contrato de assistant con tool_calls conserva function.name.
+    asistente = mensajes[2]
+    assert asistente["tool_calls"][0]["function"]["name"] == "consultar_clima"
+    assert asistente["tool_calls"][0]["id"] == "call_1"
+
+
+def test_flujo_tool_calling_completo_con_stub_estilo_anthropic_que_rechaza_name(tmp_path: Path) -> None:
+    capturados: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        capturados.append(body)
+        for indice, mensaje in enumerate(body["messages"]):
+            if mensaje["role"] == "tool" and "name" in mensaje:
+                return httpx.Response(
+                    400,
+                    json={
+                        "error": {
+                            "message": (
+                                f"messages[{indice}].name: anthropic-messages cannot preserve "
+                                "named conversation participants"
+                            )
+                        }
+                    },
+                )
+        roles = [mensaje["role"] for mensaje in body["messages"]]
+        if "tool" not in roles:
+            mensaje_respuesta: dict[str, Any] = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "call_clima",
+                        "type": "function",
+                        "function": {"name": "consultar_clima", "arguments": json.dumps({"ciudad": "Madrid"})},
+                    }
+                ],
+            }
+            finish = "tool_calls"
+        elif roles.count("tool") == 1:
+            mensaje_respuesta = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "call_evento",
+                        "type": "function",
+                        "function": {
+                            "name": "crear_evento",
+                            "arguments": json.dumps(
+                                {"titulo": "Llevar abrigo", "fecha": "2026-12-22", "hora": "08:00"},
+                                ensure_ascii=False,
+                            ),
+                        },
+                    }
+                ],
+            }
+            finish = "tool_calls"
+        else:
+            mensaje_respuesta = {
+                "role": "assistant",
+                "content": "En Madrid hay 12 °C. Creé el evento «Llevar abrigo» el 2026-12-22 a las 08:00.",
+            }
+            finish = "stop"
+        return httpx.Response(
+            200,
+            json={
+                "id": "chatcmpl-anthropic-stub",
+                "choices": [{"index": 0, "message": mensaje_respuesta, "finish_reason": finish}],
+                "usage": {
+                    "prompt_tokens": 100,
+                    "completion_tokens": 20,
+                    "total_tokens": 120,
+                    "opencode": {"billing_source": "go-plus", "list_cost": 0.0004, "allowance": 0.95},
+                },
+            },
+        )
+
+    proveedor = OpenAICompatibleProvider(
+        base_url="https://go.test/openai/v1",
+        api_key="clave-falsa-de-prueba",
+        session_id="eval-lab-es-anthropic-stub",
+        transport=httpx.MockTransport(handler),
+        sleep=lambda _s: None,
+    )
+    out = tmp_path / "out"
+    run = run_corrida(
+        provider_name="openai-compatible",
+        provider=proveedor,
+        dataset_path=DEMO_BANCO,
+        tasks=load_tasks(DEMO_BANCO),
+        out_dir=out,
+        run_id="anthropic-stub",
+        models=["claude-haiku-5-5"],
+        n=1,
+        ks=[1],
+        seed=42,
+        max_workers=1,
+        budget_usd=1.0,
+        temperature=0.0,
+        max_tokens=512,
+        reasoning_effort="low",
+        fecha="2026-12-21",
+        base_url="https://go.test/openai/v1",
+    )
+
+    assert run["estado"] == "completa"
+    assert len(capturados) == 3
+    intento = json.loads((out / "attempts.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert intento["estado"] == "ok"
+    assert intento["pass"] is True
+    assert intento["error"] is None
+    assert [call["name"] for call in intento["tool_calls"]] == ["consultar_clima", "crear_evento"]
+
+    for body in capturados:
+        for mensaje in body["messages"]:
+            if mensaje["role"] == "tool":
+                assert "name" not in mensaje
+                assert mensaje["tool_call_id"]
+                assert "content" in mensaje
+    tool_calls = [m for m in capturados[2]["messages"] if m["role"] == "tool"]
+    assert [m["tool_call_id"] for m in tool_calls] == ["call_clima", "call_evento"]
+    assert json.loads(tool_calls[0]["content"])["temperatura_c"] == 12
 
 
 def test_omite_campos_opcionales_none_y_envia_response_format() -> None:
