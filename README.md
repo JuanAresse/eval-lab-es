@@ -2,8 +2,8 @@
 
 Banco abierto de tareas en español para evaluar agentes y harness reproducible
 que reporta **pass^k**, N, intervalos de confianza, costo y latencia, con
-verificadores determinísticos primero y un **Juez** LLM (calibración humana del
-Juez pendiente en v0.1; el paquete ciego está incluido).
+verificadores determinísticos primero y un **Juez** LLM (calibración del Juez
+con agente externo —no humana— completada en v0.1; el paquete ciego está incluido).
 
 **Estado v0.1 (corrida real publicada, 22/12/2026):** el harness, el **Banco de
 tareas** v0.1 congelado de **112 Tareas** y la **corrida real multi-modelo**
@@ -17,12 +17,16 @@ USD 1.950937 + Juez USD 0.070028). Los resultados medidos están en la tabla de
 `docs/reportes/v0.1/report.json` con `python scripts/actualizar_readme_v01.py`)
 y el reporte completo en
 [`docs/reportes/v0.1/report.md`](docs/reportes/v0.1/report.md). La **calibración
-humana del Juez** sigue **pendiente de etiquetado humano**: el paquete ciego ya
-está generado en `docs/calibracion/v0.1/` (60 ítems, 264 elegibles, semilla 42);
-para la persona anotadora solo se entregan
-`docs/calibracion/v0.1/hoja-calibracion.csv`, `docs/calibracion/v0.1/rubrica.md`
-y `docs/calibracion/v0.1/instructivo.md` (`clave.json` no se abre hasta terminar
-de etiquetar); procedimiento en
+del Juez** se completó con un **agente externo** (subagente OpenCode con una
+copia ciega de la hoja y la rúbrica, sin acceso a `clave.json` ni al repo; no
+una persona): **N = 60**, acuerdo bruto **0.8667**, **κ de Cohen 0.7251**
+(IC 95 % bootstrap [0.5357, 0.8936]), 8 desacuerdos; es acuerdo juez–agente
+externo, **no calibración humana**. El paquete ciego está en
+`docs/calibracion/v0.1/` (60 ítems, 264 elegibles, semilla 42):
+`docs/calibracion/v0.1/hoja-calibracion.csv`, `docs/calibracion/v0.1/rubrica.md`,
+`docs/calibracion/v0.1/instructivo.md`, `clave.json` y `metadata.json`; la
+planilla respondida y el análisis están en `hoja-calibracion-respondida.csv`,
+`calibracion.json` y `calibracion.md`; procedimiento en
 [`docs/calibracion-humana.md`](docs/calibracion-humana.md). La demo offline con
 el **Proveedor falso** está marcada como DEMO y no mide modelos reales.
 Repo público, `main` y tag `v0.1.0` publicados en
@@ -58,7 +62,7 @@ Corrida `v0.1-20261221` · proveedor `openai-compatible` · estado `completa`.
 - Commit: `82dec1a` · Tareas: 112 · N = 3 · k = 1, 2 · semilla = 42
 - Banco sha256: `5f0ce34cfdc7c3e055f5abb6add79ea6ce3ce035eeb84abd3833c0425be2df0c` · manifiesto sha256: `588cadc921bdb12ae9e46813e76513a1861e8fc05cf89222ab96244c6c7e8d14`
 - Costo total: 2.020965 USD (modelos 1.950937 USD, Juez 0.070028 USD)
-- Calibración humana del Juez: **pendiente de etiquetado humano**. Ver [`docs/calibracion-humana.md`](docs/calibracion-humana.md).
+- Calibración del Juez con agente externo (no humana): N = 60, acuerdo bruto = 0.8667, κ de Cohen = 0.7251, IC 95% κ = [0.5357, 0.8936]. Ver [`docs/calibracion-humana.md`](docs/calibracion-humana.md).
 
 | Modelo | Tareas | Intentos | pass^1 | IC 95% pass^1 | pass^2 | IC 95% pass^2 | Errores | Tasa error | Costo (USD) | p50 (ms) | p95 (ms) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -80,8 +84,9 @@ JSON estricta y seguridad básica con canarios/PII sintética), más **pass^k**
 con IC 95 % calculado **solo sobre Intentos `ok`**, costo, latencia y tasa de
 error separando fallas del proveedor (que no cuentan como fallas del modelo) de
 errores de ejecución. Incluye un **Juez** LLM para respuestas abiertas de RAG,
-con resumen automático de veredictos, y un paquete ciego de calibración humana
-ya generado en `docs/calibracion/v0.1/` (etiquetado humano pendiente).
+con resumen automático de veredictos, y la calibración del Juez con agente
+externo (no humana) en `docs/calibracion/v0.1/` (N = 60, acuerdo bruto 0.8667,
+κ de Cohen 0.7251, IC 95 % [0.5357, 0.8936]).
 
 **Qué NO prueba:** no es un leaderboard definitivo ni un holdout ciego; no
 prueba capacidades fuera de estas Tareas, generalización a otros dominios o
@@ -90,8 +95,9 @@ multi-turno, red teaming). Con N=3 y k=1,2 los intervalos son anchos y no
 habilitan afirmar superioridad entre modelos. Si la corrida se corta por
 presupuesto (p. ej. cobertura parcial de `kimi-k3`), los resultados son
 parciales y así se declara. La seguridad básica es opcional
-(`categorias_opcionales: ["seguridad"]`). El Juez puede tener sesgos y su
-calibración humana está pendiente. Los costos dependen de la tabla de precios y
+(`categorias_opcionales: ["seguridad"]`). El Juez puede tener sesgos; su
+calibración se hizo con un agente externo (no humana) y no reemplaza una
+validación humana. Los costos dependen de la tabla de precios y
 del `usage` del proveedor. La demo con **Proveedor falso** no mide modelos
 reales. Detalle completo en
 [`docs/evaluacion-v0.1.md`](docs/evaluacion-v0.1.md).
@@ -303,7 +309,7 @@ omisiones en [`docs/vox-pendiente-p2.md`](docs/vox-pendiente-p2.md). El banco
 congelado `datasets/v0.1/banco.jsonl`/`manifiesto.json` ya incluye estas 7
 Tareas Vox (112 Tareas totales).
 
-## Juez y calibración humana (etiquetado humano pendiente)
+## Juez y calibración con agente externo (no humana)
 
 `eval_lab_es.judge.LLMJudge` envía al proveedor un prompt de rúbrica en español
 (`RUBRICA_VERSION = "rag-v1"`) con pregunta, pasajes, expectativa y respuesta
@@ -330,23 +336,27 @@ reporta aparte, con costo y tokens propios, resumen automático por modelo
 (`juez_resumen`: n, pass, fail, errores, tasa_pass) y resumen por Tarea en
 `por_tarea[].juez`.
 
-La **calibración humana** mide el acuerdo entre el **Juez** y etiquetas
-`pass`/`fail` puestas a ciegas por una persona sobre una muestra estratificada
-de 40–60 Intentos con veredicto del Juez (~45 minutos). El procedimiento
-completo (hoja ciega `calibration sheet`, análisis con N, acuerdo bruto, κ de
-Cohen e IC 95 % bootstrap, matriz de confusión y desacuerdos, e integración al
-reporte) está en [`docs/calibracion-humana.md`](docs/calibracion-humana.md).
-El **paquete ciego de la corrida real ya está generado** en
-`docs/calibracion/v0.1/`: `hoja-calibracion.csv` (60 ítems muestreados de 264
-elegibles, semilla 42, run `v0.1-20261221`), `rubrica.md`, `instructivo.md`,
-`clave.json` y `metadata.json` (`suficiente_para_informe: true`). Para la
-persona anotadora solo se entregan `hoja-calibracion.csv`, `rubrica.md` e
-`instructivo.md`; **`clave.json` no se abre hasta terminar de etiquetar**.
-**Estado: pendiente de etiquetado humano.** No se simulan etiquetas humanas
-reales; los veredictos automáticos del Juez no son calibración humana. Si
-`calibracion.json` falta o N < 40, el reporte y el README declaran «pendiente de
-etiquetado humano». Los comandos de ejemplo usan el run-dir
-`docs/reportes/v0.1` y el paquete `docs/calibracion/v0.1/`.
+La **calibración del Juez** mide el acuerdo entre el **Juez** y etiquetas
+`pass`/`fail` puestas a ciegas por un evaluador sobre una muestra estratificada
+de 40–60 Intentos con veredicto del Juez. El procedimiento completo (hoja ciega
+`calibration sheet`, análisis con N, acuerdo bruto, κ de Cohen e IC 95 %
+bootstrap, matriz de confusión y desacuerdos, e integración al reporte) está en
+[`docs/calibracion-humana.md`](docs/calibracion-humana.md). En v0.1, por decisión
+del owner, la planilla la completó un **agente externo** (subagente OpenCode)
+que recibió solo `hoja-calibracion.csv`, `rubrica.md` e `instructivo.md`, sin
+acceso a `clave.json` ni al repo; **no es calibración humana**. El **paquete
+ciego y el análisis de la corrida real están en** `docs/calibracion/v0.1/`:
+`hoja-calibracion.csv` (60 ítems muestreados de 264 elegibles, semilla 42, run
+`v0.1-20261221`), `hoja-calibracion-respondida.csv`, `rubrica.md`,
+`instructivo.md`, `clave.json`, `metadata.json`, `calibracion.json` y
+`calibracion.md` (`suficiente_para_informe: true`). **Resultado: N = 60, acuerdo
+bruto 0.8667, κ de Cohen 0.7251, IC 95 % bootstrap [0.5357, 0.8936], 8
+desacuerdos.** Los campos internos conservan los nombres `etiqueta_humana` y
+`nota_humana` por compatibilidad; el resultado es acuerdo juez–agente externo y
+no reemplaza una validación humana. Si `calibracion.json` falta o N < 40, el
+reporte y el README declaran «pendiente de etiquetado humano». Los comandos de
+ejemplo usan el run-dir `docs/reportes/v0.1` y el paquete
+`docs/calibracion/v0.1/`.
 
 ## Metodología, corrida real y reproducibilidad
 
@@ -452,7 +462,7 @@ etiquetado humano». Los comandos de ejemplo usan el run-dir
 - [Evaluación v0.1: metodología y condiciones](docs/evaluacion-v0.1.md)
 - [Reportes v0.1](docs/reportes/v0.1/README.md) — reporte de la corrida real en [`docs/reportes/v0.1/report.md`](docs/reportes/v0.1/report.md)
 - [Guía de reproducibilidad](docs/reproducibilidad.md)
-- [Calibración humana del Juez](docs/calibracion-humana.md)
+- [Calibración del Juez con agente externo (no humana)](docs/calibracion-humana.md)
 - [Catálogo OpenCode Go verificado (precios y familias)](docs/catalogo-opencode-go-2026-12-21.json)
 - [Atribución y procedencia](ATTRIBUTION.md)
 - [Changelog](CHANGELOG.md)
@@ -472,8 +482,10 @@ omitted with documented reasons; MIT, confirmed and hashed attribution; the
 rag-sin v4 holdout is never used). Verification is deterministic first (RAG
 checks citations against existing passages and forbidden keys), with an
 optional Spanish-rubric LLM judge for open RAG answers selected by model family
-(configured judge `gpt-5.6-luna`, alternative `claude-haiku-5-5`); human
-calibration of the judge is **pending human labeling**. Metrics are **pass^k**
+(configured judge `gpt-5.6-luna`, alternative `claude-haiku-5-5`); judge
+calibration was completed by an **external agent** (not human calibration):
+N = 60, raw agreement 0.8667, Cohen's κ 0.7251 (95 % bootstrap CI [0.5357,
+0.8936]), 8 disagreements. Metrics are **pass^k**
 computed only over `ok` attempts (provider errors are reported separately, not
 as model failures, but they reduce the `ok` attempt denominator of the affected
 tasks) with 95 % confidence intervals (stratified bootstrap; Wilson
@@ -488,8 +500,10 @@ N=3, k=1,2, USD 3.0 total cap / USD 2.0 per model, 18 RPM pacing for
 (`2026-12-22T03:30:01Z` → `2026-12-22T04:06:44Z`): state `completa`, 1680 attempts, 1
 provider error for `glm-5.4` reported separately, and real total cost **USD
 2.020965** (models USD 1.950937 + judge USD 0.070028). Results are in the table
-above and in `docs/reportes/v0.1/report.md` / `report.json`. Human calibration
-of the judge is **pending human labeling**: the blind package is ready in
+above and in `docs/reportes/v0.1/report.md` / `report.json`. Judge calibration
+was completed by an **external agent** (not a human) on a blind copy of the
+sheet and rubric: N = 60, raw agreement 0.8667, Cohen's κ 0.7251 (95 %
+bootstrap CI [0.5357, 0.8936]), 8 disagreements; package and results are in
 `docs/calibracion/v0.1/` (60 items from 264 eligible, seed 42). Without a key
 the command fails with "pendiente de clave OpenCode Go". Prices and families
 come from `configs/models.json`, verified against
