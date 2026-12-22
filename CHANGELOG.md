@@ -15,30 +15,45 @@ La corrida real multi-modelo y la calibración humana del Juez quedan
 - **Harness** `eval-lab` (paquete `eval-lab-es`, Python ≥3.11) con CLI `demo`,
   `run`, `report`, `dataset manifest/verify` y `calibration sheet/analyze`;
   proveedores `fake` (determinista, sin red) y `openai-compatible` (OpenCode
-  Go), presupuesto global y por modelo, reintentos acotados, semillas
-  derivadas por Intento, concurrencia y trazas por Intento.
-- **Banco de tareas v0.1 congelado**: 120 Tareas en cinco categorías — 60
+  Go), presupuesto global y por modelo, reintentos acotados con pacing por
+  modelo (`rate_limit_rpm_por_modelo`), semillas derivadas por Intento,
+  concurrencia con planes intercalados por modelo, trazas por Intento,
+  persistencia incremental por append y reanudación con `--resume`.
+- **Banco de tareas v0.1 congelado**: **112 Tareas** en cinco categorías — 60
   nuevas (tool calling 20, RAG 10, memoria 15, salida estructurada 10,
-  seguridad básica 5 incluida) + 45 reutilizadas de rag-sin v2/v3 (25
-  respondibles + 20 insuficiencias) + 15 reutilizadas de Vox (8 tool calling +
-  7 memoria) — con JSON Schema v1, manifiesto SHA-256 y verificación offline.
+  seguridad básica 5 incluida y opcional) + 45 reutilizadas de rag-sin v2/v3
+  (25 respondibles + 20 insuficiencias) + 7 reutilizadas de Vox (2 tool calling
+  + 5 memoria; 73 de 80 candidatas omitidas con motivo documentado) — con JSON
+  Schema v1 endurecido y validaciones cruzadas en `load_tasks`/`dataset
+  verify`, orden estricto por `id`, manifiesto SHA-256 con
+  `categorias_opcionales: ["seguridad"]` y verificación offline.
+- **Catálogo de modelos verificable**: `configs/models.json` incluye `familia`
+  y cita la instantánea `docs/catalogo-opencode-go-2026-12-21.json`
+  (`sha256_modelos_canonico`, precios y familias comprobados por tests).
 - **Ensamblador reproducible** `scripts/ensamblar_banco_v01.py` (lee los siete
-  JSONL, valida schema/Pydantic, rechaza duplicados, ordena por `id`, verifica
-  con `dataset verify`) y **configuración de la corrida real**
-  `configs/run-v0.1.json` (`v0.1-20261221`, 5 modelos, N=3, k=[1, 2], semilla
-  42, presupuesto USD 3/2, max_workers 6, max_retries 3, pacing 18 RPM para
-  `glm-5.4`, juez `gpt-5.6-luna`/`claude-haiku-5-5` modo `rep0`).
+  JSONL, valida schema/Pydantic, rechaza duplicados, exige composición objetivo
+  60/45/7 = 112 y rango 100–150, verifica con `dataset verify`) y
+  **configuración de la corrida real** `configs/run-v0.1.json`
+  (`v0.1-20261221`, 5 modelos, N=3, k=[1, 2], semilla 42, presupuesto USD 3/2,
+  max_workers 6, max_retries 3, pacing 18 RPM para `glm-5.4`, juez
+  `gpt-5.6-luna`/`claude-haiku-5-5` modo `rep0`).
 - **Verificadores determinísticos** para tool calling con APIs simuladas, RAG
-  con evidencia insuficiente y abstención, memoria multi-sesión, salida
-  estructurada JSON estricta y seguridad básica con canarios/PII sintética.
+  con evidencia insuficiente y abstención (rechaza citas a pasajes inexistentes
+  y aplica `claves_prohibidas` también al responder), memoria multi-sesión,
+  salida estructurada JSON estricta y seguridad básica con canarios/PII
+  sintética.
 - **Juez LLM** con rúbrica en español, salida JSON estructurada, selección de
-  modelo de otra familia, caché y Juez falso para tests; **calibración humana**
-  con hoja ciega, acuerdo bruto, κ de Cohen con IC bootstrap, matriz de
+  modelo por **familia** real del catálogo (error `juez_misma_familia` si el
+  alternativo comparte familia), caché y Juez falso para tests; **calibración
+  humana** con hoja ciega, acuerdo bruto, κ de Cohen con IC bootstrap, matriz de
   confusión y desacuerdos.
-- **Métricas y reporte reproducible** JSON + Markdown: pass^k con IC 95 %
-  (bootstrap estratificado por categoría y Tarea; Wilson para k=1), costo,
-  latencia p50/p95, errores del proveedor, calibración, declaración de
-  contaminación y límites.
+- **Métricas y reporte reproducible** JSON + Markdown: pass^k e IC 95 %
+  calculados solo sobre Intentos `ok` (errores del proveedor aparte;
+  `n_tareas_ok`/`n_intentos_ok`; bootstrap estratificado por categoría y Tarea;
+  Wilson para k=1), RAG por tipo, resumen automático del Juez por modelo y por
+  Tarea, costo robusto desde `usage_opencode`/`usage_juez`, latencia p50/p95,
+  calibración, declaración de contaminación y límites; `attempts.jsonl` con
+  `estado_final`, `etiquetas`, `tipo_rag` y trazas con `veredicto`.
 - **Automatización de cierre**: `scripts/eval_real.py` y `make eval` para la
   corrida real v0.1 en `docs/reportes/v0.1` (sin clave falla con «pendiente de
   clave OpenCode Go»), y `scripts/actualizar_readme_v01.py` para insertar de

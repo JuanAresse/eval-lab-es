@@ -98,6 +98,15 @@ def test_config_v01_modelos_juez_y_precios_coinciden_con_el_catalogo() -> None:
     for modelo in (*cfg.modelos, cfg.juez.modelo, cfg.juez.modelo_alternativo):
         assert modelo in precios, f"falta precio para {modelo}"
 
+    assert {nombre: modelo.familia for nombre, modelo in catalogo.items()} == {
+        "deepseek-v4.1-flash": "deepseek-flash",
+        "gpt-5.6-luna": "gpt-luna",
+        "claude-haiku-5-5": "claude-haiku",
+        "kimi-k3": "kimi",
+        "glm-5.4": "glm",
+    }
+    assert catalogo[cfg.juez.modelo].familia != catalogo[cfg.juez.modelo_alternativo].familia
+
     assert precios == {
         "deepseek-v4.1-flash": (0.15, 0.60),
         "gpt-5.6-luna": (0.20, 1.20),
@@ -131,10 +140,14 @@ def test_config_v01_juez_usa_familia_distinta_al_modelo_evaluado() -> None:
     assert cfg.juez.modelo == "gpt-5.6-luna"
     assert cfg.juez.modelo_alternativo == "claude-haiku-5-5"
 
+    catalogo = load_models_config(REPO_ROOT / "configs" / "models.json")
+    familias = {nombre: modelo.familia for nombre, modelo in catalogo.items() if modelo.familia}
+    assert cfg.juez.modelo is not None and cfg.juez.modelo_alternativo is not None
     juez = LLMJudge(
         FakeProvider({}),
         modelo_juez=cfg.juez.modelo,
         modelo_alternativo=cfg.juez.modelo_alternativo,
+        familias=familias,
     )
     assert juez.resolve_modelo("gpt-5.6-luna") == "claude-haiku-5-5"
     assert juez.resolve_modelo("deepseek-v4.1-flash") == "gpt-5.6-luna"
@@ -143,6 +156,7 @@ def test_config_v01_juez_usa_familia_distinta_al_modelo_evaluado() -> None:
         elegido = juez.resolve_modelo(modelo)
         assert elegido != modelo
         assert elegido in {cfg.juez.modelo, cfg.juez.modelo_alternativo}
+        assert familias[elegido] != familias[modelo]
 
 
 def test_cli_pasa_la_config_v01_completa_al_proveedor_y_al_runner(
@@ -222,7 +236,39 @@ def test_cli_pasa_la_config_v01_completa_al_proveedor_y_al_runner(
     assert run["judge_model"] == "gpt-5.6-luna"
     assert run["judge_alternative_model"] == "claude-haiku-5-5"
     assert run["judge_mode"] == "rep0"
+    assert run["judge_families"] == {
+        "deepseek-v4.1-flash": "deepseek-flash",
+        "gpt-5.6-luna": "gpt-luna",
+        "claude-haiku-5-5": "claude-haiku",
+        "kimi-k3": "kimi",
+        "glm-5.4": "glm",
+    }
     assert run["fecha"] is None
+    assert run["resume"] is False
+
+    # --resume llega al runner para reanudar en el mismo --out.
+    capturado["proveedor"].clear()
+    capturado["run"].clear()
+    codigo_resume = cli.main(
+        [
+            "run",
+            "--dataset",
+            str(REPO_ROOT / "datasets" / "v0.1" / "banco.jsonl"),
+            "--manifest",
+            str(REPO_ROOT / "datasets" / "v0.1" / "manifiesto.json"),
+            "--schema",
+            str(REPO_ROOT / "datasets" / "schema" / "task.v1.schema.json"),
+            "--config",
+            str(CONFIG_V01),
+            "--provider",
+            "openai-compatible",
+            "--out",
+            str(tmp_path / "out"),
+            "--resume",
+        ]
+    )
+    assert codigo_resume == 0
+    assert capturado["run"][0]["resume"] is True
 
 
 def test_config_v01_no_contiene_claves_ni_secretos() -> None:

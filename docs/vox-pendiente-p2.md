@@ -1,6 +1,6 @@
 # Vox — estado de reutilización y contrato de adaptación
 
-**Última verificación:** 21/12/2026 23:40 (UTC-03:00), tras revisión de código del ticket 10.
+**Última verificación:** 21/12/2026 23:40 (UTC-03:00), tras revisión de código del ticket 10; sincronizada con el cierre del ticket 15 (22/12/2026) cuando el banco v0.1 se reensambló con estas 7 Tareas.
 **Repo de origen (solo lectura):** `C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz`
 (remoto `https://github.com/JuanAresse/asistente-ia-voz.git`, licencia MIT, titular
 `Copyright (c) 2026 Juan Arese`).
@@ -70,12 +70,12 @@ no es el caso de Vox.
 3. **Adaptador y Tareas versionadas** — resuelto y revisado: `scripts/adaptar_vox.py`
    verifica ambos bancos (50 ≥ 20 y 30 ≥ 20), adapta 7 Tareas y genera
    `datasets/v0.1/tareas/vox.jsonl`.
-4. **Pendiente para el cierre del orquestador:** comentario/estado en el ticket
-   10; el ticket 15 debe reensamblar `datasets/v0.1/banco.jsonl` y
-   `datasets/v0.1/manifiesto.json` incluyendo `datasets/v0.1/tareas/vox.jsonl`
-   (7 Tareas Vox) y actualizar los documentos/tests que hoy asumen 120/15. Si
-   P2 publicara una nueva versión de los bancos (hash distinto), hay que
-   recalcular el manifiesto y revisar la adaptación.
+4. **Ensamblado del banco v0.1 (ticket 15):** el banco congelado
+   `datasets/v0.1/banco.jsonl`/`manifiesto.json` ya incluye las 7 Tareas Vox
+   (2 tool calling + 5 memoria) y suma **112 Tareas** (60 nuevas + 45 rag-sin +
+   7 Vox; `categorias_opcionales: ["seguridad"]`). Si P2 publicara una nueva
+   versión de los bancos (hash distinto), hay que recalcular el manifiesto y
+   revisar la adaptación.
 
 ## 2. Resultado adaptado (7 Tareas) y motivos de omisión
 
@@ -270,9 +270,10 @@ Salidas esperadas:
 - Si un hash, manifiesto o licencia no verifica: `Error: …` en stderr, código 1 y
   sin salida.
 
-El umbral por defecto es 20 Tareas (`--max-tareas 1..20`). El ensamblado del
-ticket 15 debe incluir `datasets/v0.1/tareas/vox.jsonl` (7 Tareas) en
-`banco.jsonl`/manifiesto y verificar la composición (`origen: "vox"`).
+El umbral por defecto es 20 Tareas (`--max-tareas 1..20`). El banco congelado
+`datasets/v0.1/banco.jsonl`/`manifiesto.json` incluye las 7 Tareas de
+`datasets/v0.1/tareas/vox.jsonl` (`origen: "vox"`; 2 tool calling + 5 memoria)
+y verifica la composición total de 112 Tareas.
 
 ## 6. Tests y fixtures
 

@@ -10,6 +10,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 README = REPO_ROOT / "README.md"
 EVALUACION = REPO_ROOT / "docs" / "evaluacion-v0.1.md"
+VOX_DOC = REPO_ROOT / "docs" / "vox-pendiente-p2.md"
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
 REPORTES_README = REPO_ROOT / "docs" / "reportes" / "v0.1" / "README.md"
 MANIFIESTO = REPO_ROOT / "datasets" / "v0.1" / "manifiesto.json"
@@ -36,26 +37,41 @@ def _leer(ruta: Path) -> str:
     return ruta.read_text(encoding="utf-8")
 
 
+def _plano(texto: str) -> str:
+    return " ".join(texto.split())
+
+
 def test_readme_v01_tiene_estado_marcadores_secciones_y_resumen_en_ingles() -> None:
     readme = _leer(README)
+    readme_plano = _plano(readme)
     assert readme.count("<!-- RESULTADOS-V01:INICIO -->") == 1
     assert readme.count("<!-- RESULTADOS-V01:FIN -->") == 1
     assert readme.index("<!-- RESULTADOS-V01:INICIO -->") < readme.index("<!-- RESULTADOS-V01:FIN -->")
 
     for fragmento in (
         "Estado v0.1",
-        "pendiente de ejecutar",
+        "112 Tareas",
+        "pendiente de",
         "pendiente de clave OpenCode Go",
         "## Quick start",
         "## Resultados medidos v0.1",
         "## Qué mide y qué NO prueba",
-        "## Banco v0.1: 120 Tareas congeladas",
-        "## English summary",
+        "## Declaración de contaminación",
+        "no es un holdout ciego",
+        "no se afirma no contaminación",
+        "ADR 0002",
+        "## Banco v0.1: 112 Tareas congeladas",
+        "## Reutilización de Vox (7 Tareas)",
+        "2 de tool calling",
+        "5 de memoria",
+        "73 de 80",
+        "docs/vox-pendiente-p2.md",
         "docs/evaluacion-v0.1.md",
         "docs/reproducibilidad.md",
         "docs/calibracion-humana.md",
         "docs/reportes/v0.1/report.md",
         "docs/reportes/v0.1/report.json",
+        "docs/catalogo-opencode-go-2026-12-21.json",
         "docs/adr/0001-licencias-codigo-mit-datos-cc-by-4.md",
         "docs/adr/0002-banco-abierto-contaminacion-y-reutilizacion.md",
         "docs/adr/0003-esquema-de-tareas-y-verificacion.md",
@@ -70,11 +86,27 @@ def test_readme_v01_tiene_estado_marcadores_secciones_y_resumen_en_ingles() -> N
         "Vox",
         "calibración humana",
         "pendiente de etiquetado humano",
+        "pass^k",
+        'estado == "ok"',
+        "por_tipo_rag",
+        "juez_resumen",
+        "--resume",
+        "append",
+        "categorias_opcionales",
     ):
-        assert fragmento in readme, f"README.md no menciona {fragmento!r}"
+        assert fragmento in readme_plano, f"README.md no menciona {fragmento!r}"
 
     resumen_en = readme.split("## English summary", 1)[1].lower()
-    for fragmento in ("120 tasks", "pending", "no real model results", "contamination", "mit", "cc-by-4.0"):
+    for fragmento in (
+        "112 tasks",
+        "7 reused vox tasks",
+        "pending",
+        "no real model results",
+        "contamination",
+        "mit",
+        "cc-by-4.0",
+        "resume",
+    ):
         assert fragmento in resumen_en, f"English summary no menciona {fragmento!r}"
 
 
@@ -90,36 +122,39 @@ def test_readme_quick_start_tiene_como_maximo_tres_comandos() -> None:
     assert any("report.md" in comando for comando in comandos)
 
 
-def test_readme_incluye_tabla_de_composicion_120_coherente_con_el_manifiesto() -> None:
+def test_readme_incluye_tabla_de_composicion_112_coherente_con_el_manifiesto() -> None:
     readme = _leer(README)
     filas = (
         "| Origen | tool_calling | rag_insuficiencia | memoria | salida_estructurada | seguridad | Total |",
         "| Nuevas | 20 | 10 | 15 | 10 | 5 | 60 |",
         "| rag-sin | 0 | 45 | 0 | 0 | 0 | 45 |",
-        "| Vox | 8 | 0 | 7 | 0 | 0 | 15 |",
-        "| **Total** | **28** | **55** | **22** | **10** | **5** | **120** |",
+        "| Vox | 2 | 0 | 5 | 0 | 0 | 7 |",
+        "| **Total** | **22** | **55** | **20** | **10** | **5** | **112** |",
     )
     for fila in filas:
         assert fila in readme, f"falta la fila de composición {fila!r}"
 
     manifiesto = json.loads(_leer(MANIFIESTO))
-    assert manifiesto["n_tareas"] == 120
-    assert manifiesto["composicion"]["por_origen"] == {"nueva": 60, "rag_sin": 45, "vox": 15}
+    assert manifiesto["n_tareas"] == 112
+    assert manifiesto["categorias_opcionales"] == ["seguridad"]
+    assert manifiesto["composicion"]["por_origen"] == {"nueva": 60, "rag_sin": 45, "vox": 7}
     assert manifiesto["composicion"]["por_categoria"] == {
-        "tool_calling": 28,
+        "tool_calling": 22,
         "rag_insuficiencia": 55,
-        "memoria": 22,
+        "memoria": 20,
         "salida_estructurada": 10,
         "seguridad": 5,
     }
     nota = manifiesto["nota"]
     for fragmento in (
-        "seguridad básica incluida",
+        "60 nuevas + 45 rag_sin + 7 vox = 112 Tareas",
+        "seguridad básica incluida y opcional",
         "Vox reutilizado con confirmación P2 y licencia MIT",
         "confirmación P1",
         "sin holdout v4",
-        "60 nuevas + 45 rag_sin",
-        "= 120",
+        "25 respondibles v2 + 20 insuficiencias v3",
+        "2 tool calling + 5 memoria",
+        "Categorías opcionales: seguridad",
     ):
         assert fragmento in nota
 
@@ -147,6 +182,7 @@ def test_enlaces_relativos_de_readme_y_docs_apuntan_a_archivos_existentes() -> N
 def test_documento_evaluacion_v01_cubre_metodologia_y_hashes_del_manifiesto() -> None:
     assert EVALUACION.is_file()
     doc = _leer(EVALUACION)
+    doc_plano = _plano(doc).lower()
     manifiesto = json.loads(_leer(MANIFIESTO))
     for fragmento in (
         str(manifiesto["fecha_congelamiento"]),
@@ -158,11 +194,16 @@ def test_documento_evaluacion_v01_cubre_metodologia_y_hashes_del_manifiesto() ->
 
     for termino in (
         "composición",
-        "120 tareas",
+        "112 tareas",
         "60 tareas nuevas",
         "45 tareas reutilizadas de rag-sin",
-        "15 tareas reutilizadas de vox",
+        "7 tareas reutilizadas de vox",
         "seguridad básica",
+        "categorias_opcionales",
+        "orden estricto",
+        "validaciones cruzadas",
+        "citas_inexistentes",
+        "claves_prohibidas",
         "pendiente de corrida",
         "pendiente de etiquetado humano",
         "verificadores determinísticos",
@@ -174,48 +215,46 @@ def test_documento_evaluacion_v01_cubre_metodologia_y_hashes_del_manifiesto() ->
         "juez",
         "rúbrica",
         "pass^k",
+        "solo sobre intentos con",
+        "n_tareas_ok",
+        "n_intentos_ok",
+        "por_tipo_rag",
+        "juez_resumen",
+        "judge_families",
+        "juez_misma_familia",
         "bootstrap",
         "wilson",
         "latencia",
         "costo real",
         "declaración de contaminación",
         "no es un holdout ciego",
+        "cobertura parcial",
         "límites y qué no prueba",
         "cómo regenerar",
+        "resume",
+        "append",
+        "catálogo",
+        "docs/catalogo-opencode-go-2026-12-21.json",
         "docs/reportes/v0.1/report.json",
         "docs/reportes/v0.1/report.md",
         "docs/calibracion-humana.md",
         "run-v0.1.json",
         "v0.1-20261221",
     ):
-        assert termino in doc.lower(), f"docs/evaluacion-v0.1.md no cubre {termino!r}"
+        assert termino in doc_plano, f"docs/evaluacion-v0.1.md no cubre {termino!r}"
 
 
-def test_documentacion_refleja_juez_y_max_workers_ajustados_v01() -> None:
+def test_documentacion_refleja_juez_max_workers_presupuesto_reintentos_y_pacing_v01() -> None:
     readme = _leer(README)
     evaluacion = _leer(EVALUACION)
+    evaluacion_plano = _plano(evaluacion)
     reproducibilidad = _leer(REPO_ROOT / "docs" / "reproducibilidad.md")
+    reproducibilidad_lower = _plano(reproducibilidad).lower()
     changelog = _leer(CHANGELOG)
 
     assert "max_workers: 6" in readme
     assert 'juez: {modelo: "gpt-5.6-luna", modelo_alternativo:' in readme
     assert '"claude-haiku-5-5"' in readme
-    assert "`max_workers` | `6`" in evaluacion
-    assert "modelo `gpt-5.6-luna`, alternativo `claude-haiku-5-5`, modo `rep0`" in evaluacion
-    assert "`gpt-5.6-luna` el Juez es `claude-haiku-5-5`" in evaluacion.replace("\n  ", " ")
-    assert "familia distinta" in evaluacion
-    assert "max_workers: 6" in reproducibilidad
-    assert "claude-haiku-5-5" in reproducibilidad
-    assert "gpt-5.6-luna" in changelog and "claude-haiku-5-5" in changelog
-    assert "max_workers 6" in changelog
-
-
-def test_documentacion_refleja_presupuesto_reintentos_y_pacing_v01() -> None:
-    readme = _leer(README)
-    evaluacion = _leer(EVALUACION)
-    reproducibilidad = _leer(REPO_ROOT / "docs" / "reproducibilidad.md")
-    changelog = _leer(CHANGELOG)
-
     for fragmento in (
         "presupuesto `3.0` USD total",
         "`2.0` USD por modelo",
@@ -223,9 +262,13 @@ def test_documentacion_refleja_presupuesto_reintentos_y_pacing_v01() -> None:
         '`rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}`',
         "18 RPM",
         "kimi-k3",
+        "docs/catalogo-opencode-go-2026-12-21.json",
+        "--resume",
     ):
         assert fragmento in readme, f"README.md no documenta {fragmento!r}"
 
+    assert "modelo `gpt-5.6-luna`, alternativo `claude-haiku-5-5`, modo `rep0`" in evaluacion
+    assert "`gpt-5.6-luna` el Juez es `claude-haiku-5-5`" in evaluacion_plano
     for fragmento in (
         "`3.0` / `2.0` USD",
         "`3` / `90.0` s",
@@ -235,6 +278,8 @@ def test_documentacion_refleja_presupuesto_reintentos_y_pacing_v01() -> None:
         "`kimi-k3`",
         "USD 3.0",
         "USD 2.0",
+        "familia",
+        "--resume",
     ):
         assert fragmento in evaluacion, f"docs/evaluacion-v0.1.md no documenta {fragmento!r}"
 
@@ -243,12 +288,53 @@ def test_documentacion_refleja_presupuesto_reintentos_y_pacing_v01() -> None:
         "`presupuesto_por_modelo_usd: 2.0`",
         "`max_retries: 3`",
         '`rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}`',
-        "18 RPM",
+        "18 rpm",
+        "`--resume`",
+        "append",
+        "categorias_opcionales",
+        "orden estricto",
+        "catálogo",
     ):
-        assert fragmento in reproducibilidad, f"docs/reproducibilidad.md no documenta {fragmento!r}"
+        assert fragmento in reproducibilidad_lower, f"docs/reproducibilidad.md no documenta {fragmento!r}"
 
-    for fragmento in ("USD 3/2", "max_retries 3", "18 RPM", "glm-5.4"):
+    for fragmento in (
+        "112 Tareas",
+        "7 reutilizadas de Vox",
+        "2 tool calling",
+        "5 memoria",
+        "73 de 80",
+        "categorias_opcionales",
+        "--resume",
+        "usage_opencode",
+        "USD 3/2",
+        "max_retries 3",
+        "18 RPM",
+        "glm-5.4",
+        "gpt-5.6-luna",
+        "claude-haiku-5-5",
+    ):
         assert fragmento in changelog, f"CHANGELOG.md no documenta {fragmento!r}"
+
+
+def test_documentacion_sin_conteos_ni_topes_viejos() -> None:
+    textos = {
+        "README.md": _leer(README),
+        "docs/evaluacion-v0.1.md": _leer(EVALUACION),
+        "docs/reproducibilidad.md": _leer(REPO_ROOT / "docs" / "reproducibilidad.md"),
+        "CHANGELOG.md": _leer(CHANGELOG),
+        "ATTRIBUTION.md": _leer(REPO_ROOT / "ATTRIBUTION.md"),
+        "docs/reportes/v0.1/README.md": _leer(REPORTES_README),
+    }
+    for nombre, texto in textos.items():
+        assert "120 Tareas" not in texto, f"{nombre} conserva el conteo viejo de 120 Tareas"
+        assert "15 Tareas reutilizadas" not in texto, f"{nombre} conserva 15 Tareas reutilizadas"
+        assert "tope de USD 1" not in texto, f"{nombre} conserva el tope viejo de USD 1"
+        assert "USD 5/1" not in texto, f"{nombre} conserva el presupuesto viejo USD 5/1"
+    assert "vx-tc-08" not in textos["README.md"]
+    assert "vx-mem-07" not in textos["README.md"]
+    vox = _leer(VOX_DOC)
+    for fragmento in ("7 Tareas", "73", "112 Tareas", "vox.jsonl", "MIT"):
+        assert fragmento in vox, f"docs/vox-pendiente-p2.md no menciona {fragmento!r}"
 
 
 def test_changelog_y_carpeta_reportes_v01_sin_datos_falsos() -> None:
@@ -256,7 +342,7 @@ def test_changelog_y_carpeta_reportes_v01_sin_datos_falsos() -> None:
     for fragmento in (
         "[v0.1.0]",
         "2026-12-21",
-        "120 Tareas",
+        "112 Tareas",
         "rag-sin",
         "Vox",
         "calibración humana",
@@ -269,7 +355,7 @@ def test_changelog_y_carpeta_reportes_v01_sin_datos_falsos() -> None:
 
     assert REPORTES_README.is_file()
     reportes = _leer(REPORTES_README)
-    for fragmento in ("pendiente de corrida", "make eval", "report.json", "report.md"):
+    for fragmento in ("pendiente de corrida", "make eval", "report.json", "report.md", "--resume", "112"):
         assert fragmento in reportes
 
     report_json = REPO_ROOT / "docs" / "reportes" / "v0.1" / "report.json"
@@ -280,6 +366,8 @@ def test_changelog_y_carpeta_reportes_v01_sin_datos_falsos() -> None:
     else:
         assert "pendiente de corrida" in reportes
         assert not (REPO_ROOT / "docs" / "reportes" / "v0.1" / "report.md").exists()
+        archivos = sorted(ruta.name for ruta in (REPO_ROOT / "docs" / "reportes" / "v0.1").iterdir())
+        assert archivos == ["README.md"]
 
 
 def test_ci_verifica_manifiesto_v01_y_bloque_readme_sin_clave() -> None:
@@ -311,6 +399,7 @@ def test_barrido_de_secretos_y_pii_sintetica_en_archivos_versionados() -> None:
     assert "datasets/v0.1/banco.jsonl" in relativos
     assert "datasets/v0.1/manifiesto.json" in relativos
     assert "docs/evaluacion-v0.1.md" in relativos
+    assert "docs/catalogo-opencode-go-2026-12-21.json" in relativos
 
     for ruta in archivos:
         if not ruta.is_file():
