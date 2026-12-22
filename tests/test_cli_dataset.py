@@ -21,9 +21,10 @@ def _leer_fixture(nombre: str) -> dict[str, Any]:
     return json.loads((FIXTURES_TAREAS / nombre).read_text(encoding="utf-8"))  # type: ignore[no-any-return]
 
 
-def _escribir_banco(ruta: Path, registros: list[dict[str, Any]]) -> Path:
+def _escribir_banco(ruta: Path, registros: list[dict[str, Any]], *, ordenar: bool = True) -> Path:
+    lista = sorted(registros, key=lambda registro: registro["id"]) if ordenar else registros
     ruta.write_text(
-        "".join(json.dumps(registro, ensure_ascii=False) + "\n" for registro in registros),
+        "".join(json.dumps(registro, ensure_ascii=False) + "\n" for registro in lista),
         encoding="utf-8",
         newline="\n",
     )
@@ -83,6 +84,7 @@ def test_cli_dataset_manifest_y_verify_roundtrip(tmp_path: Path, capsys: pytest.
         },
         "por_origen": {"nueva": 2, "rag_sin": 0, "vox": 0},
     }
+    assert manifiesto["categorias_opcionales"] == []
     assert manifiesto["normalizacion"] == "UTF-8, saltos LF"
     assert manifiesto["nota"] == "nota desde CLI"
 
@@ -156,6 +158,32 @@ def test_cli_dataset_verify_falla_con_un_byte_alterado(tmp_path: Path, capsys: p
     error = capsys.readouterr().err
     assert "error:" in error
     assert "sha256_banco" in error
+
+
+def test_cli_dataset_manifest_rechaza_banco_desordenado(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    banco = _escribir_banco(
+        tmp_path / "desordenado.jsonl",
+        [_leer_fixture("tc-ejemplo-01.json"), _leer_fixture("rag-ejemplo-01.json")],
+        ordenar=False,
+    )
+    out = tmp_path / "manifiesto.json"
+    codigo = main(
+        [
+            "dataset",
+            "manifest",
+            "--dataset",
+            str(banco),
+            "--schema",
+            str(SCHEMA_PATH),
+            "--out",
+            str(out),
+            "--fecha",
+            "2026-12-21",
+        ]
+    )
+    assert codigo == 2
+    assert "ordenad" in capsys.readouterr().err
+    assert not out.exists()
 
 
 def test_cli_dataset_manifest_y_verify_errores_claros(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

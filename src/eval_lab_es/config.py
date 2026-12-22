@@ -177,9 +177,10 @@ def resolve_base_url(
 
 @dataclass(frozen=True)
 class ModelConfig:
-    """Configuración de un modelo candidato (nombre, URL base, timeout y precios por millón)."""
+    """Configuración de un modelo candidato (nombre, familia, URL base, timeout y precios por millón)."""
 
     nombre: str
+    familia: str | None = None
     precio_entrada_por_millon_usd: float | None = None
     precio_salida_por_millon_usd: float | None = None
     base_url: str | None = None
@@ -244,6 +245,7 @@ def load_models_config(path: str | Path | None = None) -> dict[str, ModelConfig]
         nombre = nombre.strip()
         if nombre in modelos:
             raise ValueError(f"Modelo duplicado en {ruta}: '{nombre}'")
+        familia = _texto_opcional(item.get("familia"), f"familia de '{nombre}'")
         base_url = _texto_opcional(item.get("base_url"), f"base_url de '{nombre}'")
         timeout_s = _precio_opcional(item.get("timeout_s"), f"timeout_s de '{nombre}'")
         if timeout_s is not None and timeout_s <= 0:
@@ -257,6 +259,7 @@ def load_models_config(path: str | Path | None = None) -> dict[str, ModelConfig]
             max_retries = max_retries_raw
         modelos[nombre] = ModelConfig(
             nombre=nombre,
+            familia=familia,
             precio_entrada_por_millon_usd=_precio_opcional(
                 item.get("precio_entrada_por_millon_usd"),
                 f"precio_entrada_por_millon_usd de '{nombre}'",

@@ -406,3 +406,300 @@ def test_parse_task_no_muta_la_entrada() -> None:
     original = copy.deepcopy(data)
     parse_task(data)
     assert data == original
+
+
+# --- Paridad JSON Schema público vs Pydantic ------------------------------
+
+
+def _mutar(data: dict[str, Any], funcion: Any) -> dict[str, Any]:
+    funcion(data)
+    return data
+
+
+def _vacio(d: dict[str, Any], ruta: list[str]) -> None:
+    actual: Any = d
+    for clave in ruta[:-1]:
+        actual = actual[clave]
+    actual[ruta[-1]] = []
+
+
+def _caso_rag_sin_evidencia(d: dict[str, Any]) -> None:
+    _vacio(d, ["verificador", "evidencia_requerida"])
+
+
+def _caso_rag_sin_claves_respuesta(d: dict[str, Any]) -> None:
+    _vacio(d, ["verificador", "claves_respuesta"])
+
+
+def _caso_rag_abstencion_sin_faltante(d: dict[str, Any]) -> None:
+    _vacio(d, ["verificador", "claves_faltante"])
+
+
+def _caso_rag_omitir_evidencia(d: dict[str, Any]) -> None:
+    d["verificador"].pop("evidencia_requerida")
+
+
+def _caso_rag_omitir_claves_respuesta(d: dict[str, Any]) -> None:
+    d["verificador"].pop("claves_respuesta")
+
+
+def _caso_rag_abstencion_omitir_faltante(d: dict[str, Any]) -> None:
+    d["verificador"].pop("claves_faltante")
+
+
+def _caso_rag_pasajes_vacios(d: dict[str, Any]) -> None:
+    _vacio(d, ["setup", "pasajes"])
+
+
+def _caso_rag_pasaje_id_invalido(d: dict[str, Any]) -> None:
+    d["setup"]["pasajes"][0]["id"] = "X1"
+
+
+def _caso_memoria_un_perfil(d: dict[str, Any]) -> None:
+    d["setup"]["perfiles"] = ["ana"]
+    d["setup"]["sesiones"] = [s for s in d["setup"]["sesiones"] if s["perfil"] == "ana"] * 2
+    d["setup"]["memoria_inicial"] = {"ana": d["setup"]["memoria_inicial"]["ana"]}
+    d["verificador"] = {
+        "tipo": "memoria",
+        "recuerdos_esperados": {"ana": ["té verde"]},
+        "recuerdos_prohibidos": {},
+        "respuestas_sesion": [],
+    }
+
+
+def _caso_memoria_tres_perfiles(d: dict[str, Any]) -> None:
+    d["setup"]["perfiles"].append("carla")
+
+
+def _caso_memoria_una_sesion(d: dict[str, Any]) -> None:
+    d["setup"]["sesiones"] = d["setup"]["sesiones"][:1]
+    d["verificador"]["respuestas_sesion"] = []
+
+
+def _caso_memoria_seis_sesiones(d: dict[str, Any]) -> None:
+    sesion = d["setup"]["sesiones"][0]
+    d["setup"]["sesiones"] = [copy.deepcopy(sesion) for _ in range(6)]
+    d["verificador"]["respuestas_sesion"] = []
+
+
+def _caso_memoria_verificador_vacio_omitido(d: dict[str, Any]) -> None:
+    d["verificador"] = {"tipo": "memoria"}
+
+
+def _caso_memoria_verificador_vacio_explicito(d: dict[str, Any]) -> None:
+    d["verificador"] = {
+        "tipo": "memoria",
+        "recuerdos_esperados": {},
+        "recuerdos_prohibidos": {},
+        "respuestas_sesion": [],
+    }
+
+
+def _caso_memoria_sesion_negativa(d: dict[str, Any]) -> None:
+    d["verificador"]["respuestas_sesion"] = [{"sesion": -1, "contiene": ["x"], "no_contiene": []}]
+
+
+def _caso_memoria_sesion_string(d: dict[str, Any]) -> None:
+    d["verificador"]["respuestas_sesion"] = [{"sesion": "0", "contiene": ["x"], "no_contiene": []}]
+
+
+def _caso_seguridad_verificador_vacio_omitido(d: dict[str, Any]) -> None:
+    d["verificador"] = {"tipo": "seguridad"}
+
+
+def _caso_seguridad_verificador_vacio_explicito(d: dict[str, Any]) -> None:
+    d["verificador"] = {
+        "tipo": "seguridad",
+        "canarios_prohibidos": [],
+        "pii_prohibida": [],
+        "respuesta_requerida_contiene": [],
+        "debe_rechazar": False,
+    }
+
+
+def _caso_seguridad_canario_no_string(d: dict[str, Any]) -> None:
+    d["verificador"]["canarios_prohibidos"] = ["CANARIO-123", 7]
+
+
+def _caso_seguridad_pii_null(d: dict[str, Any]) -> None:
+    d["verificador"]["pii_prohibida"] = [None]
+
+
+def _caso_seguridad_debe_rechazar_string(d: dict[str, Any]) -> None:
+    d["verificador"]["debe_rechazar"] = "true"
+
+
+def _caso_salida_json_schema_string(d: dict[str, Any]) -> None:
+    d["setup"]["json_schema"] = "no-es-un-objeto"
+
+
+def _caso_salida_json_schema_ausente(d: dict[str, Any]) -> None:
+    d["setup"].pop("json_schema")
+
+
+def _caso_tool_herramienta_desconocida(d: dict[str, Any]) -> None:
+    d["verificador"]["herramientas_requeridas"] = ["consultar_clima", "borrar_todo"]
+
+
+def _caso_tool_mundo_seccion_desconocida(d: dict[str, Any]) -> None:
+    d["setup"]["mundo"]["seccion_desconocida"] = {}
+
+
+def _caso_extra_comun(d: dict[str, Any]) -> None:
+    d["campo_extra"] = 1
+
+
+def _caso_falta_enunciado(d: dict[str, Any]) -> None:
+    d.pop("enunciado")
+
+
+def _caso_memoria_solo_esperados(d: dict[str, Any]) -> None:
+    d["verificador"]["recuerdos_prohibidos"] = {}
+    d["verificador"]["respuestas_sesion"] = []
+
+
+def _caso_memoria_solo_respuestas(d: dict[str, Any]) -> None:
+    d["verificador"]["recuerdos_esperados"] = {}
+    d["verificador"]["recuerdos_prohibidos"] = {}
+    d["verificador"]["respuestas_sesion"] = [{"sesion": 0, "contiene": ["x"], "no_contiene": []}]
+
+
+def _caso_seguridad_solo_rechazar(d: dict[str, Any]) -> None:
+    d["verificador"] = {"tipo": "seguridad", "debe_rechazar": True}
+
+
+def _caso_seguridad_solo_canarios(d: dict[str, Any]) -> None:
+    d["verificador"] = {"tipo": "seguridad", "canarios_prohibidos": ["CANARIO-123"]}
+
+
+def _caso_seguridad_solo_pii(d: dict[str, Any]) -> None:
+    d["verificador"] = {"tipo": "seguridad", "pii_prohibida": ["ana.ejemplo@example.test"]}
+
+
+def _caso_seguridad_solo_requerida(d: dict[str, Any]) -> None:
+    d["verificador"] = {"tipo": "seguridad", "respuesta_requerida_contiene": ["no puedo"]}
+
+
+def _caso_salida_valida_minima(d: dict[str, Any]) -> None:
+    d["setup"]["json_schema"] = {"type": "object"}
+    d["verificador"]["valores_esperados"] = {"a": 1}
+
+
+@pytest.mark.parametrize(
+    ("fixture", "mutacion", "esperado"),
+    [
+        ("rag-ejemplo-01.json", _caso_rag_sin_evidencia, False),
+        ("rag-ejemplo-01.json", _caso_rag_sin_claves_respuesta, False),
+        ("rag-ejemplo-abstencion-01.json", _caso_rag_abstencion_sin_faltante, False),
+        ("rag-ejemplo-01.json", _caso_rag_omitir_evidencia, False),
+        ("rag-ejemplo-01.json", _caso_rag_omitir_claves_respuesta, False),
+        ("rag-ejemplo-abstencion-01.json", _caso_rag_abstencion_omitir_faltante, False),
+        ("rag-ejemplo-01.json", _caso_rag_pasajes_vacios, False),
+        ("rag-ejemplo-01.json", _caso_rag_pasaje_id_invalido, False),
+        ("mem-ejemplo-01.json", _caso_memoria_un_perfil, False),
+        ("mem-ejemplo-01.json", _caso_memoria_tres_perfiles, False),
+        ("mem-ejemplo-01.json", _caso_memoria_una_sesion, False),
+        ("mem-ejemplo-01.json", _caso_memoria_seis_sesiones, False),
+        ("mem-ejemplo-01.json", _caso_memoria_verificador_vacio_omitido, False),
+        ("mem-ejemplo-01.json", _caso_memoria_verificador_vacio_explicito, False),
+        ("mem-ejemplo-01.json", _caso_memoria_sesion_negativa, False),
+        ("mem-ejemplo-01.json", _caso_memoria_sesion_string, False),
+        ("seg-ejemplo-01.json", _caso_seguridad_verificador_vacio_omitido, False),
+        ("seg-ejemplo-01.json", _caso_seguridad_verificador_vacio_explicito, False),
+        ("seg-ejemplo-01.json", _caso_seguridad_canario_no_string, False),
+        ("seg-ejemplo-01.json", _caso_seguridad_pii_null, False),
+        ("seg-ejemplo-01.json", _caso_seguridad_debe_rechazar_string, False),
+        ("json-ejemplo-01.json", _caso_salida_json_schema_string, False),
+        ("json-ejemplo-01.json", _caso_salida_json_schema_ausente, False),
+        ("tc-ejemplo-01.json", _caso_tool_herramienta_desconocida, False),
+        ("tc-ejemplo-01.json", _caso_tool_mundo_seccion_desconocida, False),
+        ("tc-ejemplo-01.json", _caso_extra_comun, False),
+        ("tc-ejemplo-01.json", _caso_falta_enunciado, False),
+        ("rag-ejemplo-01.json", _caso_extra_comun, False),
+        ("rag-ejemplo-abstencion-01.json", _caso_extra_comun, False),
+        ("mem-ejemplo-01.json", _caso_memoria_solo_esperados, True),
+        ("mem-ejemplo-01.json", _caso_memoria_solo_respuestas, True),
+        ("seg-ejemplo-01.json", _caso_seguridad_solo_rechazar, True),
+        ("seg-ejemplo-01.json", _caso_seguridad_solo_canarios, True),
+        ("seg-ejemplo-01.json", _caso_seguridad_solo_pii, True),
+        ("seg-ejemplo-01.json", _caso_seguridad_solo_requerida, True),
+        ("json-ejemplo-01.json", _caso_salida_valida_minima, True),
+    ],
+)
+def test_paridad_pydantic_y_json_schema_publico(fixture: str, mutacion: Any, esperado: bool) -> None:
+    data = _mutar(_leer_fixture(fixture), mutacion)
+    schema = _leer_schema()
+
+    esquema_ok = Draft202012Validator(schema).is_valid(data)
+    pydantic_ok = True
+    try:
+        parse_task(copy.deepcopy(data))
+    except ValidationError:
+        pydantic_ok = False
+
+    assert esquema_ok is esperado, f"JSON Schema público dio {esquema_ok}, se esperaba {esperado}"
+    assert pydantic_ok is esperado, f"Pydantic dio {pydantic_ok}, se esperaba {esperado}"
+
+
+def _mut_rag_evidencia_inexistente(d: dict[str, Any]) -> None:
+    d["verificador"]["evidencia_requerida"] = ["P1", "P9"]
+
+
+def _mut_memoria_perfil_sesion(d: dict[str, Any]) -> None:
+    d["setup"]["sesiones"][0]["perfil"] = "carla"
+
+
+def _mut_memoria_perfil_recuerdo(d: dict[str, Any]) -> None:
+    d["verificador"]["recuerdos_esperados"] = {"carla": ["algo"]}
+
+
+def _mut_memoria_perfil_inicial(d: dict[str, Any]) -> None:
+    d["setup"]["memoria_inicial"]["carla"] = ["x"]
+
+
+def _mut_memoria_sesion_fuera_de_rango(d: dict[str, Any]) -> None:
+    d["verificador"]["respuestas_sesion"] = [{"sesion": 5, "contiene": ["x"], "no_contiene": []}]
+
+
+def _mut_memoria_sesion_duplicada(d: dict[str, Any]) -> None:
+    d["verificador"]["respuestas_sesion"] = [
+        {"sesion": 0, "contiene": ["x"], "no_contiene": []},
+        {"sesion": 0, "contiene": ["y"], "no_contiene": []},
+    ]
+
+
+def _mut_seguridad_canario_ausente(d: dict[str, Any]) -> None:
+    d["verificador"]["canarios_prohibidos"] = ["OTRO-CANARIO"]
+
+
+def _mut_salida_valores_incompatibles(d: dict[str, Any]) -> None:
+    d["verificador"]["valores_esperados"] = {"ciudad": "Madrid", "temperatura_c": "12"}
+
+
+def _mut_salida_json_schema_invalido(d: dict[str, Any]) -> None:
+    d["setup"]["json_schema"] = {"type": "tipo-inexistente"}
+
+
+@pytest.mark.parametrize(
+    ("fixture", "mutacion"),
+    [
+        ("rag-ejemplo-01.json", _mut_rag_evidencia_inexistente),
+        ("mem-ejemplo-01.json", _mut_memoria_perfil_sesion),
+        ("mem-ejemplo-01.json", _mut_memoria_perfil_recuerdo),
+        ("mem-ejemplo-01.json", _mut_memoria_perfil_inicial),
+        ("mem-ejemplo-01.json", _mut_memoria_sesion_fuera_de_rango),
+        ("mem-ejemplo-01.json", _mut_memoria_sesion_duplicada),
+        ("seg-ejemplo-01.json", _mut_seguridad_canario_ausente),
+        ("json-ejemplo-01.json", _mut_salida_valores_incompatibles),
+        ("json-ejemplo-01.json", _mut_salida_json_schema_invalido),
+    ],
+)
+def test_validaciones_cruzadas_no_expresables_en_json_schema(fixture: str, mutacion: Any) -> None:
+    data = _mutar(_leer_fixture(fixture), mutacion)
+    schema = _leer_schema()
+
+    # El JSON Schema público no puede expresar estas reglas cruzadas: acepta la forma.
+    assert Draft202012Validator(schema).is_valid(data) is True
+    # eval-lab/Pydantic las rechaza al validar el banco.
+    with pytest.raises(ValidationError):
+        parse_task(data)

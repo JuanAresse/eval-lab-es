@@ -444,7 +444,10 @@ def test_banco_seguridad_esta_marcado_opcional_y_el_recorte_no_invalida_el_manif
     ]
     seguridad_json = [json.loads(linea) for linea in BANCO.read_text(encoding="utf-8").splitlines() if linea.strip()]
 
-    banco_completo = _escribir_jsonl(tmp_path / "completo.jsonl", tareas_base + seguridad_json)
+    banco_completo = _escribir_jsonl(
+        tmp_path / "completo.jsonl",
+        sorted(tareas_base + seguridad_json, key=lambda tarea: tarea["id"]),
+    )
     manifiesto_completo = generar_manifiesto(
         banco_completo,
         SCHEMA_PATH,
@@ -458,7 +461,10 @@ def test_banco_seguridad_esta_marcado_opcional_y_el_recorte_no_invalida_el_manif
     assert verificado_completo["composicion"]["por_categoria"]["seguridad"] == 5
     assert "opcional" in verificado_completo["nota"]
 
-    banco_recortado = _escribir_jsonl(tmp_path / "recortado.jsonl", tareas_base)
+    banco_recortado = _escribir_jsonl(
+        tmp_path / "recortado.jsonl",
+        sorted(tareas_base, key=lambda tarea: tarea["id"]),
+    )
     manifiesto_recortado = generar_manifiesto(
         banco_recortado,
         SCHEMA_PATH,

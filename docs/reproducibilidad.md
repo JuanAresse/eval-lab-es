@@ -167,7 +167,9 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
   que el mismo contenido en LF o CRLF dé el mismo hash.
 - **Manifiesto** (`eval-lab dataset manifest`): guarda `sha256_banco`,
   `sha256_schema`, `n_tareas`, `composicion` (por categoría y origen),
-  `fecha_congelamiento`, `commit`, `nota`, `normalizacion` y `schema_version`.
+  `categorias_opcionales` (categorías de Tareas con etiqueta `opcional`,
+  ordenadas y únicas; `[]` si no hay), `fecha_congelamiento`, `commit`, `nota`,
+  `normalizacion` y `schema_version`.
 - **`run.json`**: registra `dataset.sha256`, `dataset.manifest_sha256`,
   `config_sha256`, commit corto (`git rev-parse --short HEAD` o
   `"desconocido"` fuera de git), modelos, N, k, semilla, fecha, presupuesto y
@@ -191,6 +193,26 @@ eval-lab dataset verify --dataset datasets/v0.1/banco.jsonl \
   --manifest datasets/v0.1/manifiesto.json \
   --schema datasets/schema/task.v1.schema.json
 ```
+
+`dataset manifest` y `dataset verify` fallan con `DatasetError` si los `id` del
+archivo no están estrictamente ordenados (ascendentes por orden de líneas) o si
+hay duplicados; `verify` además contrasta `categorias_opcionales` con lo
+calculado del banco. `load_tasks` ordena por `id` en memoria, pero el archivo
+publicado debe estar ordenado.
+
+### Paridad JSON Schema público vs Pydantic
+
+El JSON Schema público (`datasets/schema/task.v1.schema.json`) fortalece las
+reglas expresables: condicionales de `rag_insuficiencia` según
+`verificador.esperado`, límites de `setup.perfiles`/`setup.sesiones` y al menos
+una expectativa en `memoria`, al menos una comprobación en `seguridad` y listas
+de strings. Las validaciones cruzadas no expresables en JSON Schema las aplica
+`eval-lab`/`load_tasks` al validar el banco: ids de evidencia existentes en
+`setup.pasajes`; perfiles de sesiones, `memoria_inicial` y verificador
+existentes en `setup.perfiles`; rango y unicidad de
+`respuestas_sesion[].sesion`; subconjuntos de canarios/PII prohibidos respecto
+de `setup`; `json_schema` válido (draft 2020-12) y `valores_esperados` conforme
+a ese schema; textos no vacíos y longitudes; y detección de ids duplicados.
 
 Mientras el banco v0.1 no esté ensamblado, `make verify-dataset` avisa que
 faltan `datasets/v0.1/banco.jsonl` y/o `manifiesto.json` y valida

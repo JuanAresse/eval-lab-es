@@ -101,7 +101,8 @@ declarativo. Los JSONL fuente viven en `datasets/v0.1/tareas/`:
 El assembler reproducible lee explícitamente esos siete archivos, valida cada
 Tarea contra schema v1/Pydantic, rechaza ids duplicados, ordena por `id`, exige
 el rango 100–150, escribe `banco.jsonl` y genera el **Manifiesto** con
-`sha256_banco`, `sha256_schema`, fecha, commit, composición y `nota`:
+`sha256_banco`, `sha256_schema`, fecha, commit, composición,
+`categorias_opcionales` y `nota`:
 
 ```bash
 python -X utf8 scripts/ensamblar_banco_v01.py
@@ -109,6 +110,19 @@ eval-lab dataset verify --dataset datasets/v0.1/banco.jsonl \
   --manifest datasets/v0.1/manifiesto.json \
   --schema datasets/schema/task.v1.schema.json
 ```
+
+El schema público y Pydantic espejan las reglas expresables en JSON Schema
+(campos requeridos/extra, prefijos de `id`, enums, condicionales de
+`rag_insuficiencia` según `esperado`, límites de `memoria`, y al menos una
+comprobación no vacía en los verificadores de `memoria` y `seguridad`). Las
+validaciones cruzadas que JSON Schema no puede expresar las aplica
+`eval-lab`/`load_tasks` al validar el banco: ids de `evidencia_requerida`
+existentes en `setup.pasajes`; perfiles de sesiones, `memoria_inicial` y
+verificador existentes en `setup.perfiles`; `respuestas_sesion[].sesion` en
+rango y sin duplicados; `canarios_prohibidos`/`pii_prohibida` subconjuntos de
+`setup`; `json_schema` válido (draft 2020-12) y `valores_esperados` conforme a
+él; textos no vacíos y sus longitudes; ids duplicados y orden estricto por `id`
+al generar o verificar el Manifiesto.
 
 Los hashes SHA-256 son canónicos: bytes UTF-8 con saltos de línea normalizados
 a LF (`normalizacion: "UTF-8, saltos LF"`; `.gitattributes` fija `eol=lf`).

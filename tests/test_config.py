@@ -293,12 +293,17 @@ def test_catalogo_de_modelos_del_repo_tiene_precios_aprobados() -> None:
         "kimi-k3",
         "glm-5.4",
     }
+    instantanea = json.loads((REPO_ROOT / "docs" / "catalogo-opencode-go-2026-12-21.json").read_text(encoding="utf-8"))
+    snapshots = {modelo["id"]: modelo for modelo in instantanea["modelos"]}
     assert price_table(modelos) == {
-        "deepseek-v4.1-flash": (0.15, 0.60),
-        "gpt-5.6-luna": (0.20, 1.20),
-        "claude-haiku-5-5": (0.10, 0.50),
-        "kimi-k3": (3.00, 15.00),
-        "glm-5.4": (1.40, 4.40),
+        nombre: (
+            snapshot["cost"]["text"]["input"]["price"],
+            snapshot["cost"]["text"]["output"]["price"],
+        )
+        for nombre, snapshot in snapshots.items()
+    }
+    assert {nombre: modelo.familia for nombre, modelo in modelos.items()} == {
+        nombre: snapshot["family"] for nombre, snapshot in snapshots.items()
     }
     texto = ruta.read_text(encoding="utf-8")
     assert "OPENCODE_API_KEY" not in texto

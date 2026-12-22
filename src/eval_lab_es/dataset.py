@@ -27,6 +27,7 @@ _CAMPOS_MANIFIESTO: tuple[str, ...] = (
     "sha256_schema",
     "n_tareas",
     "composicion",
+    "categorias_opcionales",
     "normalizacion",
     "nota",
 )
@@ -208,6 +209,41 @@ def composicion(tasks: Sequence[Tarea]) -> dict[str, dict[str, int]]:
     return {"por_categoria": por_categoria, "por_origen": por_origen}
 
 
+def categorias_opcionales(tasks: Sequence[Tarea]) -> list[str]:
+    """Categorías con al menos una Tarea etiquetada `opcional` (ordenadas y únicas)."""
+    return sorted({task.categoria for task in tasks if "opcional" in task.etiquetas})
+
+
+def _verificar_orden_estricto_ids(path: str | Path) -> None:
+    """Exige que los `id` del JSONL estén estrictamente ordenados por orden de líneas."""
+    ruta = Path(path)
+    try:
+        lineas = ruta.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as exc:
+        raise DatasetError(f"No se pudo leer el Banco de tareas en {ruta}: {exc}") from exc
+    vistos: set[str] = set()
+    anterior: str | None = None
+    for numero, linea in enumerate(lineas, start=1):
+        if not linea.strip():
+            continue
+        try:
+            data = json.loads(linea)
+        except json.JSONDecodeError as exc:
+            raise DatasetError(f"línea {numero}: JSON inválido ({exc.msg})") from exc
+        if not isinstance(data, dict) or not isinstance(data.get("id"), str):
+            raise DatasetError(f"línea {numero}: la Tarea debe ser un objeto JSON con 'id' de texto")
+        identificador = data["id"]
+        if identificador in vistos:
+            raise DatasetError(f"El Banco de tareas tiene id duplicado '{identificador}' en línea {numero}")
+        if anterior is not None and identificador <= anterior:
+            raise DatasetError(
+                "El Banco de tareas debe estar estrictamente ordenado por id (ascendente): "
+                f"línea {numero} tiene '{identificador}' después de '{anterior}'"
+            )
+        vistos.add(identificador)
+        anterior = identificador
+
+
 def git_commit(cwd: str | Path | None = None) -> str:
     """Short hash del commit actual o 'desconocido' si no se puede obtener."""
     try:
@@ -243,12 +279,13 @@ def generar_manifiesto(
     nota: str = "",
     commit: str | None = None,
 ) -> dict[str, Any]:
-    """Valida el Banco contra el schema y construye su Manifiesto v1 (sin escribirlo)."""
+    """Valida el Banco contra el schema, exige orden estricto por `id` y construye su Manifiesto v1."""
     fecha_valida = _validar_fecha_congelamiento(fecha)
     schema = load_schema(schema_path)
     tareas = load_tasks(dataset_path, schema=schema)
     if not tareas:
         raise DatasetError("El Banco de tareas está vacío; no se puede generar un Manifiesto")
+    _verificar_orden_estricto_ids(dataset_path)
     if commit is None:
         commit_valor = git_commit()
     else:
@@ -265,6 +302,7 @@ def generar_manifiesto(
         "sha256_schema": canonical_file_sha256(schema_path),
         "n_tareas": len(tareas),
         "composicion": composicion(tareas),
+        "categorias_opcionales": categorias_opcionales(tareas),
         "normalizacion": NORMALIZACION_MANIFIESTO,
         "nota": nota,
     }
@@ -317,6 +355,14 @@ def _validar_composicion_manifiesto(valor: Any) -> None:
                 raise DatasetError(f"Manifiesto inválido: composicion.{clave}['{nombre}'] debe ser un entero >= 0")
 
 
+def _validar_categorias_opcionales_manifiesto(valor: Any) -> None:
+    if not isinstance(valor, list):
+        raise DatasetError("Manifiesto inválido: categorias_opcionales debe ser una lista de categorías")
+    for elemento in valor:
+        if not isinstance(elemento, str) or elemento not in CATEGORIAS:
+            raise DatasetError(f"Manifiesto inválido: categorias_opcionales contiene un valor inválido: {elemento!r}")
+
+
 def _validar_estructura_manifiesto(data: dict[str, Any]) -> None:
     faltantes = [campo for campo in _CAMPOS_MANIFIESTO if campo not in data]
     if faltantes:
@@ -340,6 +386,7 @@ def _validar_estructura_manifiesto(data: dict[str, Any]) -> None:
     if isinstance(n_tareas, bool) or not isinstance(n_tareas, int) or n_tareas < 0:
         raise DatasetError("Manifiesto inválido: n_tareas debe ser un entero >= 0")
     _validar_composicion_manifiesto(data["composicion"])
+    _validar_categorias_opcionales_manifiesto(data["categorias_opcionales"])
     if data["normalizacion"] != NORMALIZACION_MANIFIESTO:
         raise DatasetError(f"Manifiesto inválido: normalizacion debe ser '{NORMALIZACION_MANIFIESTO}'")
     if not isinstance(data["nota"], str):
@@ -354,8 +401,9 @@ def verificar_manifiesto(
     """Verifica offline un Manifiesto contra el Banco y el JSON Schema.
 
     Comprueba estructura del Manifiesto, SHA-256 de banco y schema (normalizando
-    LF), validez de cada Tarea, recuentos y composición. Devuelve el Manifiesto
-    validado o lanza DatasetError indicando la discrepancia.
+    LF), validez de cada Tarea, orden estricto por `id`, recuentos, composición y
+    categorías opcionales. Devuelve el Manifiesto validado o lanza DatasetError
+    indicando la discrepancia.
     """
     manifiesto = _leer_manifiesto(manifest_path)
     _validar_estructura_manifiesto(manifiesto)
@@ -384,6 +432,7 @@ def verificar_manifiesto(
         )
 
     tareas = load_tasks(ruta_banco, schema=schema)
+    _verificar_orden_estricto_ids(ruta_banco)
     if len(tareas) != manifiesto["n_tareas"]:
         raise DatasetError(
             f"n_tareas no coincide: el Manifiesto declara {manifiesto['n_tareas']} y el Banco tiene {len(tareas)}"
@@ -394,5 +443,12 @@ def verificar_manifiesto(
             "composicion no coincide con el Banco: "
             f"Manifiesto={json.dumps(manifiesto['composicion'], ensure_ascii=False, sort_keys=True)} "
             f"Banco={json.dumps(composicion_actual, ensure_ascii=False, sort_keys=True)}"
+        )
+    categorias_actuales = categorias_opcionales(tareas)
+    if manifiesto["categorias_opcionales"] != categorias_actuales:
+        raise DatasetError(
+            "categorias_opcionales no coincide con el Banco: "
+            f"Manifiesto={json.dumps(manifiesto['categorias_opcionales'], ensure_ascii=False)} "
+            f"Banco={json.dumps(categorias_actuales, ensure_ascii=False)}"
         )
     return manifiesto
