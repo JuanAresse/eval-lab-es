@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -100,6 +101,27 @@ def _normalizar_precios(precios: Mapping[str, Any] | None) -> dict[str, tuple[fl
     return resultado
 
 
+def _normalizar_rate_limits(valor: Mapping[str, float | None] | None) -> dict[str, float]:
+    """Normaliza `{modelo: rpm}`; None y 0 deshabilitan el pacing de ese modelo."""
+    if not valor:
+        return {}
+    resultado: dict[str, float] = {}
+    for modelo, rpm in valor.items():
+        if not isinstance(modelo, str) or not modelo.strip():
+            raise ValueError("rate_limit_rpm_por_modelo requiere nombres de modelo no vacíos")
+        if rpm is None:
+            continue
+        if isinstance(rpm, bool) or not isinstance(rpm, (int, float)):
+            raise ValueError(f"rate_limit_rpm_por_modelo['{modelo}'] debe ser un número >= 0")
+        numero = float(rpm)
+        if not math.isfinite(numero) or numero < 0:
+            raise ValueError(f"rate_limit_rpm_por_modelo['{modelo}'] debe ser un número >= 0")
+        if numero == 0:
+            continue
+        resultado[modelo.strip()] = numero
+    return resultado
+
+
 def _mensaje_a_openai(mensaje: ChatMessage) -> dict[str, Any]:
     datos: dict[str, Any] = {"role": mensaje.role}
     if mensaje.role == "tool":
@@ -140,7 +162,7 @@ def _tool_a_openai(tool: ToolSpec) -> dict[str, Any]:
 
 
 class OpenAICompatibleProvider(ChatProvider):
-    """Cliente OpenAI-compatible con reintentos acotados, presupuesto y métricas de uso."""
+    """Cliente OpenAI-compatible con reintentos acotados, pacing, presupuesto y métricas de uso."""
 
     def __init__(
         self,
@@ -153,10 +175,12 @@ class OpenAICompatibleProvider(ChatProvider):
         presupuesto_usd: float | None = None,
         presupuesto_por_modelo_usd: float | None = None,
         precios: Mapping[str, Any] | None = None,
+        rate_limit_rpm_por_modelo: Mapping[str, float] | None = None,
         transport: httpx.BaseTransport | None = None,
         retry_backoff_s: float = DEFAULT_RETRY_BACKOFF_S,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.perf_counter,
+        monotonic: Callable[[], float] | None = None,
     ) -> None:
         if not isinstance(base_url, str) or not base_url.strip():
             raise ValueError("base_url es obligatorio para OpenAICompatibleProvider")
@@ -181,6 +205,11 @@ class OpenAICompatibleProvider(ChatProvider):
         self.timeout_s = float(timeout_s)
         self.max_retries = max_retries
         self.precios = _normalizar_precios(precios)
+        self.rate_limit_rpm_por_modelo = _normalizar_rate_limits(rate_limit_rpm_por_modelo)
+        self._rate_locks: dict[str, threading.Lock] = {
+            modelo: threading.Lock() for modelo in self.rate_limit_rpm_por_modelo
+        }
+        self._rate_ultimo_inicio: dict[str, float] = {}
         self._presupuesto_usd = None if presupuesto_usd is None else float(presupuesto_usd)
         self._presupuesto_por_modelo_usd = (
             None if presupuesto_por_modelo_usd is None else float(presupuesto_por_modelo_usd)
@@ -188,6 +217,8 @@ class OpenAICompatibleProvider(ChatProvider):
         self._retry_backoff_s = float(retry_backoff_s)
         self._sleep = sleep
         self._clock = clock
+        # El pacing usa `monotonic` si se inyecta; si no, reutiliza `clock` (perf_counter, monótono).
+        self._monotonic = clock if monotonic is None else monotonic
         self._client = httpx.Client(timeout=httpx.Timeout(self.timeout_s), transport=transport)
         self._lock = threading.Lock()
         self._gasto_global = 0.0
@@ -203,6 +234,29 @@ class OpenAICompatibleProvider(ChatProvider):
     def close(self) -> None:
         """Cierra el cliente HTTP subyacente."""
         self._client.close()
+
+    # --- Pacing por modelo ---------------------------------------------------
+
+    def _pace_request(self, model: str) -> None:
+        """Espacia los inicios de request de un modelo según su límite RPM.
+
+        Usa un lock por modelo (no bloquea a otros modelos): mientras un request
+        espera el intervalo, solo se serializan los requests de ese mismo modelo.
+        """
+        rpm = self.rate_limit_rpm_por_modelo.get(model)
+        if not rpm:
+            return
+        intervalo = 60.0 / rpm
+        with self._rate_locks[model]:
+            ahora = self._monotonic()
+            ultimo = self._rate_ultimo_inicio.get(model)
+            if ultimo is not None:
+                espera = intervalo - (ahora - ultimo)
+                if espera > 0:
+                    self._sleep(espera)
+                    # Aun con un sleep falso que no avance el reloj, reservamos el inicio mínimo.
+                    ahora = max(self._monotonic(), ultimo + intervalo)
+            self._rate_ultimo_inicio[model] = ahora
 
     # --- Presupuesto ---------------------------------------------------------
 
@@ -334,8 +388,10 @@ class OpenAICompatibleProvider(ChatProvider):
             )
         return ProviderError("http_error", f"Error HTTP {status} del Proveedor{sufijo}")
 
-    def _enviar(self, url: str, headers: dict[str, str], body: dict[str, Any]) -> httpx.Response:
+    def _enviar(self, url: str, headers: dict[str, str], body: dict[str, Any], model: str) -> httpx.Response:
         for intento in range(self.max_retries + 1):
+            if intento > 0:
+                self._pace_request(model)
             error: ProviderError
             try:
                 response = self._client.post(url, headers=headers, json=body)
@@ -511,8 +567,10 @@ class OpenAICompatibleProvider(ChatProvider):
             "x-opencode-session": self.session_id,
         }
         url = f"{self.base_url}/chat/completions"
+        # El pacing ocurre antes de empezar a medir la latencia del request.
+        self._pace_request(request.model)
         inicio = self._clock()
-        response = self._enviar(url, headers, body)
+        response = self._enviar(url, headers, body, request.model)
         latency_ms = (self._clock() - inicio) * 1000.0
         respuesta = self._parsear_respuesta(response, request, latency_ms)
         self.register_cost(request.model, respuesta.cost_usd)

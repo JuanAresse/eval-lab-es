@@ -7,6 +7,7 @@ y nunca se imprime, loguea ni guarda en artefactos.
 from __future__ import annotations
 
 import json
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -310,6 +311,7 @@ class RunConfig:
     timeout_s: float = 60.0
     juez: JudgeConfig = field(default_factory=JudgeConfig)
     run_id: str | None = None
+    rate_limit_rpm_por_modelo: dict[str, float] = field(default_factory=dict)
 
 
 def _entero(valor: Any, campo: str, *, minimo: int | None = None) -> int:
@@ -330,6 +332,24 @@ def _numero(valor: Any, campo: str, *, minimo: float | None = None, estricto: bo
         if not estricto and numero < minimo:
             raise ValueError(f"{campo} no puede ser negativo (recibido {valor})")
     return numero
+
+
+def _parse_rate_limit_rpm_por_modelo(raw: Any) -> dict[str, float]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, Mapping):
+        raise ValueError("rate_limit_rpm_por_modelo debe ser un objeto JSON {modelo: requests_por_minuto}")
+    resultado: dict[str, float] = {}
+    for modelo, rpm in raw.items():
+        if not isinstance(modelo, str) or not modelo.strip():
+            raise ValueError("rate_limit_rpm_por_modelo requiere nombres de modelo no vacíos")
+        if isinstance(rpm, bool) or not isinstance(rpm, (int, float)):
+            raise ValueError(f"rate_limit_rpm_por_modelo['{modelo}'] debe ser un número > 0")
+        numero = float(rpm)
+        if not math.isfinite(numero) or numero <= 0:
+            raise ValueError(f"rate_limit_rpm_por_modelo['{modelo}'] debe ser > 0 (recibido {rpm})")
+        resultado[modelo.strip()] = numero
+    return resultado
 
 
 def parse_run_config(data: Mapping[str, Any]) -> RunConfig:
@@ -379,6 +399,7 @@ def parse_run_config(data: Mapping[str, Any]) -> RunConfig:
 
     max_retries = _entero(data.get("max_retries", 1), "max_retries", minimo=0)
     timeout_s = _numero(data.get("timeout_s", 60.0), "timeout_s", minimo=0.0, estricto=True)
+    rate_limit_rpm_por_modelo = _parse_rate_limit_rpm_por_modelo(data.get("rate_limit_rpm_por_modelo"))
 
     juez_raw = data.get("juez", {})
     if juez_raw is None:
@@ -415,6 +436,7 @@ def parse_run_config(data: Mapping[str, Any]) -> RunConfig:
         reasoning_effort=reasoning_effort,
         max_retries=max_retries,
         timeout_s=timeout_s,
+        rate_limit_rpm_por_modelo=rate_limit_rpm_por_modelo,
         juez=JudgeConfig(
             modelo=juez_modelo_limpio,
             modo=str(juez_modo),

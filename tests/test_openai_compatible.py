@@ -2,6 +2,7 @@
 
 import json
 import logging
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -803,3 +804,253 @@ def test_construccion_valida_parametros_y_no_expone_la_clave() -> None:
     assert SECRET not in repr(proveedor)
     assert SECRET not in str(proveedor)
     assert proveedor.base_url == BASE_URL
+
+
+class _RelojFalso:
+    """Reloj monotónico y sleep falsos, thread-safe, para tests de pacing."""
+
+    def __init__(self, inicio: float = 100.0) -> None:
+        self.tiempo = inicio
+        self.dormidas: list[float] = []
+        self._lock = threading.Lock()
+
+    def monotonic(self) -> float:
+        with self._lock:
+            return self.tiempo
+
+    def sleep(self, segundos: float) -> None:
+        with self._lock:
+            self.dormidas.append(segundos)
+            self.tiempo += segundos
+
+
+def _handler_ok(llamadas: list[dict[str, Any]] | None = None) -> Callable[[httpx.Request], httpx.Response]:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if llamadas is not None:
+            body = json.loads(request.content.decode("utf-8"))
+            llamadas.append({"model": body["model"]})
+        return httpx.Response(200, json=_respuesta(content="ok"))
+
+    return handler
+
+
+def test_rate_limit_mismo_modelo_espera_intervalo_entre_requests() -> None:
+    reloj = _RelojFalso(inicio=100.0)
+    llamadas: list[dict[str, Any]] = []
+    proveedor = _proveedor(
+        _handler_ok(llamadas),
+        monotonic=reloj.monotonic,
+        sleep=reloj.sleep,
+        rate_limit_rpm_por_modelo={"modelo-a": 600.0},  # 0.1 s por request
+    )
+
+    assert proveedor.complete(_request(model="modelo-a")).content == "ok"
+    assert reloj.dormidas == []
+    assert reloj.tiempo == pytest.approx(100.0)
+
+    assert proveedor.complete(_request(model="modelo-a")).content == "ok"
+    assert reloj.dormidas == [pytest.approx(0.1)]
+    assert reloj.tiempo == pytest.approx(100.1)
+
+    # Si ya pasó parte del intervalo (por latencia/backoff), solo espera lo restante.
+    reloj.tiempo += 0.04
+    assert proveedor.complete(_request(model="modelo-a")).content == "ok"
+    assert reloj.dormidas == [pytest.approx(0.1), pytest.approx(0.06)]
+    assert reloj.tiempo == pytest.approx(100.2)
+    assert len(llamadas) == 3
+
+
+@pytest.mark.parametrize(
+    "limites",
+    [None, {}, {"modelo-a": 0.0}, {"otro-modelo": 600.0}],
+)
+def test_rate_limit_sin_limite_no_duerme(limites: dict[str, float] | None) -> None:
+    reloj = _RelojFalso(inicio=50.0)
+    llamadas: list[dict[str, Any]] = []
+    proveedor = _proveedor(
+        _handler_ok(llamadas),
+        monotonic=reloj.monotonic,
+        sleep=reloj.sleep,
+        rate_limit_rpm_por_modelo=limites,
+    )
+
+    proveedor.complete(_request(model="modelo-a"))
+    proveedor.complete(_request(model="modelo-a"))
+
+    assert len(llamadas) == 2
+    assert reloj.dormidas == []
+    assert reloj.tiempo == pytest.approx(50.0)
+
+
+def test_rate_limit_hilos_concurrentes_serializan_por_modelo() -> None:
+    reloj = _RelojFalso(inicio=100.0)
+    llamadas: list[dict[str, Any]] = []
+    handler = _handler_ok(llamadas)
+    contador_lock = threading.Lock()
+    peticiones = {"n": 0}
+
+    def handler_con_conteo(request: httpx.Request) -> httpx.Response:
+        with contador_lock:
+            peticiones["n"] += 1
+        return handler(request)
+
+    proveedor = _proveedor(
+        handler_con_conteo,
+        monotonic=reloj.monotonic,
+        sleep=reloj.sleep,
+        rate_limit_rpm_por_modelo={"modelo-a": 600.0},
+    )
+    barrera = threading.Barrier(3)
+    resultados: list[Any] = []
+    errores: list[BaseException] = []
+    resultados_lock = threading.Lock()
+
+    def tarea() -> None:
+        try:
+            barrera.wait(timeout=2)
+            respuesta = proveedor.complete(_request(model="modelo-a"))
+            with resultados_lock:
+                resultados.append(respuesta.content)
+        except BaseException as exc:  # noqa: BLE001 - se reporta al final del test
+            with resultados_lock:
+                errores.append(exc)
+
+    hilos = [threading.Thread(target=tarea) for _ in range(3)]
+    for hilo in hilos:
+        hilo.start()
+    for hilo in hilos:
+        hilo.join(timeout=5)
+        assert not hilo.is_alive()
+
+    assert errores == []
+    assert resultados == ["ok", "ok", "ok"]
+    assert peticiones["n"] == 3
+    # Tres requests al mismo modelo: la 1ª no espera; 2ª y 3ª esperan 0.1 s cada una.
+    assert reloj.dormidas == [pytest.approx(0.1), pytest.approx(0.1)]
+    assert reloj.tiempo == pytest.approx(100.2)
+
+
+def test_rate_limit_no_bloquea_a_otros_modelos() -> None:
+    durmiendo = threading.Event()
+    soltar = threading.Event()
+    dormidas: list[float] = []
+    llamadas: list[str] = []
+    llamadas_lock = threading.Lock()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        with llamadas_lock:
+            llamadas.append(body["model"])
+        return httpx.Response(200, json=_respuesta(content="ok"))
+
+    def dormir(segundos: float) -> None:
+        dormidas.append(segundos)
+        durmiendo.set()
+        assert soltar.wait(timeout=2)
+
+    def monotonic() -> float:
+        return 50.0
+
+    proveedor = _proveedor(
+        handler,
+        monotonic=monotonic,
+        sleep=dormir,
+        rate_limit_rpm_por_modelo={"modelo-a": 600.0},
+    )
+    # Primer request de modelo-a: sin espera; deja su último inicio en 50.0.
+    proveedor.complete(_request(model="modelo-a"))
+
+    # Segundo request de modelo-a queda durmiendo 0.1 s bajo el lock de modelo-a.
+    hilo_a = threading.Thread(target=proveedor.complete, args=(_request(model="modelo-a"),))
+    hilo_a.start()
+    assert durmiendo.wait(timeout=2)
+
+    # Mientras tanto, modelo-b (sin límite) debe poder completar sin quedar bloqueado.
+    resultado_b: list[Any] = []
+
+    def correr_b() -> None:
+        resultado_b.append(proveedor.complete(_request(model="modelo-b")))
+
+    hilo_b = threading.Thread(target=correr_b)
+    hilo_b.start()
+    hilo_b.join(timeout=1.0)
+    termino_b = not hilo_b.is_alive()
+
+    soltar.set()
+    hilo_a.join(timeout=2)
+    hilo_b.join(timeout=2)
+
+    assert termino_b is True, "modelo-b quedó bloqueado por el pacing de modelo-a"
+    assert not hilo_a.is_alive()
+    assert resultado_b and resultado_b[0].content == "ok"
+    assert sorted(llamadas) == ["modelo-a", "modelo-a", "modelo-b"]
+    assert dormidas == [pytest.approx(0.1)]
+
+
+def test_rate_limit_se_aplica_tambien_a_reintentos() -> None:
+    reloj = _RelojFalso(inicio=10.0)
+    llamadas = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        llamadas["n"] += 1
+        if llamadas["n"] == 1:
+            return httpx.Response(429, json={"error": {"message": "lento"}})
+        return httpx.Response(200, json=_respuesta(content="recuperado"))
+
+    proveedor = _proveedor(
+        handler,
+        max_retries=1,
+        retry_backoff_s=0.04,
+        monotonic=reloj.monotonic,
+        sleep=reloj.sleep,
+        rate_limit_rpm_por_modelo={"modelo-a": 600.0},  # 0.1 s de intervalo
+    )
+    respuesta = proveedor.complete(_request(model="modelo-a"))
+
+    assert respuesta.content == "recuperado"
+    assert llamadas["n"] == 2
+    # Backoff de 0.04 s y luego pacing del reintento: 0.1 - 0.04 = 0.06 s.
+    assert reloj.dormidas == [pytest.approx(0.04), pytest.approx(0.06)]
+    assert reloj.tiempo == pytest.approx(10.1)
+
+
+def test_rate_limit_no_duerme_si_el_presupuesto_ya_esta_agotado() -> None:
+    reloj = _RelojFalso(inicio=20.0)
+    llamadas: list[dict[str, Any]] = []
+    proveedor = _proveedor(
+        _handler_ok(llamadas),
+        monotonic=reloj.monotonic,
+        sleep=reloj.sleep,
+        presupuesto_usd=0.0,
+        rate_limit_rpm_por_modelo={"modelo-a": 600.0},
+    )
+
+    with pytest.raises(ProviderError) as excinfo:
+        proveedor.complete(_request(model="modelo-a"))
+    assert excinfo.value.code == "presupuesto_agotado"
+    assert reloj.dormidas == []
+    assert llamadas == []
+
+
+def test_rate_limit_valida_valores_y_cero_deshabilita() -> None:
+    with pytest.raises(ValueError, match="rate_limit_rpm_por_modelo"):
+        OpenAICompatibleProvider(
+            base_url=BASE_URL,
+            api_key=SECRET,
+            session_id="s",
+            rate_limit_rpm_por_modelo={"modelo-a": -1.0},
+        )
+    with pytest.raises(ValueError, match="rate_limit_rpm_por_modelo"):
+        OpenAICompatibleProvider(
+            base_url=BASE_URL,
+            api_key=SECRET,
+            session_id="s",
+            rate_limit_rpm_por_modelo={"": 10.0},
+        )
+    proveedor = OpenAICompatibleProvider(
+        base_url=BASE_URL,
+        api_key=SECRET,
+        session_id="s",
+        rate_limit_rpm_por_modelo={"modelo-a": 0.0, "modelo-b": 30.0},
+    )
+    assert proveedor.rate_limit_rpm_por_modelo == {"modelo-b": 30.0}
