@@ -89,7 +89,7 @@ def test_eval_real_por_defecto_invoca_la_corrida_v01_sin_fecha_ni_clave_expuesta
     assert args[args.index("--schema") + 1] == "datasets/schema/task.v1.schema.json"
     assert Path(args[args.index("--config") + 1]).resolve() == (REPO_ROOT / "configs" / "run-v0.1.json")
     assert args[args.index("--provider") + 1] == "openai-compatible"
-    assert args[args.index("--out") + 1] == "docs/reportes/v0.1"
+    assert args[args.index("--out") + 1] == "runs/repro-v0.1"
     assert args[args.index("--run-id") + 1] == "v0.1-20261221"
     assert "--fecha" not in args
     assert "clave-ficticia-de-prueba" not in args
@@ -132,9 +132,10 @@ def test_eval_real_sin_clave_por_defecto_queda_pendiente_y_no_escribe_salida(tmp
     assert not salida_temporal.exists()
 
 
-def test_makefile_eval_apunta_a_la_salida_v01_y_al_guion_de_corrida_real() -> None:
+def test_makefile_eval_apunta_a_salida_segura_y_al_guion_de_corrida_real() -> None:
     texto = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
-    assert "EVAL_OUT ?= docs/reportes/v0.1" in texto
+    assert "EVAL_OUT ?= runs/repro-v0.1" in texto
+    assert "EVAL_OUT ?= docs/reportes/v0.1" not in texto
     receta = texto.split("eval:", 1)[1].split("\n\n", 1)[0]
     assert "scripts/eval_real.py" in receta
     assert "--out $(EVAL_OUT)" in receta

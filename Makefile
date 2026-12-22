@@ -3,7 +3,7 @@
 # docs/reproducibilidad.md (python -m pytest -q, python -m ruff check ., etc.).
 PYTHON ?= python
 RUNS_DIR ?= runs
-EVAL_OUT ?= docs/reportes/v0.1
+EVAL_OUT ?= runs/repro-v0.1
 EVAL_ARGS ?=
 
 .PHONY: install test lint format-check typecheck verify-dataset demo eval ci
@@ -37,8 +37,10 @@ demo:
 # Corrida real openai-compatible v0.1 (sin --fecha: registra la fecha UTC real).
 # Sin OPENCODE_API_KEY (entorno o .env.local) falla con "pendiente de clave
 # OpenCode Go" y código != 0. Usa configs/run-v0.1.json si existe o
-# configs/run-openai-compatible.example.json; salida en docs/reportes/v0.1
-# (override con EVAL_OUT=...).
+# configs/run-openai-compatible.example.json; salida en runs/repro-v0.1
+# (ignorado por git; no sobrescribe docs/reportes/v0.1; override con EVAL_OUT=...).
+# Para reemplazar la evidencia publicada a propósito: EVAL_OUT=docs/reportes/v0.1
+# (una corrida sin --resume trunca attempts.jsonl y traces.jsonl).
 eval:
 	$(PYTHON) scripts/eval_real.py --out $(EVAL_OUT) $(EVAL_ARGS)
 

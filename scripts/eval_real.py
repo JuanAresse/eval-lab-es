@@ -6,7 +6,8 @@
 - Usa configs/run-v0.1.json si existe; si no, configs/run-openai-compatible.example.json.
 - Por defecto corre la v0.1: datasets/v0.1/banco.jsonl con su manifiesto y
   schema, configs/run-v0.1.json (run_id v0.1-20261221) y salida en
-  docs/reportes/v0.1, sin --fecha (la corrida real registra la fecha UTC real).
+  runs/repro-v0.1 (ignorado por git; no sobrescribe la evidencia publicada en
+  docs/reportes/v0.1), sin --fecha (la corrida real registra la fecha UTC real).
 - Nunca imprime la clave ni la guarda en artefactos; delega en `eval-lab run`.
 """
 
@@ -32,7 +33,7 @@ DEFAULT_MANIFEST = Path("datasets/v0.1/manifiesto.json")
 DEFAULT_SCHEMA = Path("datasets/schema/task.v1.schema.json")
 CONFIG_V01 = Path("configs/run-v0.1.json")
 CONFIG_EJEMPLO = Path("configs/run-openai-compatible.example.json")
-DEFAULT_OUT = Path("docs/reportes/v0.1")
+DEFAULT_OUT = Path("runs/repro-v0.1")
 
 
 def resolver_config(cwd: Path | None = None) -> Path:
@@ -99,7 +100,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out",
         default=str(DEFAULT_OUT),
-        help="Directorio de salida (default: docs/reportes/v0.1).",
+        help="Directorio de salida (default: runs/repro-v0.1).",
     )
     parser.add_argument(
         "--run-id",
