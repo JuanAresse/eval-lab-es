@@ -264,6 +264,58 @@ con guiones resistentes y `pass^1 = 0` con guiones vulnerables (cifras de
 prueba, no miden modelos reales), y comprueban que el recorte de las 5 Tareas
 opcionales deja un **Manifiesto** válido con el resto del banco.
 
+## Salidas estructuradas con JSON estricto
+
+El banco nuevo de salidas estructuradas vive en
+`datasets/v0.1/tareas/salida_estructurada.jsonl`: 10 **Tareas** nuevas
+`json-001`…`json-010` con datos sintéticos (recibo, reserva, ficha de cliente,
+ticket, evento, laboratorio, inventario, factura, encuesta y pedido desde un
+mensaje; correos solo en `example.test`, sin PII real). Cada Tarea incrusta su
+JSON Schema objetivo en `setup.json_schema` (Draft 2020-12, con
+`additionalProperties: false`) y sus `verificador.valores_esperados`, que debe
+cumplir ese schema. Cubren objetos anidados, listas, enums, números, fechas ISO,
+booleanos y `null`.
+
+`eval_lab_es.categories.salida_estructurada.execute` hace una única llamada al
+**Proveedor**, sin herramientas, con `response_format={"type": "json_object"}`.
+El mensaje `system` en español pide responder ÚNICAMENTE con un JSON válido
+(incluye la palabra «JSON») y muestra el texto del schema; el `user` es el
+enunciado. La respuesta cruda y el paso quedan en el `Outcome` y la traza.
+
+### Verificador determinístico y normalización
+
+`verify` aplica, en orden y acumulando motivos con código:
+
+1. **Parseo estricto:** `json.loads(respuesta.strip())` debe parsear sin texto
+   extra antes ni después, sin fences de Markdown, sin comas finales y sin
+   constantes no JSON (`NaN`, `Infinity`). Si falla: motivo `json_invalido`.
+2. **JSON Schema:** valida el valor parseado contra `setup.json_schema` con
+   `jsonschema.Draft202012Validator` sin verificador de formatos externo. Cada
+   error produce un motivo `schema_invalido` y queda en `detalle.errores_schema`
+   (`campo`, `validador`, `mensaje`).
+3. **Valores esperados:** comparación profunda contra
+   `verificador.valores_esperados` con estas reglas:
+   - **strings:** `normalize_text` (recorta extremos, colapsa espacios, casefold
+     y quita acentos). La puntuación y el resto de los caracteres sí cuentan;
+     las fechas no se reformatean: son strings ISO `YYYY-MM-DD` validados por
+     `pattern` en el schema y comparados como strings normalizados.
+   - **números:** igualdad numérica entre `int` y `float` (`1 == 1.0` vale);
+     `bool` NO es número.
+   - **objetos:** mismo conjunto exacto de claves (el orden no importa); faltan
+     o sobran claves → falla.
+   - **listas:** mismo largo y mismo orden, elemento a elemento.
+   - **`null` y booleanos:** igualdad exacta.
+
+Cada diferencia queda en `detalle.diferencias` como
+`{campo, tipo, esperado, actual}` (campo estilo `$.items[1].precio`), con
+`tipo` en `clave_faltante`, `clave_extra`, `tipo_incorrecto`,
+`longitud_distinta` o `valor_incorrecto`; los motivos usan el mismo código como
+prefijo y `detalle.campos_incorrectos` resume las rutas afectadas. Un Intento
+pasa solo si el parseo, el schema y la comparación de valores no producen
+motivos. Tests: `tests/test_salida_estructurada.py` (tabla del verificador y
+prompt/request) y `tests/test_salida_estructurada_banco.py` (banco, guiones e
+integración CLI con **Proveedor falso**).
+
 ## Alcance previsto (v0.1)
 
 - **Categorías:** tool calling con APIs simuladas; RAG con evidencia
