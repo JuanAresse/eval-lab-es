@@ -28,7 +28,13 @@ from eval_lab_es.judge import (
     Judge,
     LLMJudge,
 )
-from eval_lab_es.metrics import BOOTSTRAP_REPLICAS, BOOTSTRAP_SEED, sum_cost
+from eval_lab_es.metrics import (
+    BOOTSTRAP_REPLICAS,
+    BOOTSTRAP_SEED,
+    costos_por_modelo_usage,
+    sum_cost,
+    sum_usage_list_cost,
+)
 from eval_lab_es.providers.base import ChatProvider, ChatResponse, ProviderError
 from eval_lab_es.report import build_report, load_calibracion, write_report
 from eval_lab_es.schemas import RagInsuficienciaTarea, Tarea
@@ -602,12 +608,21 @@ def run_corrida(
         fecha_fin = datetime.now(UTC).isoformat(timespec="seconds")
 
     dataset_sha256 = file_sha256(dataset_path)
-    usage_juez, costo_juez = _resumen_usage_juez(attempts)
-    costo_modelos = sum_cost([attempt.get("costo_usd") for attempt in attempts])
+    usage_juez, costo_juez_fallback = _resumen_usage_juez(attempts)
+
+    # Costo real del Proveedor primero (usage.list_cost de todas las llamadas hechas);
+    # si el usage no está completo, fallback al costo por Intento solo si está completo.
+    costo_modelos_usage = sum_usage_list_cost(usage_opencode)
+    costo_modelos_intentos = sum_cost([attempt.get("costo_usd") for attempt in attempts])
+    costo_modelos: float | None = costo_modelos_usage if costo_modelos_usage is not None else costo_modelos_intentos
+    costo_juez_usage = sum_usage_list_cost(usage_juez)
+    costo_juez: float | None = costo_juez_usage if costo_juez_usage is not None else costo_juez_fallback
     if costo_modelos is None or costo_juez is None:
         costo_total: float | None = None
     else:
         costo_total = float(costo_modelos) + float(costo_juez)
+    costos_por_modelo_usd = costos_por_modelo_usage(usage_opencode, modelos)
+
     run: dict[str, Any] = {
         "run_id": run_id,
         "fecha_inicio": fecha_inicio,
@@ -636,6 +651,8 @@ def run_corrida(
         "costo_modelos_usd": costo_modelos,
         "costo_juez_usd": costo_juez,
         "costo_total_usd": costo_total,
+        "costos_por_modelo_usd": costos_por_modelo_usd,
+        "costo_atribuible_intentos_usd": costo_modelos_intentos,
         "ic95": {
             "metodo": "bootstrap percentil estratificado por categoría y Tarea (Wilson sobre intentos para k=1)",
             "replicas": bootstrap_replicas,

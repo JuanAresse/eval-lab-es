@@ -12,7 +12,9 @@ from eval_lab_es.metrics import (
     BOOTSTRAP_REPLICAS,
     BOOTSTRAP_SEED,
     WILSON_Z_95,
+    costos_por_modelo_usage,
     sum_cost,
+    sum_usage_list_cost,
     summarize_attempts,
 )
 
@@ -104,31 +106,79 @@ def _resumen_tarea(
     return resultado
 
 
-def _resumen_costo_global(run: Mapping[str, Any], attempts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Costo global: modelos, Juez y total, más usage_opencode/usage_juez de la Corrida."""
-    if "costo_modelos_usd" in run:
-        modelos_usd = run.get("costo_modelos_usd")
+def _resumen_costo_global(
+    run: Mapping[str, Any],
+    attempts: Sequence[Mapping[str, Any]],
+    modelos: Sequence[str],
+) -> dict[str, Any]:
+    """Costo global: usage real del Proveedor primero, luego costo por Intento completo.
+
+    `modelos_usd` usa `usage_opencode[*].list_cost_usd` si todos los valores son
+    numéricos; si no, cae a la suma de `costo_usd` de los Intentos si está
+    completa; si no, None. `juez_usd` análogo con `usage_juez` y los veredictos
+    del Juez (0.0 si no hay veredictos). `por_modelo` es `{modelo: list_cost_usd}`
+    y `fuente` indica de dónde salieron los totales.
+    """
+    usage_opencode = _mapping_or_empty(run.get("usage_opencode"))
+    usage_juez = _mapping_or_empty(run.get("usage_juez"))
+
+    modelos_usage = sum_usage_list_cost(usage_opencode)
+    modelos_intentos = sum_cost([attempt.get("costo_usd") for attempt in attempts])
+    run_modelos = run.get("costo_modelos_usd")
+    if modelos_usage is not None:
+        modelos_usd: float | None = modelos_usage
+        fuente_modelos = "usage_opencode"
+    elif modelos_intentos is not None:
+        modelos_usd = float(modelos_intentos)
+        fuente_modelos = "intentos"
+    elif isinstance(run_modelos, (int, float)) and not isinstance(run_modelos, bool):
+        modelos_usd = float(run_modelos)
+        fuente_modelos = "intentos"
     else:
-        modelos_usd = sum_cost([attempt.get("costo_usd") for attempt in attempts])
+        modelos_usd = None
+        fuente_modelos = "no_disponible"
+
     veredictos = [juez for juez in (attempt.get("juez") for attempt in attempts) if isinstance(juez, Mapping)]
-    if "costo_juez_usd" in run:
-        juez_usd = run.get("costo_juez_usd")
-    elif veredictos:
-        juez_usd = sum_cost([veredicto.get("costo_usd") for veredicto in veredictos])
-    else:
+    juez_usage = sum_usage_list_cost(usage_juez)
+    juez_intentos = sum_cost([veredicto.get("costo_usd") for veredicto in veredictos]) if veredictos else 0.0
+    run_juez = run.get("costo_juez_usd")
+    if juez_usage is not None:
+        juez_usd: float | None = juez_usage
+        fuente_juez = "usage_juez"
+    elif not veredictos:
         juez_usd = 0.0
-    if "costo_modelos_usd" in run and "costo_total_usd" in run:
-        total_usd = run.get("costo_total_usd")
-    elif modelos_usd is None or juez_usd is None:
-        total_usd = None
+        fuente_juez = "sin_juez"
+    elif juez_intentos is not None:
+        juez_usd = float(juez_intentos)
+        fuente_juez = "juez"
+    elif isinstance(run_juez, (int, float)) and not isinstance(run_juez, bool):
+        juez_usd = float(run_juez)
+        fuente_juez = "juez"
+    else:
+        juez_usd = None
+        fuente_juez = "no_disponible"
+
+    if modelos_usd is None or juez_usd is None:
+        total_usd: float | None = None
     else:
         total_usd = float(modelos_usd) + float(juez_usd)
+
+    por_modelo_run = run.get("costos_por_modelo_usd")
+    if isinstance(por_modelo_run, Mapping):
+        por_modelo = costos_por_modelo_usage(
+            {str(modelo): {"list_cost_usd": valor} for modelo, valor in por_modelo_run.items()},
+            [str(modelo) for modelo in modelos],
+        )
+    else:
+        por_modelo = costos_por_modelo_usage(usage_opencode, modelos)
     return {
         "modelos_usd": modelos_usd,
         "juez_usd": juez_usd,
         "total_usd": total_usd,
-        "usage_opencode": run.get("usage_opencode") or {},
-        "usage_juez": run.get("usage_juez") or {},
+        "por_modelo": por_modelo,
+        "fuente": f"{fuente_modelos}+{fuente_juez}",
+        "usage_opencode": usage_opencode,
+        "usage_juez": usage_juez,
     }
 
 
@@ -242,6 +292,7 @@ def build_report(
             "z_wilson": WILSON_Z_95,
         },
     }
+    costo_global = _resumen_costo_global(run, attempts, modelos)
     return {
         "run_id": run.get("run_id"),
         "provider": run.get("provider"),
@@ -254,7 +305,8 @@ def build_report(
         "estado": run.get("estado"),
         "motivo_cierre": run.get("motivo_cierre"),
         "condiciones": condiciones,
-        "costo": _resumen_costo_global(run, attempts),
+        "costo": costo_global,
+        "costos": costo_global,
         "modelos": modelos_reporte,
         "calibracion": calibracion_dict,
         "declaracion_contaminacion": DECLARACION_CONTAMINACION,
@@ -380,7 +432,19 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     ks = [int(k) for k in condiciones.get("k", [1])]
     modelos = [str(modelo) for modelo in condiciones.get("modelos", [])]
     modelos_reporte = report.get("modelos") or {}
-    costo_global = report.get("costo") or {}
+    costo_global = report.get("costo") or report.get("costos") or {}
+    por_modelo_costo = _mapping_or_empty(costo_global.get("por_modelo"))
+
+    def costo_modelo_md(modelo: str, general: Mapping[str, Any]) -> float | None:
+        """Costo del modelo para mostrar: usage real por modelo si existe; si no, costo por Intentos."""
+        valor = por_modelo_costo.get(modelo)
+        if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+            return float(valor)
+        costo_intentos = general.get("costo_usd")
+        if isinstance(costo_intentos, (int, float)) and not isinstance(costo_intentos, bool):
+            return float(costo_intentos)
+        return None
+
     lineas: list[str] = []
 
     lineas.append(f"# Eval-lab ES — Reporte de corrida `{report.get('run_id')}`")
@@ -469,7 +533,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             latencia = _mapping_or_empty(general.get("latencia_ms"))
             celdas += [
                 _fmt(general.get("tasa_error", 0.0)),
-                _fmt_usd(general.get("costo_usd")),
+                _fmt_usd(costo_modelo_md(modelo, general)),
                 _fmt(latencia.get("p50"), decimales=2),
                 _fmt(latencia.get("p95"), decimales=2),
             ]
@@ -485,7 +549,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             f"- Tareas: {general.get('n_tareas', 0)} · Intentos: {general.get('n_intentos', 0)} "
             f"· Tasa de error: {_fmt(general.get('tasa_error', 0.0))} "
             f"(proveedor: {_fmt(general.get('tasa_error_proveedor', 0.0))}) "
-            f"· Costo: {_fmt_usd(general.get('costo_usd'))} USD"
+            f"· Costo: {_fmt_usd(costo_modelo_md(modelo, general))} USD"
         )
         lineas.append(f"- {_pass_k_texto(general, ks)}")
         lineas.append("")
@@ -549,6 +613,11 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         f"Costo Juez: {_fmt_usd(costo_global.get('juez_usd'))} USD · "
         f"Costo total: {_fmt_usd(costo_global.get('total_usd'))} USD"
     )
+    lineas.append(
+        f"- Fuente de los totales de costo: `{costo_global.get('fuente') or 'no_disponible'}` "
+        "(usage real del Proveedor cuando está disponible; el costo por Intento puede figurar "
+        '"no disponible" si a ese Intento le faltó precio).'
+    )
     lineas.append(f"- usage_opencode: `{_json_compacto(costo_global.get('usage_opencode') or {})}`")
     lineas.append(f"- usage_juez: `{_json_compacto(costo_global.get('usage_juez') or {})}`")
     lineas.append("")
@@ -568,11 +637,15 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     lineas.append("| " + " | ".join(columnas) + " |")
     lineas.append("| " + " | ".join(["---"] * len(columnas)) + " |")
     for modelo in modelos:
-        general = ((modelos_reporte.get(modelo) or {}).get("general")) or {}
-        latencia = general.get("latencia_ms") or {}
-        costo_modelo = general.get("costo_usd")
+        general = _mapping_or_empty(_mapping_or_empty(modelos_reporte.get(modelo)).get("general"))
+        latencia = _mapping_or_empty(general.get("latencia_ms"))
+        costo_modelo = costo_modelo_md(modelo, general)
         tiene_juez = "costo_juez_usd" in general
         costo_juez_modelo = general.get("costo_juez_usd") if tiene_juez else 0.0
+        if costo_juez_modelo is None and len(modelos) == 1:
+            juez_global = costo_global.get("juez_usd")
+            if isinstance(juez_global, (int, float)) and not isinstance(juez_global, bool):
+                costo_juez_modelo = float(juez_global)
         if costo_modelo is None or costo_juez_modelo is None:
             costo_total_modelo: float | None = None
         else:

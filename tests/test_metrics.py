@@ -8,11 +8,13 @@ import pytest
 from eval_lab_es.metrics import (
     BOOTSTRAP_SEED,
     bootstrap_pass_k_ci,
+    costos_por_modelo_usage,
     linear_percentile,
     nearest_rank_percentile,
     pass_k_estimator,
     sum_cost,
     sum_tokens,
+    sum_usage_list_cost,
     summarize_attempts,
     wilson_interval,
 )
@@ -218,6 +220,27 @@ def test_sum_cost_solo_suma_si_esta_completo() -> None:
     assert sum_cost([0.0, 0.0]) == pytest.approx(0.0)
     assert sum_cost([1.0, None]) is None
     assert sum_cost([]) is None
+
+
+def test_sum_usage_list_cost_y_por_modelo() -> None:
+    usage = {
+        "modelo-a": {"list_cost_usd": 0.25, "tokens": {"prompt": 1, "completion": 1, "total": 2}},
+        "modelo-b": {"list_cost_usd": 0.5},
+    }
+    assert sum_usage_list_cost(usage) == pytest.approx(0.75)
+    assert sum_usage_list_cost({"a": {"list_cost_usd": 0}}) == 0.0
+    # Vacío, faltante, None, booleano o negativo: no hay costo real completo.
+    assert sum_usage_list_cost({}) is None
+    assert sum_usage_list_cost({"a": {"list_cost_usd": None}}) is None
+    assert sum_usage_list_cost({"a": {"list_cost_usd": 0.1}, "b": {"list_cost_usd": None}}) is None
+    assert sum_usage_list_cost({"a": {"list_cost_usd": True}}) is None
+    assert sum_usage_list_cost({"a": {"list_cost_usd": -1.0}}) is None
+    assert sum_usage_list_cost({"a": {}}) is None
+    assert costos_por_modelo_usage(usage, ["modelo-a", "modelo-b", "modelo-c"]) == {
+        "modelo-a": 0.25,
+        "modelo-b": 0.5,
+        "modelo-c": None,
+    }
 
 
 def test_sum_tokens_suma_componentes() -> None:

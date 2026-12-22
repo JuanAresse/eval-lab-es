@@ -208,6 +208,9 @@ def test_build_report_incluye_metricas_completas_condiciones_y_costo() -> None:
     assert report["costo"]["modelos_usd"] == pytest.approx(0.6)
     assert report["costo"]["juez_usd"] == pytest.approx(0.03)
     assert report["costo"]["total_usd"] == pytest.approx(0.63)
+    assert report["costo"]["por_modelo"] == {"m1": pytest.approx(0.6)}
+    assert report["costo"]["fuente"] == "usage_opencode+usage_juez"
+    assert report["costos"] == report["costo"]
     assert report["costo"]["usage_opencode"] == _run()["usage_opencode"]
     assert report["costo"]["usage_juez"] == _run()["usage_juez"]
 
@@ -287,6 +290,8 @@ def test_markdown_incluye_secciones_metricas_ic_y_costo() -> None:
     assert "Costo modelos: 0.600000 USD" in md
     assert "Costo Juez: 0.030000 USD" in md
     assert "Costo total: 0.630000 USD" in md
+    assert "Fuente de los totales de costo: `usage_opencode+usage_juez`" in md
+    assert "usage real del Proveedor" in md
     assert "usage_juez: `{" in md
     assert '"glm-5.4"' in md
     assert '"requests":2' in md
@@ -381,6 +386,9 @@ def test_calibracion_ausente_pendiente_y_presente_resumida() -> None:
 
 def test_costo_incompleto_se_muestra_no_disponible_y_nunca_cero() -> None:
     run = _run()
+    # Sin usage real del Proveedor: si falta el costo de un Intento, no se inventa 0.
+    run["usage_opencode"] = {}
+    run["usage_juez"] = {}
     run["costo_modelos_usd"] = None
     run["costo_total_usd"] = None
     attempts = copy.deepcopy(_attempts())
@@ -391,9 +399,14 @@ def test_costo_incompleto_se_muestra_no_disponible_y_nunca_cero() -> None:
     assert general["costo_completo"] is False
     assert general["costo_no_disponible"] is True
     assert report["costo"]["modelos_usd"] is None
+    # El Juez sí tiene costos por veredicto completos: se usa el fallback por Intentos.
+    assert report["costo"]["juez_usd"] == pytest.approx(0.03)
     assert report["costo"]["total_usd"] is None
+    assert report["costo"]["por_modelo"] == {"m1": None}
+    assert report["costo"]["fuente"] == "no_disponible+juez"
     md = render_markdown(report)
     assert "Costo modelos: no disponible USD" in md
+    assert "Costo Juez: 0.030000 USD" in md
     assert "Costo total: no disponible USD" in md
     t1 = next(tarea for tarea in report["modelos"]["m1"]["por_tarea"] if tarea["task_id"] == "t1")
     assert t1["costo_usd"] is None
@@ -401,6 +414,53 @@ def test_costo_incompleto_se_muestra_no_disponible_y_nunca_cero() -> None:
     assert "| t1 | cat-a | nueva |" in md
     fila_t1 = next(linea for linea in md.splitlines() if linea.startswith("| t1 |"))
     assert fila_t1.endswith("| no disponible |")
+
+
+def test_costo_real_de_usage_prevalece_sobre_intento_sin_costo() -> None:
+    run = _run()
+    run["costo_modelos_usd"] = None
+    run["costo_juez_usd"] = None
+    run["costo_total_usd"] = None
+    run["costos_por_modelo_usd"] = {"m1": 0.6}
+    attempts = copy.deepcopy(_attempts())
+    for intento in attempts:
+        intento["costo_usd"] = None
+    for intento in attempts:
+        if intento["juez"] is not None:
+            intento["juez"]["costo_usd"] = None
+    report = build_report(run, attempts)
+    # El resumen por Intento sigue sin costo completo...
+    general = report["modelos"]["m1"]["general"]
+    assert general["costo_usd"] is None
+    assert general["costo_completo"] is False
+    assert general["costo_no_disponible"] is True
+    # ...pero los totales reales salen de usage_opencode/usage_juez.
+    assert report["costo"]["modelos_usd"] == pytest.approx(0.6)
+    assert report["costo"]["juez_usd"] == pytest.approx(0.03)
+    assert report["costo"]["total_usd"] == pytest.approx(0.63)
+    assert report["costo"]["por_modelo"] == {"m1": pytest.approx(0.6)}
+    assert report["costo"]["fuente"] == "usage_opencode+usage_juez"
+    md = render_markdown(report)
+    assert "Costo modelos: 0.600000 USD" in md
+    assert "Costo Juez: 0.030000 USD" in md
+    assert "Costo total: 0.630000 USD" in md
+    assert "Fuente de los totales de costo: `usage_opencode+usage_juez`" in md
+    # La fila por modelo usa el costo real por modelo, no "no disponible" del intento.
+    fila = next(linea for linea in md.splitlines() if linea.startswith("| m1 | 0.600000 |"))
+    assert fila.startswith("| m1 | 0.600000 | 0.030000 | 0.630000 |")
+
+
+def test_fallback_de_costos_cuando_usage_no_es_numerico() -> None:
+    run = _run()
+    run["usage_opencode"] = {"m1": {"list_cost_usd": None, "tokens": {"prompt": 0, "completion": 0, "total": 0}}}
+    run["usage_juez"] = {"glm-5.4": {"list_cost_usd": None}}
+    report = build_report(run, _attempts())
+    # Sin usage numérico se cae a la suma de costo_usd de los Intentos (completa).
+    assert report["costo"]["modelos_usd"] == pytest.approx(0.6)
+    assert report["costo"]["juez_usd"] == pytest.approx(0.03)
+    assert report["costo"]["total_usd"] == pytest.approx(0.63)
+    assert report["costo"]["fuente"] == "intentos+juez"
+    assert report["costo"]["por_modelo"] == {"m1": None}
 
 
 def test_regenerate_report_desde_directorio_incluye_calibracion_y_es_determinista(tmp_path: Path) -> None:
