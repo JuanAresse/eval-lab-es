@@ -738,15 +738,27 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             f"· fail={juez_resumen.get('fail', 0)} · errores={juez_resumen.get('errores', 0)} "
             f"· tasa_pass={_fmt(juez_resumen.get('tasa_pass', 0.0))}"
         )
-    lineas.append(
-        "- Los veredictos del Juez LLM por modelo son automáticos y no constituyen calibración humana; "
-        "la muestra ciega etiquetada por una persona se reporta abajo."
-    )
-    lineas.append("")
     calibracion = report.get("calibracion")
+    tipo_calibracion = calibracion.get("evaluador_tipo") if isinstance(calibracion, Mapping) else None
+    if tipo_calibracion == "agente_externo":
+        lineas.append(
+            "- Los veredictos del Juez LLM por modelo son automáticos y no constituyen calibración humana; "
+            "la muestra ciega la etiquetó un agente externo (no una persona) y se reporta abajo."
+        )
+    elif tipo_calibracion == "persona":
+        lineas.append(
+            "- Los veredictos del Juez LLM por modelo son automáticos y no constituyen calibración humana; "
+            "la muestra ciega etiquetada por una persona se reporta abajo."
+        )
+    else:
+        lineas.append(
+            "- Los veredictos del Juez LLM por modelo son automáticos y no constituyen calibración humana; "
+            "el acuerdo con un evaluador ciego se reporta abajo."
+        )
+    lineas.append("")
     if not isinstance(calibracion, Mapping) or _calibracion_pendiente(calibracion):
         lineas.append(
-            "Pendiente de etiquetado humano: no hay muestra ciega etiquetada por una persona "
+            "Pendiente de etiquetado humano: no hay muestra ciega etiquetada por un evaluador "
             "en esta corrida (`calibracion.json` ausente o pendiente)."
         )
     else:
@@ -759,7 +771,14 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                 "se muestran valores preliminares y no se usan como calibración del informe."
             )
             lineas.append("")
+        evaluador = calibracion.get("evaluador")
+        if isinstance(evaluador, str) and evaluador.strip():
+            lineas.append(f"- Evaluador: {evaluador} ({tipo_calibracion or 'tipo no especificado'})")
+        if tipo_calibracion == "agente_externo":
+            lineas.append("- **No es calibración humana:** es acuerdo juez–agente externo.")
         for clave, valor in calibracion.items():
+            if clave in ("evaluador", "evaluador_tipo"):
+                continue
             lineas.append(f"- {clave}: {_fmt_calibracion_valor(valor)}")
     lineas.append("")
 

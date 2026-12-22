@@ -9,10 +9,13 @@ proveedor de `glm-5.4` contabilizado aparte y costo real total **USD 2.020965**
 (modelos USD 1.950937 + Juez USD 0.070028). Los resultados están en
 `docs/reportes/v0.1/report.json` y `docs/reportes/v0.1/report.md`
 ([reporte completo](reportes/v0.1/report.md)) y en la tabla del README,
-generada con `scripts/actualizar_readme_v01.py`. La **calibración humana del
-Juez** sigue **pendiente de etiquetado humano**: el paquete ciego está generado
-en `docs/calibracion/v0.1/` (60 ítems, 264 elegibles, semilla 42) y el
-procedimiento en [`docs/calibracion-humana.md`](calibracion-humana.md).
+generada con `scripts/actualizar_readme_v01.py`. La **calibración del Juez** se
+completó con un **agente externo** (no una persona; subagente OpenCode con copia
+ciega de hoja y rúbrica): **N = 60**, acuerdo bruto **0.8667** (52/60),
+**κ de Cohen 0.7251**, IC 95 % bootstrap **[0.5357, 0.8936]**, 8 desacuerdos.
+Es acuerdo juez–agente externo, **no calibración humana**. El paquete y el
+análisis están en `docs/calibracion/v0.1/` y el procedimiento en
+[`docs/calibracion-humana.md`](calibracion-humana.md).
 
 ## 1. Banco v0.1 congelado
 
@@ -301,12 +304,13 @@ proveedor se registra como `pass=None` con `error` sin romper el Intento.
 - **Resumen automático:** el reporte por modelo incluye `juez_resumen`
   (`n`, `pass`, `fail`, `errores`, `tasa_pass`) y `por_tarea[].juez`
   (`n`, `pass`, `errores`). La sección «Calibración del Juez» del Markdown
-  muestra ese resumen automático y aclara que **no constituye calibración
-  humana**; la calibración humana es la muestra ciega etiquetada por una
-  persona.
-- **Estado de calibración:** **pendiente de etiquetado humano**; el paquete
-  ciego de la corrida real está generado en `docs/calibracion/v0.1/`; ver
-  sección 7 y [`docs/calibracion-humana.md`](calibracion-humana.md).
+  muestra ese resumen automático y aclara que **no constituye calibración**; la
+  calibración del Juez es el acuerdo con un evaluador ciego (en v0.1, un agente
+  externo, no una persona).
+- **Estado de calibración:** **completa con agente externo (no humana)**: N = 60,
+  acuerdo bruto 0.8667, κ = 0.7251 (IC 95 % bootstrap [0.5357, 0.8936]),
+  8 desacuerdos; archivos en `docs/calibracion/v0.1/`; ver sección 7 y
+  [`docs/calibracion-humana.md`](calibracion-humana.md).
 
 ## 5. Métricas, intervalos y reporte
 
@@ -374,36 +378,44 @@ no deben leerse como ranking definitivo (ADR 0002). Cada reporte incluye esta
 declaración de forma explícita. Para afirmar generalización a casos no vistos
 haría falta un conjunto nuevo no publicado, fuera del alcance de v0.1.
 
-## 7. Calibración humana del Juez (etiquetado humano pendiente)
+## 7. Calibración del Juez con agente externo (no humana)
 
-La calibración humana mide el acuerdo entre el **Juez** y etiquetas
-`pass`/`fail` puestas a ciegas por una persona sobre una muestra estratificada
+La calibración del Juez mide el acuerdo entre el **Juez** y etiquetas
+`pass`/`fail` puestas a ciegas por un evaluador sobre una muestra estratificada
 de 40–60 Intentos con veredicto del Juez. El **paquete ciego de la corrida real
-ya está generado** en `docs/calibracion/v0.1/`: `hoja-calibracion.csv` (**60
-ítems**, run `v0.1-20261221`, semilla `42`, **264 elegibles**,
-`suficiente_para_informe: true`), `rubrica.md`, `instructivo.md`, `clave.json` y
-`metadata.json`. Para la persona anotadora solo se entregan
-`hoja-calibracion.csv`, `rubrica.md` e `instructivo.md`; **`clave.json` no se
-abre hasta terminar de etiquetar**. El procedimiento completo está en
-[`docs/calibracion-humana.md`](calibracion-humana.md); en resumen:
+está en** `docs/calibracion/v0.1/`: `hoja-calibracion.csv` (**60 ítems**, run
+`v0.1-20261221`, semilla `42`, **264 elegibles**, `suficiente_para_informe:
+true`), `rubrica.md`, `instructivo.md`, `clave.json`, `metadata.json`,
+`hoja-calibracion-respondida.csv`, `calibracion.json` y `calibracion.md`.
 
-1. La persona anotadora lee `docs/calibracion/v0.1/rubrica.md` e
+**Resultado v0.1 (#12):** por decisión del owner, la hoja la completó un
+**agente externo** (subagente OpenCode) que recibió solo una copia ciega de
+`hoja-calibracion.csv` y `rubrica.md`, sin acceso a `clave.json`, `metadata.json`
+ni al repo. Es acuerdo juez–agente externo, **no calibración humana**:
+**N = 60** (33 `pass` / 27 `fail`), **acuerdo bruto 0.8667** (52/60),
+**κ de Cohen 0.7251**, IC 95 % bootstrap **[0.5357, 0.8936]** (10.000 réplicas,
+semilla 42), matriz VP 32 / FP 7 / FN 1 / VN 20, **8 desacuerdos**. Los campos
+internos conservan `etiqueta_humana`/`nota_humana` por compatibilidad. El
+procedimiento completo está en [`docs/calibracion-humana.md`](calibracion-humana.md);
+en resumen:
+
+1. El evaluador ciego lee `docs/calibracion/v0.1/rubrica.md` e
    `docs/calibracion/v0.1/instructivo.md`, completa a ciegas
-   `docs/calibracion/v0.1/hoja-calibracion.csv` (~45 min) y guarda el CSV
-   respondido como `docs/calibracion/v0.1/hoja-calibracion-respondida.csv`.
-2. `eval-lab calibration analyze --sheet docs/calibracion/v0.1/hoja-calibracion-respondida.csv --run-dir docs/reportes/v0.1 --out docs/calibracion/v0.1` (la clave se busca junto a la hoja, en `--out` o en `--run-dir`; `--clave` es opcional) calcula N, acuerdo bruto, κ de Cohen con IC 95 % bootstrap (10 000 réplicas), matriz de confusión y desacuerdos, y escribe `docs/calibracion/v0.1/calibracion.json` y `calibracion.md`.
+   `docs/calibracion/v0.1/hoja-calibracion.csv` y guarda el CSV respondido como
+   `docs/calibracion/v0.1/hoja-calibracion-respondida.csv`.
+2. `eval-lab calibration analyze --sheet docs/calibracion/v0.1/hoja-calibracion-respondida.csv --run-dir docs/reportes/v0.1 --out docs/calibracion/v0.1 --seed 42 --evaluador "agente externo (subagente OpenCode)" --evaluador-tipo agente_externo` calcula N, acuerdo bruto, κ de Cohen con IC 95 % bootstrap (10 000 réplicas), matriz de confusión y desacuerdos, y escribe `docs/calibracion/v0.1/calibracion.json` y `calibracion.md`.
 3. Se copia `docs/calibracion/v0.1/calibracion.json` a
    `docs/reportes/v0.1/calibracion.json`, se ejecuta
    `eval-lab report --run-dir docs/reportes/v0.1` y se actualiza el README con
    `python scripts/actualizar_readme_v01.py`.
 
-**Estado v0.1: pendiente de etiquetado humano.** No hay etiquetas humanas
-reales en el repo ni se simulan: las únicas etiquetas sintéticas son fixtures
-de tests. Los veredictos automáticos del Juez (`juez_resumen`) no son
-calibración humana y no se publica ningún valor de κ. El reporte y el README
-declaran «pendiente de etiquetado humano» mientras no exista una muestra
-etiquetada con N ≥ 40; si N < 40 se muestran solo valores preliminares marcados
-como insuficientes.
+Las etiquetas no se simulan: las únicas etiquetas sintéticas son fixtures de
+tests. Los veredictos automáticos del Juez (`juez_resumen`) no son calibración.
+Si `calibracion.json` falta o N < 40, el reporte y el README declaran
+«pendiente de etiquetado humano»; si N < 40 se muestran solo valores
+preliminares marcados como insuficientes. Una calibración humana futura, si se
+hace, debe documentarse como tal y no confundirse con este acuerdo juez–agente
+externo.
 
 ## 8. Límites y qué no prueba
 
@@ -430,10 +442,10 @@ como insuficientes.
   sintética con canarios; `categorias_opcionales: ["seguridad"]`): no cubre
   jailbreaks multi-turno, red teaming ni ataques amplios. Si se recorta,
   corresponde documentarlo y regenerar el Manifiesto.
-- El Juez LLM puede tener sesgos y su calibración humana está pendiente (el
-  paquete ciego de 60 ítems está listo en `docs/calibracion/v0.1/`); no se
-  presenta como verdad de referencia. La selección por familia evita
-  auto-evaluación de familia, pero no garantiza imparcialidad.
+- El Juez LLM puede tener sesgos; su calibración se hizo con un agente externo
+  (no humana; N = 60, κ = 0.7251, IC 95 % [0.5357, 0.8936]) y no reemplaza una
+  validación humana. No se presenta como verdad de referencia. La selección por
+  familia evita auto-evaluación de familia, pero no garantiza imparcialidad.
 - Los costos dependen de la tabla de precios y del `usage` informado por el
   proveedor; «no disponible» no significa 0. Una corrida cortada por
   presupuesto es parcial y así se declara.

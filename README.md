@@ -462,7 +462,7 @@ ejemplo usan el run-dir `docs/reportes/v0.1` y el paquete
 - [Evaluación v0.1: metodología y condiciones](docs/evaluacion-v0.1.md)
 - [Reportes v0.1](docs/reportes/v0.1/README.md) — reporte de la corrida real en [`docs/reportes/v0.1/report.md`](docs/reportes/v0.1/report.md)
 - [Guía de reproducibilidad](docs/reproducibilidad.md)
-- [Calibración humana del Juez](docs/calibracion-humana.md)
+- [Calibración del Juez con agente externo (no humana)](docs/calibracion-humana.md)
 - [Catálogo OpenCode Go verificado (precios y familias)](docs/catalogo-opencode-go-2026-12-21.json)
 - [Atribución y procedencia](ATTRIBUTION.md)
 - [Changelog](CHANGELOG.md)

@@ -264,6 +264,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_SEED,
         help=f"Semilla del bootstrap (default: {DEFAULT_SEED}).",
     )
+    calibration_analyze.add_argument(
+        "--evaluador",
+        default=None,
+        help="Nombre o descripción de quién completó la hoja ciega (se persiste en calibracion.json).",
+    )
+    calibration_analyze.add_argument(
+        "--evaluador-tipo",
+        default=None,
+        choices=("persona", "agente_externo", "otro"),
+        help="Tipo de evaluador (se persiste en calibracion.json).",
+    )
     return parser
 
 
@@ -495,6 +506,8 @@ def _cmd_calibration_analyze(args: argparse.Namespace) -> int:
         Path(args.out),
         clave_path=args.clave,
         bootstrap_seed=int(args.seed),
+        evaluador=args.evaluador,
+        evaluador_tipo=args.evaluador_tipo,
     )
     kappa = resultado.get("kappa")
     kappa_texto = "—" if kappa is None else f"{float(kappa):.4f}"

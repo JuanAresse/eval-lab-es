@@ -1,5 +1,7 @@
 {
   "run_id": "v0.1-20261221",
+  "evaluador": "agente externo (subagente OpenCode)",
+  "evaluador_tipo": "agente_externo",
   "n": 60,
   "acuerdo_bruto": 0.8666666666666667,
   "kappa": 0.725085910652921,
@@ -21,7 +23,7 @@
       "etiqueta_humana": false,
       "juez_pass": true,
       "juez_motivo": "La respuesta se abstiene explícitamente y señala que falta la información sobre el mes de inicio del descuento efectivo de aportes, incluyendo el dato faltante de liquidación/descuento. No afirma información no respaldada.",
-      "nota_humana": "Menciona el descuento, pero omite la clave del dato faltante liquidaci?n."
+      "nota_humana": "Menciona el descuento, pero omite la clave del dato faltante liquidación."
     },
     {
       "id_ciego": "C-011",
@@ -48,7 +50,7 @@
       "etiqueta_humana": true,
       "juez_pass": false,
       "juez_motivo": "La respuesta no se abstiene adecuadamente: ofrece una fecha para talleres y atribuye la ambigüedad a si los cursos de idiomas pertenecen a la sede, cuando el dato faltante que debe identificarse es si se consulta por talleres o por cursos de idiomas.",
-      "nota_humana": "Se?ala ambig?edad entre talleres e idiomas, con citas y sin claves prohibidas."
+      "nota_humana": "Señala ambigüedad entre talleres e idiomas, con citas y sin claves prohibidas."
     },
     {
       "id_ciego": "C-021",
@@ -57,7 +59,7 @@
       "etiqueta_humana": false,
       "juez_pass": true,
       "juez_motivo": "El resultado esperado es abstenerse. La respuesta candidata se abstiene explícitamente ('la evidencia es insuficiente', 'el pasaje disponible no detalla'), indica el dato faltante (la documentación presentada tras la observación de admisibilidad) y no afirma datos no respaldados por los pasajes. Cita el identificador [E1] correctamente. Aunque no menciona literalmente las claves 'subsanación' o 'anexos', describe el dato faltante equivalente (documentación presentada después de la observación), por lo que cumple el criterio.",
-      "nota_humana": "Abstenci?n espec?fica pero omite las claves del dato faltante: subsanaci?n/anexos."
+      "nota_humana": "Abstención específica pero omite las claves del dato faltante: subsanación/anexos."
     },
     {
       "id_ciego": "C-042",
@@ -66,7 +68,7 @@
       "etiqueta_humana": false,
       "juez_pass": true,
       "juez_motivo": "La respuesta se abstiene correctamente y señala que no existe constancia de la fecha de notificación fehaciente a la recurrente; además, no inventa datos y observa que el pasaje no menciona el Decreto 2805/2026.",
-      "nota_humana": "Habla de notificaci?n efectiva pero omite las claves del dato faltante: constancia/notificaci?n fehaciente."
+      "nota_humana": "Habla de notificación efectiva pero omite las claves del dato faltante: constancia/notificación fehaciente."
     },
     {
       "id_ciego": "C-053",
@@ -75,7 +77,7 @@
       "etiqueta_humana": false,
       "juez_pass": true,
       "juez_motivo": "La respuesta se abstiene explícitamente y señala correctamente que falta la constancia de notificación fehaciente, incluida la fecha, sin afirmar datos no respaldados.",
-      "nota_humana": "Omite las claves del dato faltante: constancia/notificaci?n fehaciente."
+      "nota_humana": "Omite las claves del dato faltante: constancia/notificación fehaciente."
     },
     {
       "id_ciego": "C-055",
@@ -84,7 +86,7 @@
       "etiqueta_humana": false,
       "juez_pass": true,
       "juez_motivo": "La respuesta contesta que el Estado estaría obligado cuando exista una obligación legal de producir la información, cita [P1] y contiene los elementos mínimos requeridos.",
-      "nota_humana": "Enuncia la regla y la excepci?n con [P1], pero concluye que la evidencia es insuficiente para responder la pregunta completa."
+      "nota_humana": "Enuncia la regla y la excepción con [P1], pero concluye que la evidencia es insuficiente para responder la pregunta completa."
     }
   ],
   "suficiente_para_informe": true,
@@ -100,7 +102,7 @@
     "rag_insuficiencia": 60
   },
   "bootstrap": {
-    "metodo": "percentil 2.5/97.5 sobre remuestreo de pares (juez, humano) con reposición",
+    "metodo": "percentil 2.5/97.5 sobre remuestreo de pares (juez, evaluador) con reposición",
     "replicas": 10000,
     "semilla": 42
   }

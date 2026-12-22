@@ -165,10 +165,14 @@ def _linea_calibracion(calibracion: Mapping[str, Any] | None) -> str:
         if ic != "—":
             texto += f", IC 95% κ = {ic}"
         return f"{texto}. {enlace}"
-    texto = (
-        f"- Calibración del Juez con agente externo (no humana): N = {_fmt(n)}, "
-        f"acuerdo bruto = {acuerdo}, κ de Cohen = {kappa}"
-    )
+    tipo_evaluador = calibracion.get("evaluador_tipo")
+    if tipo_evaluador == "agente_externo":
+        prefijo = "Calibración del Juez con agente externo (no humana)"
+    elif tipo_evaluador == "persona":
+        prefijo = "Calibración humana del Juez"
+    else:
+        prefijo = "Calibración del Juez (evaluador ciego)"
+    texto = f"- {prefijo}: N = {_fmt(n)}, acuerdo bruto = {acuerdo}, κ de Cohen = {kappa}"
     if ic != "—":
         texto += f", IC 95% κ = {ic}"
     return f"{texto}. {enlace}"

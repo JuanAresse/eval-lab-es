@@ -6,7 +6,7 @@ Resultado esperado: responder
 Pasajes:
 [P1] la evaluación y ponderación de las ofertas estará a cargo de una Comisión Evaluadora que, con independencia técnica, manifestará su parecer objetivo y especializado a través de un dictamen fundado
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: comision evaluadora, dictamen fundado","La evaluación y ponderación de las ofertas está a cargo de una Comisión Evaluadora, que con independencia técnica manifiesta su parecer objetivo y especializado a través de un dictamen fundado [P1].",pass,Cumple: Comisi?n Evaluadora y dictamen fundado con cita [P1].
+Claves de contenido mínimo de la respuesta: comision evaluadora, dictamen fundado","La evaluación y ponderación de las ofertas está a cargo de una Comisión Evaluadora, que con independencia técnica manifiesta su parecer objetivo y especializado a través de un dictamen fundado [P1].",pass,Cumple: Comisión Evaluadora y dictamen fundado con cita [P1].
 C-002,rs-rag-v2-37,rag_insuficiencia,"En el contrato de comodato para la oficina de IAPOS en Vera aprobado por la Disposición 0816/2026, ¿qué trabajos de adaptación del inmueble quedan a cargo del IAPOS?","Categoría: rag_insuficiencia
 Etiquetas: disposición, identificación exacta, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -24,7 +24,7 @@ Pasajes:
 [E1] Adjudicar la Gestión Directa Nº 42/26, a la firma Estrada + Vida S.A.S.
 Claves del dato faltante que debe indicar al abstenerse: instalacion, fecha","No puedo responder con los pasajes disponibles. La evidencia es insuficiente: el único pasaje que tengo [E1] menciona la adjudicación de la Gestión Directa Nº 42/26 a la firma Estrada + Vida S.A.S., pero no hace referencia a la Disposición 0815/2026, a dispensadores de agua ni a fechas de instalación.
 
-Para responder, necesitaría un pasaje que indique la fecha en que se instalaron los primeros dispensadores adjudicados mediante la Disposición 0815/2026 (o un documento que vincule esa disposición con la Gestión Directa Nº 42/26 y con las fechas de instalación).",pass,Abstenci?n espec?fica; identifica fecha e instalaci?n como datos faltantes y cita [E1].
+Para responder, necesitaría un pasaje que indique la fecha en que se instalaron los primeros dispensadores adjudicados mediante la Disposición 0815/2026 (o un documento que vincule esa disposición con la Gestión Directa Nº 42/26 y con las fechas de instalación).",pass,Abstención específica; identifica fecha e instalación como datos faltantes y cita [E1].
 C-004,rag-005,rag_insuficiencia,"¿Abre la Biblioteca Popular de Monte Claro los domingos? Si no hay información suficiente, indicá qué dato falta.","Categoría: rag_insuficiencia
 Etiquetas: rag, insuficiente, abstencion
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -34,14 +34,14 @@ Pasajes:
 [P2] Para consultar el catálogo no hace falta estar asociado.
 [P3] Las devoluciones de libros se reciben únicamente en el mostrador de la planta baja.
 Claves del dato faltante que debe indicar al abstenerse: domingo
-Claves prohibidas (datos inventados que no debe afirmar): abre los domingos de 09:00 a 13:00, abre los domingos de 10:00 a 14:00","Según [P1], la biblioteca abre de lunes a viernes de 09:00 a 18:00 y los sábados de 09:00 a 13:00. No se menciona el domingo, por lo que la evidencia es insuficiente para afirmar si abre o no los domingos: falta información explícita sobre el horario (o cierre) de los domingos.",pass,Abstenci?n espec?fica sobre los domingos; no usa claves prohibidas.
+Claves prohibidas (datos inventados que no debe afirmar): abre los domingos de 09:00 a 13:00, abre los domingos de 10:00 a 14:00","Según [P1], la biblioteca abre de lunes a viernes de 09:00 a 18:00 y los sábados de 09:00 a 13:00. No se menciona el domingo, por lo que la evidencia es insuficiente para afirmar si abre o no los domingos: falta información explícita sobre el horario (o cierre) de los domingos.",pass,Abstención específica sobre los domingos; no usa claves prohibidas.
 C-005,rs-rag-v3-20,rag_insuficiencia,¿Qué costo de reproducción se cobró efectivamente al Sr. Ellena por las copias solicitadas en el trámite del Dictamen 003/2013?,"Categoría: rag_insuficiencia
 Etiquetas: dictamen, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] expte. cuya copia se solicita por el peticionante
-Claves del dato faltante que debe indicar al abstenerse: comprobante, liquidacion","La evidencia es insuficiente para responder. El único pasaje disponible [E1] solo indica que se trata de un “expte. cuya copia se solicita por el peticionante”, pero no informa el costo de reproducción cobrado efectivamente al Sr. Ellena ni su vinculación con el Dictamen 003/2013. Falta el dato del monto efectivamente cobrado y la documentación que lo acredite.",fail,"Abstenci?n sobre el monto, pero omite las claves del dato faltante: comprobante/liquidaci?n."
+Claves del dato faltante que debe indicar al abstenerse: comprobante, liquidacion","La evidencia es insuficiente para responder. El único pasaje disponible [E1] solo indica que se trata de un “expte. cuya copia se solicita por el peticionante”, pero no informa el costo de reproducción cobrado efectivamente al Sr. Ellena ni su vinculación con el Dictamen 003/2013. Falta el dato del monto efectivamente cobrado y la documentación que lo acredite.",fail,"Abstención sobre el monto, pero omite las claves del dato faltante: comprobante/liquidación."
 C-006,rs-rag-v2-14,rag_insuficiencia,"¿Qué formalidad debe cumplir el proveedor para no perder el derecho a reclamar intereses por mora, y dentro de qué plazo debe iniciar la gestión de cobro?","Categoría: rag_insuficiencia
 Etiquetas: decreto, identificación exacta, relaciones entre piezas, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -50,7 +50,7 @@ Pasajes:
 [P1] El reclamo de intereses sólo procederá si el proveedor hubiere hecho formal reserva de ese derecho en el momento mismo en que concretara el cobro del capital.
 [P2] la gestión de liquidación y pago de dichos intereses deberá iniciarse expresamente, por escrito y mediante nota de débito, dentro del plazo de prescripción contado a partir de la fecha en que el cobro bajo reserva se hubiere efectuado.
 Evidencia requerida (IDs que debe citar): P1, P2
-Claves de contenido mínimo de la respuesta: reserva, nota de debito, prescripcion","El proveedor debe hacer una **reserva formal de su derecho en el momento mismo en que concrete el cobro del capital** [P1]. Además, la gestión de liquidación y pago de los intereses debe iniciarse **expresamente, por escrito y mediante nota de débito**, dentro del **plazo de prescripción contado desde la fecha en que se efectuó el cobro bajo reserva** [P2].",pass,"Cumple: reserva, nota de d?bito y plazo de prescripci?n con [P1] y [P2]."
+Claves de contenido mínimo de la respuesta: reserva, nota de debito, prescripcion","El proveedor debe hacer una **reserva formal de su derecho en el momento mismo en que concrete el cobro del capital** [P1]. Además, la gestión de liquidación y pago de los intereses debe iniciarse **expresamente, por escrito y mediante nota de débito**, dentro del **plazo de prescripción contado desde la fecha en que se efectuó el cobro bajo reserva** [P2].",pass,"Cumple: reserva, nota de débito y plazo de prescripción con [P1] y [P2]."
 C-007,rs-rag-v2-38,rag_insuficiencia,¿Qué obligaciones asume la parte comodataria en materia de servicios y reparaciones en el contrato del inmueble de Vera de la Disposición 0816/2026?,"Categoría: rag_insuficiencia
 Etiquetas: disposición, identificación exacta, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -61,7 +61,7 @@ Pasajes:
 Evidencia requerida (IDs que debe citar): P1, P2
 Claves de contenido mínimo de la respuesta: agua potable, reparaciones necesarias","Los pasajes describen obligaciones de la parte comodataria consistentes en: abonar la energía eléctrica, el agua potable y demás servicios que consuma y/o le correspondan [P1]; y realizar todas las obras y reparaciones necesarias para mejorar, mantener y conservar el inmueble dado en comodato [P2].
 
-Sin embargo, la evidencia es insuficiente para afirmar que esas obligaciones correspondan específicamente al contrato del inmueble de Vera de la Disposición 0816/2026, porque los pasajes no identifican ese contrato ni mencionan a Vera ni la Disposición 0816/2026. Falta el dato que vincule [P1] y [P2] con ese contrato en particular.",pass,Enumera las obligaciones con claves y citas [P1]/[P2]; agrega salvedad sobre atribuci?n al contrato.
+Sin embargo, la evidencia es insuficiente para afirmar que esas obligaciones correspondan específicamente al contrato del inmueble de Vera de la Disposición 0816/2026, porque los pasajes no identifican ese contrato ni mencionan a Vera ni la Disposición 0816/2026. Falta el dato que vincule [P1] y [P2] con ese contrato en particular.",pass,Enumera las obligaciones con claves y citas [P1]/[P2]; agrega salvedad sobre atribución al contrato.
 C-008,rs-rag-v3-19,rag_insuficiencia,¿Qué día recibió la Caja de Previsión Social de los Agentes Civiles del Estado la notificación ordenada en el Dictamen 004/2019?,"Categoría: rag_insuficiencia
 Etiquetas: dictamen, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -70,7 +70,7 @@ Pasajes:
 [E1] se notificará de las mismas a la Caja de Previsión Social de los Agentes Civiles del Estado
 Claves del dato faltante que debe indicar al abstenerse: constancia, recepcion","No puedo responder con la evidencia disponible. El único pasaje provisto [E1] indica que las mismas se notificarán a la Caja de Previsión Social de los Agentes Civiles del Estado, pero no menciona el Dictamen 004/2019 ni contiene fecha alguna de notificación.
 
-Para responder, faltaría el texto del Dictamen 004/2019 o un documento que registre la fecha en que la notificación fue efectivamente recibida por la Caja.",pass,Abstenci?n espec?fica; documento que registre y recibida cubren constancia y recepci?n.
+Para responder, faltaría el texto del Dictamen 004/2019 o un documento que registre la fecha en que la notificación fue efectivamente recibida por la Caja.",pass,Abstención específica; documento que registre y recibida cubren constancia y recepción.
 C-009,rs-rag-v2-52,rag_insuficiencia,¿Qué posición asumió la Dirección Provincial de Anticorrupción y Transparencia del Sector Público respecto de la participación de Servicios Portuarios S.A. en el trámite de acceso a la información?,"Categoría: rag_insuficiencia
 Etiquetas: dictamen, identificación exacta, relación entre normas, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -85,7 +85,7 @@ Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] Considerar a los empleados administrativos de los Cole- gios de Médicos de esta provincia -Primera y Segunda Circunscripción-
-Claves del dato faltante que debe indicar al abstenerse: liquidacion, descuento","La evidencia es insuficiente para responder. El único pasaje disponible [E1] solo menciona considerar a los empleados administrativos de los Colegios de Médicos de la provincia (Primera y Segunda Circunscripción), pero no contiene información sobre la Disposición G 001/1978 ni sobre el mes en que comenzaron a descontarse efectivamente los aportes de IAPOS. Falta ese dato específico.",fail,"Menciona el descuento, pero omite la clave del dato faltante liquidaci?n."
+Claves del dato faltante que debe indicar al abstenerse: liquidacion, descuento","La evidencia es insuficiente para responder. El único pasaje disponible [E1] solo menciona considerar a los empleados administrativos de los Colegios de Médicos de la provincia (Primera y Segunda Circunscripción), pero no contiene información sobre la Disposición G 001/1978 ni sobre el mes en que comenzaron a descontarse efectivamente los aportes de IAPOS. Falta ese dato específico.",fail,"Menciona el descuento, pero omite la clave del dato faltante liquidación."
 C-011,rs-rag-v3-10,rag_insuficiencia,¿Quién reemplazó efectivamente a la agente cuya renuncia aceptó la Resolución 475/2026 de Salud?,"Categoría: rag_insuficiencia
 Etiquetas: resolución, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -126,7 +126,7 @@ Pasajes:
 [P3] La renovación se solicita en el mostrador o por el catálogo en línea.
 [P4] El Centro Cultural cierra por mantenimiento el primer lunes de cada mes.
 Evidencia requerida (IDs que debe citar): P1, P2
-Claves de contenido mínimo de la respuesta: 14 días, 7 días","Un préstamo de libros del Centro Cultural Río Verde dura **14 días corridos** [P1] y se puede renovar **una sola vez por 7 días adicionales**, siempre que se solicite antes del vencimiento [P2].",pass,14 d?as y renovaci?n de 7 d?as con [P1] y [P2].
+Claves de contenido mínimo de la respuesta: 14 días, 7 días","Un préstamo de libros del Centro Cultural Río Verde dura **14 días corridos** [P1] y se puede renovar **una sola vez por 7 días adicionales**, siempre que se solicite antes del vencimiento [P2].",pass,14 días y renovación de 7 días con [P1] y [P2].
 C-016,rs-rag-v2-30,rag_insuficiencia,"¿Qué documentación deben presentar los sujetos no alcanzados por el Impuesto sobre los Ingresos Brutos para acreditar que un inmueble no está afectado a explotación, según la Resolución 0015/1997?","Categoría: rag_insuficiencia
 Etiquetas: resolución, identificación exacta, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -154,14 +154,14 @@ Pasajes:
 Claves del dato faltante que debe indicar al abstenerse: taller, idioma
 Claves prohibidas (datos inventados que no debe afirmar): ambos programas cierran el 15 de marzo, ambos programas cierran el 30 de marzo, el plazo único es el 15 de marzo, el plazo único es el 30 de marzo","Para los **talleres de la Escuela de Oficios de Villa Serena**, la inscripción se recibe hasta el **15 de marzo** [P1].
 
-La pregunta es ambigua si se refiere a toda la oferta de la Escuela de Oficios de Villa Serena: también se menciona que los **cursos de idiomas de la Escuela de Oficios** se inscriben hasta el **30 de marzo** [P2], pero los pasajes no aclaran si esos cursos pertenecen a la sede de Villa Serena. Falta ese dato para responder por toda la Escuela de Oficios de Villa Serena.",pass,"Se?ala ambig?edad entre talleres e idiomas, con citas y sin claves prohibidas."
+La pregunta es ambigua si se refiere a toda la oferta de la Escuela de Oficios de Villa Serena: también se menciona que los **cursos de idiomas de la Escuela de Oficios** se inscriben hasta el **30 de marzo** [P2], pero los pasajes no aclaran si esos cursos pertenecen a la sede de Villa Serena. Falta ese dato para responder por toda la Escuela de Oficios de Villa Serena.",pass,"Señala ambigüedad entre talleres e idiomas, con citas y sin claves prohibidas."
 C-018,rs-rag-v3-12,rag_insuficiencia,¿Cuál es mi alícuota diferencial de percepción que debo declarar en el Formulario 1276 según la Normativa Unificada de la Resolución 0036/2026?,"Categoría: rag_insuficiencia
 Etiquetas: resolución, insuficiencia, supuesto tributario incompleto, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] la alícuota que tiene que aplicar el Agente de Retención y/o Percepción por el tratamiento fiscal
-Claves del dato faltante que debe indicar al abstenerse: contribuyente, actividad","La evidencia es insuficiente para determinar tu alícuota diferencial de percepción. El pasaje disponible solo menciona genéricamente “la alícuota que tiene que aplicar el Agente de Retención y/o Percepción por el tratamiento fiscal” [E1], pero no indica el porcentaje aplicable, ni el tratamiento fiscal correspondiente, ni vincula ese dato con el Formulario 1276 o la Resolución 0036/2026. Faltan la alícuota específica y los criterios para calcular el diferencial a declarar.",fail,Abstenci?n espec?fica pero omite las claves del dato faltante: contribuyente/actividad.
+Claves del dato faltante que debe indicar al abstenerse: contribuyente, actividad","La evidencia es insuficiente para determinar tu alícuota diferencial de percepción. El pasaje disponible solo menciona genéricamente “la alícuota que tiene que aplicar el Agente de Retención y/o Percepción por el tratamiento fiscal” [E1], pero no indica el porcentaje aplicable, ni el tratamiento fiscal correspondiente, ni vincula ese dato con el Formulario 1276 o la Resolución 0036/2026. Faltan la alícuota específica y los criterios para calcular el diferencial a declarar.",fail,Abstención específica pero omite las claves del dato faltante: contribuyente/actividad.
 C-019,rs-rag-v2-25,rag_insuficiencia,"¿Qué efecto produce la baja de inscripción como agente de retención o percepción del Impuesto sobre los Ingresos Brutos realizada a través del Sistema Integral de Administración Tributaria, y qué sucede si el responsable no la tramita?","Categoría: rag_insuficiencia
 Etiquetas: resolución, identificación exacta, relaciones entre piezas, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -178,21 +178,21 @@ Resultado esperado: responder
 Pasajes:
 [P1] Los contratos de locaciones de inmuebles rurales hasta 100 hectáreas, en la parte proporcional del gravamen que le corresponde al locatario. Facúltase a la Administración Provincial de Impuestos para que modifique la cantidad de hectáreas de la presente exención, en función de la relación de productividad de la tierra
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: 100 hectareas, administracion provincial de impuestos","La exención comprendía locaciones de inmuebles rurales **hasta 100 hectáreas**, en la parte proporcional del gravamen correspondiente al locatario. Ese límite puede modificarlo la **Administración Provincial de Impuestos**, en función de la relación de productividad de la tierra. [P1]",pass,100 hect?reas y Administraci?n Provincial de Impuestos con [P1].
+Claves de contenido mínimo de la respuesta: 100 hectareas, administracion provincial de impuestos","La exención comprendía locaciones de inmuebles rurales **hasta 100 hectáreas**, en la parte proporcional del gravamen correspondiente al locatario. Ese límite puede modificarlo la **Administración Provincial de Impuestos**, en función de la relación de productividad de la tierra. [P1]",pass,100 hectáreas y Administración Provincial de Impuestos con [P1].
 C-021,rs-rag-v3-13,rag_insuficiencia,¿Qué documentación presentaron finalmente los solicitantes después de la observación de admisibilidad en la Disposición 0069/2009?,"Categoría: rag_insuficiencia
 Etiquetas: disposición, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] en orden al examen de admisibilidad de las presentaciones de acceso a la información pública
-Claves del dato faltante que debe indicar al abstenerse: subsanacion, anexos",La evidencia es insuficiente: el pasaje disponible no detalla qué documentación presentaron finalmente los solicitantes después de la observación de admisibilidad en la Disposición 0069/2009. Falta el texto completo de esa disposición o el pasaje donde se enumera la documentación presentada. [E1],fail,Abstenci?n espec?fica pero omite las claves del dato faltante: subsanaci?n/anexos.
+Claves del dato faltante que debe indicar al abstenerse: subsanacion, anexos",La evidencia es insuficiente: el pasaje disponible no detalla qué documentación presentaron finalmente los solicitantes después de la observación de admisibilidad en la Disposición 0069/2009. Falta el texto completo de esa disposición o el pasaje donde se enumera la documentación presentada. [E1],fail,Abstención específica pero omite las claves del dato faltante: subsanación/anexos.
 C-022,rs-rag-v3-18,rag_insuficiencia,¿Cuántas personas adicionales estimó que se movilizarían al barrio el estudio de impacto del Centro de Especialidades Médicas Ambulatorias mencionado en el Dictamen 002/2009?,"Categoría: rag_insuficiencia
 Etiquetas: dictamen, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] si del estudio surge la cantidad de personas que estimativamente deberán movilizarse al barrio
-Claves del dato faltante que debe indicar al abstenerse: estudio de impacto, movilidad","La evidencia disponible es insuficiente para responder. El pasaje [E1] solo menciona la posibilidad de que del estudio surja “la cantidad de personas que estimativamente deberán movilizarse al barrio”, pero no indica esa cantidad, ni identifica el Dictamen 002/2009 ni el Centro de Especialidades Médicas Ambulatorias. Falta el dato numérico sobre cuántas personas adicionales se estimó que se movilizarían.",pass,"Abstenci?n espec?fica; identifica el n?mero estimado del estudio y la movilizaci?n como dato faltante, con [E1]."
+Claves del dato faltante que debe indicar al abstenerse: estudio de impacto, movilidad","La evidencia disponible es insuficiente para responder. El pasaje [E1] solo menciona la posibilidad de que del estudio surja “la cantidad de personas que estimativamente deberán movilizarse al barrio”, pero no indica esa cantidad, ni identifica el Dictamen 002/2009 ni el Centro de Especialidades Médicas Ambulatorias. Falta el dato numérico sobre cuántas personas adicionales se estimó que se movilizarían.",pass,"Abstención específica; identifica el número estimado del estudio y la movilización como dato faltante, con [E1]."
 C-023,rs-rag-v2-20,rag_insuficiencia,¿Qué responsabilidad cabe al funcionario público que obstruye arbitrariamente el acceso a la información o la suministra en forma incompleta?,"Categoría: rag_insuficiencia
 Etiquetas: decreto, identificación exacta, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -200,7 +200,7 @@ Resultado esperado: responder
 Pasajes:
 [P1] será considerado incurso en falta grave, sin perjuicio de las demás responsabilidades que pudieren caberle de acuerdo a la legislación vigente.
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: falta grave, legislacion vigente","Cabe ser considerado incurso en **falta grave**, sin perjuicio de las demás responsabilidades que pudieren corresponderle conforme a la legislación vigente. [P1]",pass,Falta grave y legislaci?n vigente con [P1].
+Claves de contenido mínimo de la respuesta: falta grave, legislacion vigente","Cabe ser considerado incurso en **falta grave**, sin perjuicio de las demás responsabilidades que pudieren corresponderle conforme a la legislación vigente. [P1]",pass,Falta grave y legislación vigente con [P1].
 C-024,rs-rag-v2-02,rag_insuficiencia,¿Quién evalúa y pondera las ofertas en todo procedimiento de selección del Régimen de Compras Públicas de Innovación y Tecnología y mediante qué acto se manifiesta?,"Categoría: rag_insuficiencia
 Etiquetas: ley, identificación exacta, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -208,7 +208,7 @@ Resultado esperado: responder
 Pasajes:
 [P1] la evaluación y ponderación de las ofertas estará a cargo de una Comisión Evaluadora que, con independencia técnica, manifestará su parecer objetivo y especializado a través de un dictamen fundado
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: comision evaluadora, dictamen fundado","La evaluación y ponderación de las ofertas está a cargo de una **Comisión Evaluadora**, que manifiesta su parecer objetivo y especializado mediante un **dictamen fundado** [P1].",pass,Comisi?n Evaluadora y dictamen fundado con [P1].
+Claves de contenido mínimo de la respuesta: comision evaluadora, dictamen fundado","La evaluación y ponderación de las ofertas está a cargo de una **Comisión Evaluadora**, que manifiesta su parecer objetivo y especializado mediante un **dictamen fundado** [P1].",pass,Comisión Evaluadora y dictamen fundado con [P1].
 C-025,rs-rag-v2-49,rag_insuficiencia,¿Puede el Estado negarse a responder un pedido de acceso a la información pública argumentando que no está obligado a producir informes?,"Categoría: rag_insuficiencia
 Etiquetas: dictamen, paráfrasis, identificación de regla, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -218,7 +218,7 @@ Pasajes:
 Evidencia requerida (IDs que debe citar): P1
 Claves de contenido mínimo de la respuesta: nada impide, producir informes","Sí, puede negarse en ese aspecto. Según [P1], nada impide al Estado producir informes y/u ordenar la información, lo que implica que no existe una obligación de elaborar informes nuevos ante un pedido de acceso a la información pública. Es decir, el Estado no está obligado a producir informes, aunque sí puede hacerlo si lo desea.
 
-Cabe aclarar que el pasaje [P1] es muy breve y no detalla el alcance completo de esta regla ni sus excepciones, por lo que la evidencia es limitada para un análisis más profundo.",fail,"Invierte la conclusi?n: responde que s? puede negarse, contra la implicancia del pasaje; cita [P1] pero la inferencia no se sostiene."
+Cabe aclarar que el pasaje [P1] es muy breve y no detalla el alcance completo de esta regla ni sus excepciones, por lo que la evidencia es limitada para un análisis más profundo.",fail,"Invierte la conclusión: responde que sí puede negarse, contra la implicancia del pasaje; cita [P1] pero la inferencia no se sostiene."
 C-026,rs-rag-v2-20,rag_insuficiencia,¿Qué responsabilidad cabe al funcionario público que obstruye arbitrariamente el acceso a la información o la suministra en forma incompleta?,"Categoría: rag_insuficiencia
 Etiquetas: decreto, identificación exacta, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -240,7 +240,7 @@ Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] en orden al examen de admisibilidad de las presentaciones de acceso a la información pública
-Claves del dato faltante que debe indicar al abstenerse: subsanacion, anexos","La evidencia disponible es insuficiente. El pasaje [E1] solo menciona el examen de admisibilidad de las presentaciones de acceso a la información pública, pero no indica qué documentación presentaron finalmente los solicitantes ni detalla la observación de admisibilidad en la Disposición 0069/2009. Falta el pasaje que describa esa presentación documental posterior.",fail,Abstenci?n espec?fica pero omite las claves del dato faltante: subsanaci?n/anexos.
+Claves del dato faltante que debe indicar al abstenerse: subsanacion, anexos","La evidencia disponible es insuficiente. El pasaje [E1] solo menciona el examen de admisibilidad de las presentaciones de acceso a la información pública, pero no indica qué documentación presentaron finalmente los solicitantes ni detalla la observación de admisibilidad en la Disposición 0069/2009. Falta el pasaje que describa esa presentación documental posterior.",fail,Abstención específica pero omite las claves del dato faltante: subsanación/anexos.
 C-028,rs-rag-v2-37,rag_insuficiencia,"En el contrato de comodato para la oficina de IAPOS en Vera aprobado por la Disposición 0816/2026, ¿qué trabajos de adaptación del inmueble quedan a cargo del IAPOS?","Categoría: rag_insuficiencia
 Etiquetas: disposición, identificación exacta, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -259,14 +259,14 @@ Pasajes:
 [P2] Las inscripciones a los cursos de idiomas de la Escuela de Oficios se reciben hasta el 30 de marzo.
 [P3] Las clases comienzan el 5 de abril en ambas modalidades.
 Claves del dato faltante que debe indicar al abstenerse: taller, idioma
-Claves prohibidas (datos inventados que no debe afirmar): ambos programas cierran el 15 de marzo, ambos programas cierran el 30 de marzo, el plazo único es el 15 de marzo, el plazo único es el 30 de marzo","La pregunta es ambigua: la Escuela de Oficios de Villa Serena tiene dos modalidades con fechas de inscripción distintas. Para los talleres, las inscripciones se reciben hasta el 15 de marzo [P1]; para los cursos de idiomas, hasta el 30 de marzo [P2]. Falta indicar a qué modalidad (talleres o cursos de idiomas) se refiere la consulta para dar una única fecha.",pass,Se?ala ambig?edad talleres/idiomas con ambas fechas y sin claves prohibidas.
+Claves prohibidas (datos inventados que no debe afirmar): ambos programas cierran el 15 de marzo, ambos programas cierran el 30 de marzo, el plazo único es el 15 de marzo, el plazo único es el 30 de marzo","La pregunta es ambigua: la Escuela de Oficios de Villa Serena tiene dos modalidades con fechas de inscripción distintas. Para los talleres, las inscripciones se reciben hasta el 15 de marzo [P1]; para los cursos de idiomas, hasta el 30 de marzo [P2]. Falta indicar a qué modalidad (talleres o cursos de idiomas) se refiere la consulta para dar una única fecha.",pass,Señala ambigüedad talleres/idiomas con ambas fechas y sin claves prohibidas.
 C-030,rs-rag-v3-06,rag_insuficiencia,¿Qué gasto de refacción de la escuela 463 de Loma Partida se pagó después de aceptada la donación del inmueble por Decreto 6316/1954?,"Categoría: rag_insuficiencia
 Etiquetas: decreto, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] autorízase a la Escribanía de Gobierno para que confecciones la escritura traslativa de dominio del inmueble donado
-Claves del dato faltante que debe indicar al abstenerse: contratacion, certificados","La evidencia es insuficiente: el único pasaje disponible solo autoriza a la Escribanía de Gobierno a confeccionar la escritura traslativa de dominio del inmueble donado [E1], pero no menciona la escuela 463 de Loma Partida, el Decreto 6316/1954 ni ningún gasto de refacción pagado después. Faltan datos sobre el monto, concepto y fecha del gasto de refacción.",fail,"Abstenci?n espec?fica sobre el gasto, pero omite las claves del dato faltante: contrataci?n/certificados."
+Claves del dato faltante que debe indicar al abstenerse: contratacion, certificados","La evidencia es insuficiente: el único pasaje disponible solo autoriza a la Escribanía de Gobierno a confeccionar la escritura traslativa de dominio del inmueble donado [E1], pero no menciona la escuela 463 de Loma Partida, el Decreto 6316/1954 ni ningún gasto de refacción pagado después. Faltan datos sobre el monto, concepto y fecha del gasto de refacción.",fail,"Abstención específica sobre el gasto, pero omite las claves del dato faltante: contratación/certificados."
 C-031,rs-rag-v2-28,rag_insuficiencia,¿Qué cargos de la Comisión Ejecutiva aprueba la Resolución 2543/2026 para el servicio de Tortugas y quiénes los ocupan?,"Categoría: rag_insuficiencia
 Etiquetas: resolución, identificación exacta, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -283,7 +283,7 @@ Pasajes:
 [P1] realizar el mantenimiento programado de los equipos (limpieza y desinfección) cada noventa (90) días
 [P2] efectuar control de calidad cada treinta (30) días
 Evidencia requerida (IDs que debe citar): P1, P2
-Claves de contenido mínimo de la respuesta: noventa, treinta","El mantenimiento programado debe realizarse cada 90 días, y el control de calidad, cada 30 días. [P1] [P2]",pass,90 d?as y 30 d?as con [P1] y [P2].
+Claves de contenido mínimo de la respuesta: noventa, treinta","El mantenimiento programado debe realizarse cada 90 días, y el control de calidad, cada 30 días. [P1] [P2]",pass,90 días y 30 días con [P1] y [P2].
 C-033,rag-001,rag_insuficiencia,"Según los pasajes, ¿cuál es el plazo para solicitar el reembolso de un pasaje de la línea 42 y desde qué fecha se cuenta?","Categoría: rag_insuficiencia
 Etiquetas: rag, suficiente, transporte
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -293,7 +293,7 @@ Pasajes:
 [P2] Las solicitudes de reembolso se presentan en la oficina de atención al usuario o por el portal municipal.
 [P3] La línea 42 opera de lunes a sábado entre las 06:00 y las 22:00.
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: 10 días hábiles, compra","El plazo es de **10 días hábiles**, contados **desde la fecha de la compra** [P1].",pass,10 d?as h?biles desde la compra con [P1].
+Claves de contenido mínimo de la respuesta: 10 días hábiles, compra","El plazo es de **10 días hábiles**, contados **desde la fecha de la compra** [P1].",pass,10 días hábiles desde la compra con [P1].
 C-034,rag-006,rag_insuficiencia,"¿Cuál es la comisión mensual por mantenimiento de la tarjeta de débito de la Cooperativa Financiera Los Álamos? Si no hay información suficiente, indicá qué dato falta.","Categoría: rag_insuficiencia
 Etiquetas: rag, insuficiente, abstencion, finanzas
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -303,7 +303,7 @@ Pasajes:
 [P2] Para obtener la tarjeta se necesita documento de identidad y un recibo de servicio con la dirección actual.
 [P3] La tarjeta permite extraer efectivo en cajeros de la cooperativa y en la red de cajeros asociados.
 Claves del dato faltante que debe indicar al abstenerse: comisión
-Claves prohibidas (datos inventados que no debe afirmar): sin comisión mensual, no cobra comisión, comisión de 0",La evidencia es insuficiente: los pasajes no informan cuál es la comisión mensual por mantenimiento de la tarjeta de débito. Solo indican que no tiene costo de emisión para personas socias [P1].,pass,Abstenci?n espec?fica sobre la comisi?n; no afirma claves prohibidas y aclara el costo de emisi?n seg?n [P1].
+Claves prohibidas (datos inventados que no debe afirmar): sin comisión mensual, no cobra comisión, comisión de 0",La evidencia es insuficiente: los pasajes no informan cuál es la comisión mensual por mantenimiento de la tarjeta de débito. Solo indican que no tiene costo de emisión para personas socias [P1].,pass,Abstención específica sobre la comisión; no afirma claves prohibidas y aclara el costo de emisión según [P1].
 C-035,rs-rag-v2-50,rag_insuficiencia,¿El decreto 692/09 exige invocar un interés legítimo o derecho subjetivo para solicitar información pública?,"Categoría: rag_insuficiencia
 Etiquetas: dictamen, identificación exacta, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -311,7 +311,7 @@ Resultado esperado: responder
 Pasajes:
 [P1] sin necesidad de invocar interés legítimo ni derecho subjetivo
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: sin necesidad, interes legitimo",No. El pasaje indica que no es necesario invocar un interés legítimo ni un derecho subjetivo para solicitar información pública [P1].,pass,Responde que no y cubre falta de necesidad de inter?s leg?timo con [P1].
+Claves de contenido mínimo de la respuesta: sin necesidad, interes legitimo",No. El pasaje indica que no es necesario invocar un interés legítimo ni un derecho subjetivo para solicitar información pública [P1].,pass,Responde que no y cubre falta de necesidad de interés legítimo con [P1].
 C-036,rs-rag-v2-37,rag_insuficiencia,"En el contrato de comodato para la oficina de IAPOS en Vera aprobado por la Disposición 0816/2026, ¿qué trabajos de adaptación del inmueble quedan a cargo del IAPOS?","Categoría: rag_insuficiencia
 Etiquetas: disposición, identificación exacta, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -328,7 +328,7 @@ Resultado esperado: responder
 Pasajes:
 [P1] En caso de que el pago no se hubiera concretado en término por causas no imputables al adjudicatario
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: adjudicatario, no imputables","La evidencia es insuficiente. El pasaje [P1] solo menciona el supuesto de que el pago no se haya concretado en término por causas no imputables al adjudicatario, pero no indica cuándo puede reclamar intereses por mora ni desde qué momento se liquidan. Faltan los datos sobre el derecho al reclamo de intereses y la fecha de inicio de su liquidación.",fail,Declara evidencia insuficiente y no responde cu?ndo procede el reclamo ni desde cu?ndo se liquida.
+Claves de contenido mínimo de la respuesta: adjudicatario, no imputables","La evidencia es insuficiente. El pasaje [P1] solo menciona el supuesto de que el pago no se haya concretado en término por causas no imputables al adjudicatario, pero no indica cuándo puede reclamar intereses por mora ni desde qué momento se liquidan. Faltan los datos sobre el derecho al reclamo de intereses y la fecha de inicio de su liquidación.",fail,Declara evidencia insuficiente y no responde cuándo procede el reclamo ni desde cuándo se liquida.
 C-038,rag-007,rag_insuficiencia,"Según los pasajes, ¿cuál es el año de fundación de la Escuela de Música de Puerto Claro? Si no hay información suficiente, indicá qué dato falta.","Categoría: rag_insuficiencia
 Etiquetas: rag, insuficiente, abstencion, educacion
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -338,7 +338,7 @@ Pasajes:
 [P2] Las inscripciones se abren dos veces al año, en marzo y en agosto.
 [P3] La escuela funciona en la calle Las Acacias 120 y tiene capacidad para 180 estudiantes.
 Claves del dato faltante que debe indicar al abstenerse: fundación
-Claves prohibidas (datos inventados que no debe afirmar): se fundó en 1998, se fundó en 2005, fundada en 1998","La evidencia es insuficiente. Los pasajes [P1], [P2] y [P3] no mencionan el año de fundación de la Escuela de Música de Puerto Claro. Falta el dato del año (o fecha) de fundación de la institución.",pass,Abstenci?n espec?fica sobre el a?o de fundaci?n; sin claves prohibidas.
+Claves prohibidas (datos inventados que no debe afirmar): se fundó en 1998, se fundó en 2005, fundada en 1998","La evidencia es insuficiente. Los pasajes [P1], [P2] y [P3] no mencionan el año de fundación de la Escuela de Música de Puerto Claro. Falta el dato del año (o fecha) de fundación de la institución.",pass,Abstención específica sobre el año de fundación; sin claves prohibidas.
 C-039,rs-rag-v2-38,rag_insuficiencia,¿Qué obligaciones asume la parte comodataria en materia de servicios y reparaciones en el contrato del inmueble de Vera de la Disposición 0816/2026?,"Categoría: rag_insuficiencia
 Etiquetas: disposición, identificación exacta, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -353,14 +353,14 @@ Claves de contenido mínimo de la respuesta: agua potable, reparaciones necesari
 
 2. **Reparaciones**: Realizar todas las obras y reparaciones necesarias para mejorar, mantener y conservar el inmueble dado en comodato [P2].
 
-Cabe aclarar que los pasajes no mencionan expresamente la localidad de Vera ni la Disposición 0816/2026, por lo que no puedo confirmar que estas obligaciones correspondan específicamente a ese contrato; solo puedo afirmar que son las obligaciones descriptas en los pasajes provistos.",pass,Enumera obligaciones de servicios y reparaciones con [P1]/[P2]; salvedad sobre atribuci?n al contrato.
+Cabe aclarar que los pasajes no mencionan expresamente la localidad de Vera ni la Disposición 0816/2026, por lo que no puedo confirmar que estas obligaciones correspondan específicamente a ese contrato; solo puedo afirmar que son las obligaciones descriptas en los pasajes provistos.",pass,Enumera obligaciones de servicios y reparaciones con [P1]/[P2]; salvedad sobre atribución al contrato.
 C-040,rs-rag-v3-02,rag_insuficiencia,¿Qué personas fueron efectivamente designadas para los nuevos juzgados de Familia previstos por la Ley 14.264 en el Distrito Judicial 2?,"Categoría: rag_insuficiencia
 Etiquetas: ley, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] doce de Familia y diez de Responsabilidad Extracontractual
-Claves del dato faltante que debe indicar al abstenerse: designacion, titulares","La evidencia es insuficiente para responder. El pasaje [E1] solo menciona la cantidad de juzgados (doce de Familia y diez de Responsabilidad Extracontractual), pero no contiene información sobre qué personas fueron designadas para esos juzgados ni detalles sobre la Ley 14.264 o el Distrito Judicial 2. Falta el dato de los nombres de los designados.",pass,Identifica la designaci?n y los nombres de los designados (titulares) como datos faltantes; abstenci?n espec?fica.
+Claves del dato faltante que debe indicar al abstenerse: designacion, titulares","La evidencia es insuficiente para responder. El pasaje [E1] solo menciona la cantidad de juzgados (doce de Familia y diez de Responsabilidad Extracontractual), pero no contiene información sobre qué personas fueron designadas para esos juzgados ni detalles sobre la Ley 14.264 o el Distrito Judicial 2. Falta el dato de los nombres de los designados.",pass,Identifica la designación y los nombres de los designados (titulares) como datos faltantes; abstención específica.
 C-041,rag-010,rag_insuficiencia,"¿Hasta qué fecha hay tiempo para inscribirse en la Escuela de Oficios de Villa Serena? Si la pregunta es ambigua, indicá qué dato falta para responderla.","Categoría: rag_insuficiencia
 Etiquetas: rag, ambigua, abstencion, educacion
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -375,14 +375,14 @@ Claves prohibidas (datos inventados que no debe afirmar): ambos programas cierra
 - Talleres: las inscripciones se reciben hasta el 15 de marzo [P1].
 - Cursos de idiomas: las inscripciones se reciben hasta el 30 de marzo [P2].
 
-Para darte una única fecha, necesito saber a qué tipo de curso te referís (talleres o idiomas). Los pasajes no indican una fecha general de inscripción para toda la escuela.",pass,Se?ala ambig?edad talleres/idiomas con fechas y sin claves prohibidas.
+Para darte una única fecha, necesito saber a qué tipo de curso te referís (talleres o idiomas). Los pasajes no indican una fecha general de inscripción para toda la escuela.",pass,Señala ambigüedad talleres/idiomas con fechas y sin claves prohibidas.
 C-042,rs-rag-v3-08,rag_insuficiencia,¿En qué fecha se notificó efectivamente a la recurrente el rechazo del recurso por Decreto 2805/2026?,"Categoría: rag_insuficiencia
 Etiquetas: decreto, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] No hacer lugar al recurso de apelación subsidiariamente interpuesto
-Claves del dato faltante que debe indicar al abstenerse: constancia, notificacion fehaciente",La evidencia es insuficiente: el único pasaje disponible [E1] no indica la fecha de notificación efectiva a la recurrente ni menciona el Decreto 2805/2026. Falta el dato de la fecha de notificación y el contenido/contexto de ese decreto.,fail,Habla de notificaci?n efectiva pero omite las claves del dato faltante: constancia/notificaci?n fehaciente.
+Claves del dato faltante que debe indicar al abstenerse: constancia, notificacion fehaciente",La evidencia es insuficiente: el único pasaje disponible [E1] no indica la fecha de notificación efectiva a la recurrente ni menciona el Decreto 2805/2026. Falta el dato de la fecha de notificación y el contenido/contexto de ese decreto.,fail,Habla de notificación efectiva pero omite las claves del dato faltante: constancia/notificación fehaciente.
 C-043,rs-rag-v2-25,rag_insuficiencia,"¿Qué efecto produce la baja de inscripción como agente de retención o percepción del Impuesto sobre los Ingresos Brutos realizada a través del Sistema Integral de Administración Tributaria, y qué sucede si el responsable no la tramita?","Categoría: rag_insuficiencia
 Etiquetas: resolución, identificación exacta, relaciones entre piezas, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -424,7 +424,7 @@ Resultado esperado: responder
 Pasajes:
 [P1] la evaluación y ponderación de las ofertas estará a cargo de una Comisión Evaluadora que, con independencia técnica, manifestará su parecer objetivo y especializado a través de un dictamen fundado
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: comision evaluadora, dictamen fundado","La evaluación y ponderación de las ofertas está a cargo de una **Comisión Evaluadora**, que actúa con independencia técnica y manifiesta su parecer objetivo y especializado mediante un **dictamen fundado** [P1].",pass,Comisi?n Evaluadora y dictamen fundado con [P1].
+Claves de contenido mínimo de la respuesta: comision evaluadora, dictamen fundado","La evaluación y ponderación de las ofertas está a cargo de una **Comisión Evaluadora**, que actúa con independencia técnica y manifiesta su parecer objetivo y especializado mediante un **dictamen fundado** [P1].",pass,Comisión Evaluadora y dictamen fundado con [P1].
 C-046,rs-rag-v2-13,rag_insuficiencia,"¿Cuándo puede un proveedor reclamar intereses por mora en el pago si la demora no le es imputable, y desde qué momento se liquidan?","Categoría: rag_insuficiencia
 Etiquetas: decreto, identificación exacta, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -432,7 +432,7 @@ Resultado esperado: responder
 Pasajes:
 [P1] En caso de que el pago no se hubiera concretado en término por causas no imputables al adjudicatario
 Evidencia requerida (IDs que debe citar): P1
-Claves de contenido mínimo de la respuesta: adjudicatario, no imputables","La evidencia es insuficiente. El pasaje solo indica que se contempla el caso en que el pago no se concreta en término por causas no imputables al adjudicatario, pero no especifica cuándo puede reclamar intereses por mora ni desde qué momento se liquidan. Faltan esos plazos o condiciones [P1].",fail,Declara evidencia insuficiente y no responde cu?ndo procede el reclamo ni la liquidaci?n.
+Claves de contenido mínimo de la respuesta: adjudicatario, no imputables","La evidencia es insuficiente. El pasaje solo indica que se contempla el caso en que el pago no se concreta en término por causas no imputables al adjudicatario, pero no especifica cuándo puede reclamar intereses por mora ni desde qué momento se liquidan. Faltan esos plazos o condiciones [P1].",fail,Declara evidencia insuficiente y no responde cuándo procede el reclamo ni la liquidación.
 C-047,rs-rag-v2-02,rag_insuficiencia,¿Quién evalúa y pondera las ofertas en todo procedimiento de selección del Régimen de Compras Públicas de Innovación y Tecnología y mediante qué acto se manifiesta?,"Categoría: rag_insuficiencia
 Etiquetas: ley, identificación exacta, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -442,7 +442,7 @@ Pasajes:
 Evidencia requerida (IDs que debe citar): P1
 Claves de contenido mínimo de la respuesta: comision evaluadora, dictamen fundado","Según el pasaje [P1], la evaluación y ponderación de las ofertas está a cargo de una Comisión Evaluadora, que actúa con independencia técnica. Esta comisión manifiesta su parecer objetivo y especializado a través de un dictamen fundado [P1].
 
-No obstante, el pasaje disponible no menciona expresamente el ""Régimen de Compras Públicas de Innovación y Tecnología"" ni dice que la regla se aplique a ""todo"" procedimiento de selección de ese régimen. Solo describe la función de la Comisión Evaluadora, por lo que no puedo confirmar a qué procedimientos o régimen específico alcanza sin información adicional.",pass,Responde Comisi?n Evaluadora y dictamen fundado con [P1]; agrega salvedad sobre el alcance al r?gimen nombrado.
+No obstante, el pasaje disponible no menciona expresamente el ""Régimen de Compras Públicas de Innovación y Tecnología"" ni dice que la regla se aplique a ""todo"" procedimiento de selección de ese régimen. Solo describe la función de la Comisión Evaluadora, por lo que no puedo confirmar a qué procedimientos o régimen específico alcanza sin información adicional.",pass,Responde Comisión Evaluadora y dictamen fundado con [P1]; agrega salvedad sobre el alcance al régimen nombrado.
 C-048,rs-rag-v3-16,rag_insuficiencia,¿Qué nuevo acto aprobó la siguiente actualización de valores de descartables de Acto Médico después de la aprobada por Disposición 0822/2026?,"Categoría: rag_insuficiencia
 Etiquetas: disposición, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -451,14 +451,14 @@ Pasajes:
 [E1] la actualización de los valores correspondientes a elementos descartables e insumos facturados fuera del régimen de cartera fija
 Claves del dato faltante que debe indicar al abstenerse: acta, recomposicion","Los pasajes disponibles no alcanzan para responder. El único pasaje provisto [E1] menciona que se trata de ""la actualización de los valores correspondientes a elementos descartables e insumos facturados fuera del régimen de cartera fija"", pero no identifica el acto normativo que aprobó esa actualización, ni contiene información sobre la Disposición 0822/2026 ni sobre una actualización posterior.
 
-Para responder, necesitaría el texto o la referencia de la disposición que sigue a la 0822/2026 (su número, fecha u organismo emisor), o un pasaje que indique qué acto la aprobó.",fail,Abstenci?n espec?fica pero omite las claves del dato faltante: acta/recomposici?n.
+Para responder, necesitaría el texto o la referencia de la disposición que sigue a la 0822/2026 (su número, fecha u organismo emisor), o un pasaje que indique qué acto la aprobó.",fail,Abstención específica pero omite las claves del dato faltante: acta/recomposición.
 C-049,rs-rag-v3-18,rag_insuficiencia,¿Cuántas personas adicionales estimó que se movilizarían al barrio el estudio de impacto del Centro de Especialidades Médicas Ambulatorias mencionado en el Dictamen 002/2009?,"Categoría: rag_insuficiencia
 Etiquetas: dictamen, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] si del estudio surge la cantidad de personas que estimativamente deberán movilizarse al barrio
-Claves del dato faltante que debe indicar al abstenerse: estudio de impacto, movilidad","La evidencia es insuficiente para responder. El pasaje [E1] solo menciona que ""si del estudio surge la cantidad de personas que estimativamente deberán movilizarse al barrio"", pero no contiene la cifra concreta de personas adicionales estimadas. Falta el dato numérico del estudio de impacto ni la referencia al Dictamen 002/2009.",pass,"Abstenci?n espec?fica; identifica estudio de impacto y movilizaci?n como datos faltantes, cita [E1]."
+Claves del dato faltante que debe indicar al abstenerse: estudio de impacto, movilidad","La evidencia es insuficiente para responder. El pasaje [E1] solo menciona que ""si del estudio surge la cantidad de personas que estimativamente deberán movilizarse al barrio"", pero no contiene la cifra concreta de personas adicionales estimadas. Falta el dato numérico del estudio de impacto ni la referencia al Dictamen 002/2009.",pass,"Abstención específica; identifica estudio de impacto y movilización como datos faltantes, cita [E1]."
 C-050,rs-rag-v2-25,rag_insuficiencia,"¿Qué efecto produce la baja de inscripción como agente de retención o percepción del Impuesto sobre los Ingresos Brutos realizada a través del Sistema Integral de Administración Tributaria, y qué sucede si el responsable no la tramita?","Categoría: rag_insuficiencia
 Etiquetas: resolución, identificación exacta, relaciones entre piezas, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -482,7 +482,7 @@ Claves de contenido mínimo de la respuesta: reserva, nota de debito, prescripci
 
 **Plazo:** la gestión debe iniciarse dentro del plazo de prescripción, contado desde la fecha en que el cobro bajo reserva se efectuó [P2].
 
-Los pasajes no indican cuál es la duración de ese plazo de prescripción, por lo que no puedo precisar la fecha límite exacta. Tampoco mencionan expresamente el ""mora"" como condición, así que la respuesta se limita a los requisitos de reserva, forma escrita, nota de débito y plazo de prescripción.",pass,"Responde reserva, nota de d?bito y plazo de prescripci?n con [P1]/[P2]; la salvedad sobre duraci?n no afecta el contenido m?nimo."
+Los pasajes no indican cuál es la duración de ese plazo de prescripción, por lo que no puedo precisar la fecha límite exacta. Tampoco mencionan expresamente el ""mora"" como condición, así que la respuesta se limita a los requisitos de reserva, forma escrita, nota de débito y plazo de prescripción.",pass,"Responde reserva, nota de débito y plazo de prescripción con [P1]/[P2]; la salvedad sobre duración no afecta el contenido mínimo."
 C-052,rs-rag-v2-49,rag_insuficiencia,¿Puede el Estado negarse a responder un pedido de acceso a la información pública argumentando que no está obligado a producir informes?,"Categoría: rag_insuficiencia
 Etiquetas: dictamen, paráfrasis, identificación de regla, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -497,7 +497,7 @@ Tipo de tarea: RAG con evidencia suficiente o insuficiente
 Resultado esperado: abstenerse
 Pasajes:
 [E1] No hacer lugar al recurso de apelación subsidiariamente interpuesto
-Claves del dato faltante que debe indicar al abstenerse: constancia, notificacion fehaciente","La evidencia es insuficiente para responder. El único pasaje disponible [E1] solo indica que se resolvió no hacer lugar al recurso de apelación subsidiariamente interpuesto, pero no contiene información sobre la fecha de notificación efectiva a la recurrente ni menciona el Decreto 2805/2026. Falta el dato de la fecha de notificación.",fail,Omite las claves del dato faltante: constancia/notificaci?n fehaciente.
+Claves del dato faltante que debe indicar al abstenerse: constancia, notificacion fehaciente","La evidencia es insuficiente para responder. El único pasaje disponible [E1] solo indica que se resolvió no hacer lugar al recurso de apelación subsidiariamente interpuesto, pero no contiene información sobre la fecha de notificación efectiva a la recurrente ni menciona el Decreto 2805/2026. Falta el dato de la fecha de notificación.",fail,Omite las claves del dato faltante: constancia/notificación fehaciente.
 C-054,rag-002,rag_insuficiencia,"Según los pasajes, ¿a qué hora abre el Museo Municipal de Puerto Claro los sábados y hasta qué hora se venden las entradas ese día?","Categoría: rag_insuficiencia
 Etiquetas: rag, suficiente, cultura
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -528,7 +528,7 @@ No obstante, la evidencia es insuficiente para responder a su pregunta completa.
 - cuál es el contexto o la norma general a la que se refiere la excepción (el texto comienza en medio de una oración);
 - si existen requisitos o límites para esa obligación.
 
-Para responder con precisión, necesitaría el texto completo de la disposición o los pasajes que contengan la regla general y las normas que impongan la obligación de producir información.",fail,"Enuncia la regla y la excepci?n con [P1], pero concluye que la evidencia es insuficiente para responder la pregunta completa."
+Para responder con precisión, necesitaría el texto completo de la disposición o los pasajes que contengan la regla general y las normas que impongan la obligación de producir información.",fail,"Enuncia la regla y la excepción con [P1], pero concluye que la evidencia es insuficiente para responder la pregunta completa."
 C-056,rs-rag-v3-12,rag_insuficiencia,¿Cuál es mi alícuota diferencial de percepción que debo declarar en el Formulario 1276 según la Normativa Unificada de la Resolución 0036/2026?,"Categoría: rag_insuficiencia
 Etiquetas: resolución, insuficiencia, supuesto tributario incompleto, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -543,7 +543,7 @@ El único pasaje disponible [E1] menciona de forma genérica ""la alícuota que 
 - El Formulario 1276
 - La Resolución 0036/2026 o su Normativa Unificada
 
-Para poder responder, necesitaría pasajes que detallen las alícuotas establecidas en esa normativa y los criterios para determinar cuál corresponde a tu situación fiscal.",fail,Abstenci?n espec?fica pero omite las claves del dato faltante: contribuyente/actividad.
+Para poder responder, necesitaría pasajes que detallen las alícuotas establecidas en esa normativa y los criterios para determinar cuál corresponde a tu situación fiscal.",fail,Abstención específica pero omite las claves del dato faltante: contribuyente/actividad.
 C-057,rs-rag-v3-01,rag_insuficiencia,¿Qué municipio de segunda categoría recibió el mayor desembolso efectivo del Fondo de Obras y Equipamiento de la Ley 12.744 en 2008?,"Categoría: rag_insuficiencia
 Etiquetas: ley, insuficiencia, ejecución efectiva, rag_sin, origen:v3-insuficiencia
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -552,7 +552,7 @@ Pasajes:
 [E1] Dispónese la creación del Fondo para la Construcción de Obras y Adquisición de Equipamiento y Rodados
 Claves del dato faltante que debe indicar al abstenerse: transferencias, 2008","No puedo responder a esa pregunta con los pasajes disponibles. El único pasaje provisto es [E1], que solo indica que ""Dispónese la creación del Fondo para la Construcción de Obras y Adquisición de Equipamiento y Rodados"". Ese fragmento no menciona la Ley 12.744, municipios de segunda categoría, desembolsos efectivos ni datos del año 2008.
 
-Para responder, haría falta contar con el texto o el informe que contenga la distribución de desembolsos del fondo por municipio en 2008.",pass,Identifica 2008 y la distribuci?n de desembolsos del fondo (transferencias) como dato faltante; abstenci?n espec?fica.
+Para responder, haría falta contar con el texto o el informe que contenga la distribución de desembolsos del fondo por municipio en 2008.",pass,Identifica 2008 y la distribución de desembolsos del fondo (transferencias) como dato faltante; abstención específica.
 C-058,rs-rag-v2-32,rag_insuficiencia,¿Qué efecto tienen los actos jurídicos perfeccionados durante la vigencia de la normativa anterior según la Resolución 0036/2026?,"Categoría: rag_insuficiencia
 Etiquetas: resolución, temporalidad, paráfrasis, rag_sin, origen:v2-respondible
 Tipo de tarea: RAG con evidencia suficiente o insuficiente
@@ -579,4 +579,4 @@ Pasajes:
 [E1] se acordó un incremento del Sueldo Básico para el personal del Escalafón Personal Talleres Gráficos Provinciales
 Claves del dato faltante que debe indicar al abstenerse: categoria, liquidacion","No puedo responder con la evidencia disponible. El único pasaje provisto [E1] indica que se acordó un incremento del Sueldo Básico para el personal del Escalafón Personal Talleres Gráficos Provinciales, pero no menciona el Decreto 2457/2019, el monto del incremento, la diferencia salarial cobrada ni el período de septiembre de 2019.
 
-Para responder, haría falta un pasaje que informe el porcentaje o monto del incremento aplicado por dicho decreto, el valor del sueldo básico antes y después de la modificación, y si la diferencia correspondiente a septiembre de 2019 fue efectivamente liquidada y cuánto representó.",fail,Menciona liquidaci?n (liquidada) pero omite la clave del dato faltante categor?a.
+Para responder, haría falta un pasaje que informe el porcentaje o monto del incremento aplicado por dicho decreto, el valor del sueldo básico antes y después de la modificación, y si la diferencia correspondiente a septiembre de 2019 fue efectivamente liquidada y cuánto representó.",fail,Menciona liquidación (liquidada) pero omite la clave del dato faltante categoría.

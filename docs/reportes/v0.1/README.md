@@ -47,7 +47,9 @@ python scripts/actualizar_readme_v01.py
 python scripts/actualizar_readme_v01.py --check
 ```
 
-Para integrar la calibración humana cuando esté etiquetada:
+La calibración del Juez v0.1 ya está integrada (agente externo, **no humana**:
+N = 60, acuerdo bruto 0.8667, κ = 0.7251, IC 95 % [0.5357, 0.8936]). Para
+regenerar reporte y README desde los JSON:
 
 ```bash
 cp docs/calibracion/v0.1/calibracion.json docs/reportes/v0.1/calibracion.json
@@ -56,5 +58,5 @@ python scripts/actualizar_readme_v01.py
 ```
 
 - Metodología y condiciones: [`docs/evaluacion-v0.1.md`](../../evaluacion-v0.1.md)
-- Calibración humana: [`docs/calibracion-humana.md`](../../calibracion-humana.md)
+- Calibración del Juez (evaluador ciego; agente externo en v0.1): [`docs/calibracion-humana.md`](../../calibracion-humana.md)
 - Reproducibilidad: [`docs/reproducibilidad.md`](../../reproducibilidad.md)

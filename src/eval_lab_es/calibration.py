@@ -875,9 +875,21 @@ def _bool_pass_md(valor: Any) -> str:
 
 def render_calibracion_markdown(resultado: Mapping[str, Any]) -> str:
     """Renderiza ``calibracion.md`` de forma determinista a partir del resultado."""
-    lineas: list[str] = ["# Calibración del Juez (evaluador ciego)", ""]
+    tipo_evaluador = resultado.get("evaluador_tipo")
+    if tipo_evaluador == "agente_externo":
+        titulo = "# Calibración del Juez con agente externo (no humana)"
+    elif tipo_evaluador == "persona":
+        titulo = "# Calibración humana del Juez"
+    else:
+        titulo = "# Calibración del Juez (evaluador ciego)"
+    lineas: list[str] = [titulo, ""]
     run_id = resultado.get("run_id")
     lineas.append(f"- Run ID: `{run_id}`" if isinstance(run_id, str) and run_id else "- Run ID: —")
+    evaluador = resultado.get("evaluador")
+    if isinstance(evaluador, str) and evaluador.strip():
+        lineas.append(f"- Evaluador: {evaluador} ({tipo_evaluador or 'tipo no especificado'})")
+    if tipo_evaluador == "agente_externo":
+        lineas.append("- **No es calibración humana:** es acuerdo juez–agente externo.")
     n = int(resultado.get("n", 0))
     lineas.append(f"- N (intentos etiquetados): {n}")
     bootstrap_raw = resultado.get("bootstrap")
@@ -983,6 +995,8 @@ def analizar_calibracion(
     clave_path: str | Path | None = None,
     bootstrap_replicas: int = BOOTSTRAP_REPLICAS_CALIBRACION,
     bootstrap_seed: int = BOOTSTRAP_SEED_CALIBRACION,
+    evaluador: str | None = None,
+    evaluador_tipo: str | None = None,
 ) -> dict[str, Any]:
     """Analiza las etiquetas humanas y escribe ``calibracion.json`` y ``calibracion.md``.
 
@@ -1046,6 +1060,8 @@ def analizar_calibracion(
     ic95 = bootstrap_kappa_ci(juez_pass, humano_pass, replicas=bootstrap_replicas, seed=bootstrap_seed)
     resultado: dict[str, Any] = {
         "run_id": _run_id_de(run_dir),
+        "evaluador": evaluador,
+        "evaluador_tipo": evaluador_tipo,
         "n": n,
         "acuerdo_bruto": acuerdo_bruto,
         "kappa": kappa,
@@ -1057,7 +1073,7 @@ def analizar_calibracion(
         "por_modelo": _contar_ordenado(modelos),
         "por_categoria": _contar_ordenado(categorias),
         "bootstrap": {
-            "metodo": "percentil 2.5/97.5 sobre remuestreo de pares (juez, humano) con reposición",
+            "metodo": "percentil 2.5/97.5 sobre remuestreo de pares (juez, evaluador) con reposición",
             "replicas": bootstrap_replicas,
             "semilla": bootstrap_seed,
         },

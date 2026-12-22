@@ -204,13 +204,17 @@ python scripts/actualizar_readme_v01.py --check
 
 `eval-lab report` lee `calibracion.json` del run-dir y escribe la sección
 «Calibración del Juez» en `report.md` (y el campo `calibracion` en
-`report.json`). Si `calibracion.json` no existe (estado actual), está marcado
-como pendiente, o `N < 40`, la sección dice **Pendiente de etiquetado humano** y
-no se presenta como calibración válida del informe; con N < 40 los valores
-reales quedan como preliminares explícitamente marcados.
+`report.json`). El resultado v0.1 ya está integrado (agente externo; N = 60,
+acuerdo bruto 0.8667, κ = 0.7251, IC 95 % [0.5357, 0.8936]); si
+`calibracion.json` no existe, está marcado como pendiente o `N < 40`, la sección
+dice **Pendiente de etiquetado humano** y no se presenta como calibración válida
+del informe; con N < 40 los valores reales quedan como preliminares
+explícitamente marcados.
 `scripts/actualizar_readme_v01.py` lee `docs/reportes/v0.1/report.json` y
-`calibracion.json` junto a él e inserta N, acuerdo bruto y κ en el README; con
-el estado actual deja «pendiente de etiquetado humano» y no inventa cifras.
+`calibracion.json` junto a él e inserta N, acuerdo bruto y κ en el README; usa
+`evaluador_tipo` para redactar «agente externo (no humana)», «humana» o
+«evaluador ciego», y si falta la calibración deja «pendiente de etiquetado
+humano» sin inventar cifras.
 
 ## Paso 5 — Revisar desacuerdos (opcional, posterior al etiquetado)
 
