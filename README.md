@@ -250,13 +250,18 @@ reales; si `calibracion.json` falta o N < 40, el reporte y el README declaran
 - **Configuración v0.1** ([`configs/run-v0.1.json`](configs/run-v0.1.json)):
   `run_id: v0.1-20261221`; 5 modelos de familias distintas
   (`deepseek-v4.1-flash`, `claude-haiku-5-5`, `gpt-5.6-luna`, `glm-5.4`,
-  `kimi-k3`); `n: 3`, `k: [1, 2]`, `semilla: 42`; presupuesto `5.0` USD total y
-  `1.0` USD por modelo; `max_workers: 6`; `temperatura: 0.0`,
-  `max_tokens: 700`, `reasoning_effort: "low"`, `max_retries: 1`,
-  `timeout_s: 90.0`; `juez: {modelo: "gpt-5.6-luna", modelo_alternativo:
-  "claude-haiku-5-5", modo: "rep0"}`. Precios en
-  [`configs/models.json`](configs/models.json) (USD por millón de tokens; sin
-  precio conocido el costo es «no disponible», nunca 0).
+  `kimi-k3`); `n: 3`, `k: [1, 2]`, `semilla: 42`; presupuesto `3.0` USD total y
+  `2.0` USD por modelo; `max_workers: 6`; `temperatura: 0.0`,
+  `max_tokens: 700`, `reasoning_effort: "low"`, `max_retries: 3`,
+  `timeout_s: 90.0`; `rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}`;
+  `juez: {modelo: "gpt-5.6-luna", modelo_alternativo: "claude-haiku-5-5",
+  modo: "rep0"}`. Precios en [`configs/models.json`](configs/models.json) (USD
+  por millón de tokens; sin precio conocido el costo es «no disponible», nunca
+  0). El tope de esta corrida es USD 3.0 (por debajo del tope de Fase B de USD
+  5); el tope por modelo es USD 2.0 para que `kimi-k3`, el modelo más caro del
+  catálogo, pueda completar. `glm-5.4` se pagina a 18 RPM
+  (`rate_limit_rpm_por_modelo`) por el límite del proveedor (~20 RPM) y se
+  permiten hasta 3 reintentos acotados.
 - **Corrida real:** `make eval` ejecuta `scripts/eval_real.py`, que corre
   exactamente `eval-lab run` con `datasets/v0.1/banco.jsonl`, su manifiesto y
   schema, `configs/run-v0.1.json`, `--provider openai-compatible`,

@@ -210,6 +210,47 @@ def test_documentacion_refleja_juez_y_max_workers_ajustados_v01() -> None:
     assert "max_workers 6" in changelog
 
 
+def test_documentacion_refleja_presupuesto_reintentos_y_pacing_v01() -> None:
+    readme = _leer(README)
+    evaluacion = _leer(EVALUACION)
+    reproducibilidad = _leer(REPO_ROOT / "docs" / "reproducibilidad.md")
+    changelog = _leer(CHANGELOG)
+
+    for fragmento in (
+        "presupuesto `3.0` USD total",
+        "`2.0` USD por modelo",
+        "`max_retries: 3`",
+        '`rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}`',
+        "18 RPM",
+        "kimi-k3",
+    ):
+        assert fragmento in readme, f"README.md no documenta {fragmento!r}"
+
+    for fragmento in (
+        "`3.0` / `2.0` USD",
+        "`3` / `90.0` s",
+        '`{"glm-5.4": 18.0}`',
+        "`max_retries: 3`",
+        "18 RPM",
+        "`kimi-k3`",
+        "USD 3.0",
+        "USD 2.0",
+    ):
+        assert fragmento in evaluacion, f"docs/evaluacion-v0.1.md no documenta {fragmento!r}"
+
+    for fragmento in (
+        "`presupuesto_usd: 3.0`",
+        "`presupuesto_por_modelo_usd: 2.0`",
+        "`max_retries: 3`",
+        '`rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}`',
+        "18 RPM",
+    ):
+        assert fragmento in reproducibilidad, f"docs/reproducibilidad.md no documenta {fragmento!r}"
+
+    for fragmento in ("USD 3/2", "max_retries 3", "18 RPM", "glm-5.4"):
+        assert fragmento in changelog, f"CHANGELOG.md no documenta {fragmento!r}"
+
+
 def test_changelog_y_carpeta_reportes_v01_sin_datos_falsos() -> None:
     changelog = _leer(CHANGELOG)
     for fragmento in (
