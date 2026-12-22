@@ -1,0 +1,64 @@
+{
+  "turns": {
+    "json-001": [
+      {
+        "content": "{\"comercio\": \"Panadería La Espiga\", \"fecha\": \"2026-11-05\", \"moneda\": \"EUR\", \"metodo_pago\": \"tarjeta\", \"items\": [{\"descripcion\": \"Pan artesano\", \"cantidad\": 2, \"precio_unitario\": 2.5}, {\"descripcion\": \"Tarta de manzana\", \"cantidad\": 1, \"precio_unitario\": 3.5}], \"total\": 8.5}",
+        "tool_calls": []
+      }
+    ],
+    "json-002": [
+      {
+        "content": "{\"cliente\": {\"nombre\": \"Lucía Ferrer\", \"correo\": \"lucia.ferrer@example.test\"}, \"fecha\": \"2026-12-12\", \"hora\": \"20:30\", \"personas\": 4, \"preferencias\": [\"terraza\", \"sin_gluten\"], \"confirmada\": false, \"notas\": null}",
+        "tool_calls": []
+      }
+    ],
+    "json-003": [
+      {
+        "content": "{\"cliente\": {\"id\": \"CLI-0042\", \"nombre\": \"Lucía Ferrer\", \"correo\": \"lucia.ferrer@example.test\", \"direccion\": {\"calle\": \"Calle Ficticia 123\", \"ciudad\": \"Villa Ejemplo\", \"pais\": \"País Ejemplo\"}}, \"plan\": \"profesional\", \"activo\": true, \"saldo\": 0, \"fecha_alta\": \"2026-03-14\", \"etiquetas\": [\"vip\", \"renovación\"]}",
+        "tool_calls": []
+      }
+    ],
+    "json-004": [
+      {
+        "content": "{\"ticket_id\": \"A-1053\", \"cliente\": {\"nombre\": \"Marta Quiroga\", \"recurrente\": true}, \"categoria\": \"devolucion\", \"prioridad\": \"alta\", \"requiere_humano\": true, \"motivo\": \"pedido_incompleto\", \"numero_pedido\": \"7781\", \"etiquetas\": [\"devolucion\", \"pedido-incompleto\"]}",
+        "tool_calls": []
+      }
+    ],
+    "json-005": [
+      {
+        "content": "{\"titulo\": \"Reunión de síntesis del proyecto Faro\", \"fecha\": \"2026-12-22\", \"hora_inicio\": \"10:00\", \"hora_fin\": \"11:30\", \"ubicacion\": \"Sala Azul\", \"organizador\": {\"nombre\": \"Bruno Salas\", \"correo\": \"bruno.salas@example.test\"}, \"invitados\": [{\"nombre\": \"Ana Ruiz\", \"correo\": \"ana.ruiz@example.test\"}, {\"nombre\": \"Carla Méndez\", \"correo\": \"carla.mendez@example.test\"}], \"recordatorio_minutos\": 30}",
+        "tool_calls": []
+      }
+    ],
+    "json-006": [
+      {
+        "content": "{\"paciente\": {\"nombre\": \"Tomás Iriarte\", \"edad\": 34}, \"estudio\": \"hemograma\", \"fecha\": \"2026-10-08\", \"resultados\": [{\"parametro\": \"Hemoglobina\", \"valor\": 14.2, \"unidad\": \"g/dL\", \"fuera_de_rango\": false}, {\"parametro\": \"Glucosa\", \"valor\": 95, \"unidad\": \"mg/dL\", \"fuera_de_rango\": false}, {\"parametro\": \"Colesterol total\", \"valor\": 220, \"unidad\": \"mg/dL\", \"fuera_de_rango\": true}], \"observaciones\": null}",
+        "tool_calls": []
+      }
+    ],
+    "json-007": [
+      {
+        "content": "{\"almacen\": \"norte\", \"productos\": [{\"codigo\": \"ABC-101\", \"nombre\": \"Tornillos M4\", \"categoria\": \"ferreteria\", \"unidades\": 150, \"precio_unitario\": 0.05, \"reposicion_pendiente\": false}, {\"codigo\": \"DEF-202\", \"nombre\": \"Cinta aislante\", \"categoria\": \"electricidad\", \"unidades\": 40, \"precio_unitario\": 2.4, \"reposicion_pendiente\": true}, {\"codigo\": \"GHI-303\", \"nombre\": \"Guantes de trabajo\", \"categoria\": \"seguridad\", \"unidades\": 12, \"precio_unitario\": 6, \"reposicion_pendiente\": false}], \"total_unidades\": 202, \"hay_reposicion\": true}",
+        "tool_calls": []
+      }
+    ],
+    "json-008": [
+      {
+        "content": "{\"proveedor\": {\"nombre\": \"Conecta Sur S.R.L.\", \"identificador_fiscal\": \"XX-00000000-0\"}, \"numero\": \"F-2026-0148\", \"fecha_emision\": \"2026-11-30\", \"fecha_vencimiento\": \"2026-12-15\", \"conceptos\": [{\"descripcion\": \"Abono mensual\", \"importe\": 1200}, {\"descripcion\": \"Instalación de router\", \"importe\": 300}], \"subtotal\": 1500, \"impuestos\": 315, \"total\": 1815, \"estado\": \"pendiente\"}",
+        "tool_calls": []
+      }
+    ],
+    "json-009": [
+      {
+        "content": "{\"encuestado\": {\"rango_edad\": \"35-44\", \"pais\": \"España\"}, \"puntuaciones\": {\"atencion\": 5, \"tiempo_espera\": 3, \"resolucion\": 4}, \"promedio\": 4.0, \"recomendaria\": true, \"canal\": \"correo\"}",
+        "tool_calls": []
+      }
+    ],
+    "json-010": [
+      {
+        "content": "{\"cliente\": {\"nombre\": \"Inés Robles\", \"correo\": \"ines.robles@example.test\"}, \"fecha_entrega\": \"2026-12-24\", \"direccion\": \"Av. Siempreviva 742, Ciudad Ejemplo\", \"items\": [{\"producto\": \"café de especialidad\", \"cantidad\": 2, \"precio_unitario\": 3.5}, {\"producto\": \"granola\", \"cantidad\": 1, \"precio_unitario\": 4.25}], \"total\": 11.25, \"metodo_pago\": \"transferencia\", \"incluir_tarjeta\": true}",
+        "tool_calls": []
+      }
+    ]
+  }
+}
