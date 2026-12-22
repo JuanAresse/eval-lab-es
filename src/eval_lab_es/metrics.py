@@ -285,8 +285,9 @@ def summarize_attempts(
     """Resume un grupo plano de Intentos: pass^k, IC, errores, latencia, costo y tokens.
 
     `pass_k` e `ic95` usan SOLO Intentos con `estado == "ok"`: los errores del
-    Proveedor o de ejecución no cuentan como fallas del modelo ni reducen la
-    capacidad N. Para cada Tarea con N_ok >= k se usa C(c_i, k) / C(N_ok, k) y
+    Proveedor o de ejecución no cuentan como fallas del modelo (no se imputan
+    como `pass=false`), pero reducen los Intentos `ok` disponibles de las Tareas
+    afectadas. Para cada Tarea con N_ok >= k se usa C(c_i, k) / C(N_ok, k) y
     se promedian esas Tareas. `ic95` incluye por cada k el IC bootstrap
     estratificado por categoría y Tarea y, para k=1, el IC de Wilson sobre los
     Intentos ok. Se reportan `n_tareas`, `n_tareas_ok`, `n_intentos`,

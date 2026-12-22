@@ -450,6 +450,41 @@ def test_costo_real_de_usage_prevalece_sobre_intento_sin_costo() -> None:
     assert fila.startswith("| m1 | 0.600000 | 0.030000 | 0.630000 |")
 
 
+def test_usage_opencode_incompleto_no_se_presenta_como_total() -> None:
+    run = _run()
+    # El usage solo trae un modelo que no es el de la corrida: no debe sumarse como total.
+    run["usage_opencode"] = {"otro": {"list_cost_usd": 0.05}}
+    report = build_report(run, _attempts())
+    # Hay costos completos por Intento (6 x 0.1): se usa ese fallback, no el usage parcial.
+    assert report["costo"]["modelos_usd"] == pytest.approx(0.6)
+    assert report["costo"]["fuente"] == "intentos+usage_juez"
+    # Si tampoco hay costos por Intento, el total de run.json no se usa como sustituto.
+    attempts = copy.deepcopy(_attempts())
+    for intento in attempts:
+        intento["costo_usd"] = None
+    report_sin_costos = build_report(run, attempts)
+    assert report_sin_costos["costo"]["modelos_usd"] is None
+    assert report_sin_costos["costo"]["fuente"] == "no_disponible+usage_juez"
+
+
+def test_usage_juez_incompleto_cae_a_veredictos_o_no_disponible() -> None:
+    run = _run()
+    # Hay veredictos del Juez (modelo glm-5.4) pero usage_juez solo trae otro modelo.
+    run["usage_juez"] = {"otro-juez": {"list_cost_usd": 0.99}}
+    report = build_report(run, _attempts())
+    assert report["costo"]["juez_usd"] == pytest.approx(0.03)
+    assert report["costo"]["fuente"] == "usage_opencode+juez"
+    # Sin costos por veredicto, el total agregado de run.json tampoco se usa.
+    attempts = copy.deepcopy(_attempts())
+    for intento in attempts:
+        if isinstance(intento.get("juez"), dict):
+            intento["juez"]["costo_usd"] = None
+    report_sin_costos = build_report(run, attempts)
+    assert report_sin_costos["costo"]["juez_usd"] is None
+    assert report_sin_costos["costo"]["total_usd"] is None
+    assert report_sin_costos["costo"]["fuente"] == "usage_opencode+no_disponible"
+
+
 def test_fallback_de_costos_cuando_usage_no_es_numerico() -> None:
     run = _run()
     run["usage_opencode"] = {"m1": {"list_cost_usd": None, "tokens": {"prompt": 0, "completion": 0, "total": 0}}}
