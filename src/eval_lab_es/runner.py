@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections import deque
 from collections.abc import Mapping, Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -380,8 +379,13 @@ def run_corrida(
     """Ejecuta una Corrida completa y escribe run.json, attempts/traces JSONL y reporte.
 
     Los Intentos se ejecutan con semilla derivada por (semilla, task_id, repetición
-    1-based). Con `max_workers > 1` se usa ThreadPoolExecutor; los artefactos se
-    escriben siempre en orden determinista (modelo → orden del banco → repetición).
+    1-based). Los planes se lanzan intercalados por modelo (Tarea → repetición →
+    modelo en el orden recibido) para que un modelo limitado por ritmo no deje
+    ociosos a los demás workers; con `max_workers > 1` se usa ThreadPoolExecutor
+    y se drena con `FIRST_COMPLETED` (cualquier futuro terminado). Los artefactos
+    se escriben siempre en orden determinista: modelo (orden de `modelos`) →
+    Tarea (orden del banco) → repetición 1..N, igual que en una ejecución
+    secuencial en ese orden.
     """
     if not tasks:
         raise ValueError("El Banco de tareas está vacío")
@@ -468,15 +472,16 @@ def run_corrida(
     }
     config_sha256 = sha256_canonical(config)
 
+    # Planes intercalados por modelo dentro de cada (Tarea, repetición) en el orden
+    # del banco: si un modelo está limitado por ritmo, los demás avanzan en paralelo.
     planes: list[tuple[str, Tarea, int, int]] = []
-    for modelo in modelos:
-        for task in tasks:
-            for repeticion in range(1, n + 1):
-                planes.append((modelo, task, repeticion, derive_seed(seed, task.id, repeticion)))
+    for task in tasks:
+        for repeticion in range(1, n + 1):
+            semilla_intento = derive_seed(seed, task.id, repeticion)
+            for modelo in modelos:
+                planes.append((modelo, task, repeticion, semilla_intento))
 
-    attempts: list[dict[str, Any]] = []
-    traces: list[dict[str, Any]] = []
-    usage_opencode: dict[str, dict[str, Any]] = {}
+    resultados: list[_ResultadoIntento] = []
     costo_global = 0.0
     costo_por_modelo: dict[str, float] = {modelo: 0.0 for modelo in modelos}
     motivo_cierre: str | None = None
@@ -485,10 +490,8 @@ def run_corrida(
 
     def registrar(resultado: _ResultadoIntento) -> None:
         nonlocal costo_global, motivo_proveedor
-        attempts.append(resultado.attempt)
-        traces.append(resultado.trace)
+        resultados.append(resultado)
         modelo_resultado = str(resultado.attempt["modelo"])
-        _acumular_usage_opencode(usage_opencode, modelo_resultado, resultado.usage_opencode)
         costo = resultado.attempt.get("costo_usd")
         if costo is not None:
             costo_global += float(costo)
@@ -515,7 +518,7 @@ def run_corrida(
         return None
 
     trabajadores = max(1, min(max_workers, len(planes)))
-    pendientes: deque[tuple[tuple[str, Tarea, int, int], Future[_ResultadoIntento]]] = deque()
+    pendientes: dict[Future[_ResultadoIntento], int] = {}
 
     def lanzar(plan: tuple[str, Tarea, int, int]) -> Future[_ResultadoIntento]:
         modelo, task, repeticion, semilla_intento = plan
@@ -536,26 +539,52 @@ def run_corrida(
         )
 
     def drenar_uno() -> None:
-        _plan, futuro = pendientes.popleft()
-        registrar(futuro.result())
+        # Espera al primer futuro que termine (no FIFO): un modelo lento no bloquea
+        # la contabilización de los que ya completaron.
+        terminados, _no_terminados = wait(list(pendientes), return_when=FIRST_COMPLETED)
+        for futuro in sorted(terminados, key=lambda item: pendientes[item]):
+            pendientes.pop(futuro)
+            registrar(futuro.result())
 
     with ThreadPoolExecutor(max_workers=trabajadores) as pool:
-        for plan in planes:
-            while len(pendientes) >= trabajadores:
-                drenar_uno()
-            if motivo_presupuesto(plan[0]) is not None:
-                # Contabiliza los intentos ya lanzados antes de decidir el corte.
-                while pendientes:
+        for indice_plan, plan in enumerate(planes):
+            # Si el presupuesto del modelo ya está agotado, omitir el plan sin esperar
+            # futuros de otros modelos; luego se sigue con el siguiente plan.
+            motivo = motivo_presupuesto(plan[0])
+            if motivo is None:
+                while len(pendientes) >= trabajadores:
                     drenar_uno()
+                # Re-evaluar tras contabilizar los resultados que liberaron lugar.
                 motivo = motivo_presupuesto(plan[0])
-                if motivo is not None:
-                    if motivo_cierre is None:
-                        motivo_cierre = motivo
-                    omitidos += 1
-                    continue
-            pendientes.append((plan, lanzar(plan)))
+            if motivo is not None:
+                if motivo_cierre is None:
+                    motivo_cierre = motivo
+                omitidos += 1
+                continue
+            futuro = lanzar(plan)
+            pendientes[futuro] = indice_plan
         while pendientes:
             drenar_uno()
+
+    # Orden determinista de artefactos: modelo → Tarea (orden del banco) → repetición.
+    rango_modelo = {modelo: indice for indice, modelo in enumerate(modelos)}
+    rango_tarea = {task.id: indice for indice, task in enumerate(tasks)}
+
+    def clave_resultado(resultado: _ResultadoIntento) -> tuple[int, int, int]:
+        attempt = resultado.attempt
+        return (
+            rango_modelo.get(str(attempt.get("modelo")), len(rango_modelo)),
+            rango_tarea.get(str(attempt.get("task_id")), len(rango_tarea)),
+            int(attempt.get("repeticion", 0)),
+        )
+
+    resultados.sort(key=clave_resultado)
+    attempts: list[dict[str, Any]] = [resultado.attempt for resultado in resultados]
+    traces: list[dict[str, Any]] = [resultado.trace for resultado in resultados]
+    # Reconstruir usage_opencode en el mismo orden determinista (no en orden de llegada).
+    usage_opencode: dict[str, dict[str, Any]] = {}
+    for resultado in resultados:
+        _acumular_usage_opencode(usage_opencode, str(resultado.attempt["modelo"]), resultado.usage_opencode)
 
     if omitidos:
         estado = "incompleta_por_presupuesto"
