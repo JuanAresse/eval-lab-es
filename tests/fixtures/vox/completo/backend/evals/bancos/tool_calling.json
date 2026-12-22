@@ -446,7 +446,7 @@
             ]
           },
           {
-            "texto": "No he encontrado esa ciudad."
+            "texto": "No he encontrado datos para Ciudad Inexistente."
           }
         ]
       },
@@ -904,7 +904,7 @@
   ],
   "manifiesto": {
     "algoritmo": "sha256",
-    "sha256": "d2f897c74bed5dcd759650b4dd0cf70f6be0c3fd4f475da37d4d308d701f939f",
+    "sha256": "02b1c4c492481f9fd4282bc3afec65a6f85ae004cc69d051c1e5819eb36980e7",
     "n_casos": 20,
     "categorias": [
       "error_estructurado",

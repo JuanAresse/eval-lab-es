@@ -1,18 +1,17 @@
 # Vox — estado de reutilización y contrato de adaptación
 
-**Última verificación:** 21/12/2026 21:42–21:45 (UTC-03:00).
+**Última verificación:** 21/12/2026 23:40 (UTC-03:00), tras revisión de código del ticket 10.
 **Repo de origen (solo lectura):** `C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz`
 (remoto `https://github.com/JuanAresse/asistente-ia-voz.git`, licencia MIT, titular
 `Copyright (c) 2026 Juan Arese`).
 
-**Decisión vigente:** **reutilización aplicada**. P2 publicó ambos bancos finales
-en `feat/vox-evals` mientras se implementaba este ticket; el adaptador
-reproducible `scripts/adaptar_vox.py` verificó licencia MIT, confirmación de P2,
-manifiestos y umbrales, y adaptó **15 Tareas** (`8 tool_calling` + `7 memoria`)
-a `datasets/v0.1/tareas/vox.jsonl`, todas con `origen: "vox"` y
-`origen_detalle` completo. El archivo conserva el nombre
-`vox-pendiente-p2.md` porque documenta el bloqueo inicial y cómo se resolvió.
-Las demás 65 candidatas de Vox se omitieron con motivo explícito (ver abajo).
+**Decisión vigente:** **reutilización aplicada con 7 Tareas** en
+`datasets/v0.1/tareas/vox.jsonl` (`origen: "vox"`, `origen_detalle` completo):
+**2 Tareas de tool calling** (`vx-tc-01`, `vx-tc-02`) y **5 Tareas de memoria**
+(`vx-mem-01`…`vx-mem-05`). Las otras **73 candidatas** de los bancos publicados
+de Vox se omiten con motivo explícito y reportado. El archivo conserva el nombre
+`vox-pendiente-p2.md` porque documenta el bloqueo inicial, cómo se resolvió y el
+contrato vigente tras la revisión.
 
 ## 1. Estado real de Vox
 
@@ -22,18 +21,22 @@ Las demás 65 candidatas de Vox se omitieron con motivo explícito (ver abajo).
   `942b892220fb9ad5664cc7695d0576ef728cb6f8` (`merge: ticket 04 banco y eval de
   memoria (30 escenarios)`): había banco de memoria de 30 escenarios, pero
   `tool_calling.json` seguía siendo **solo el tracer bullet de 3 casos**. Al
-  corte de las 21:32 el ticket 10 estaba **pendiente de P2** y no se emitieron
-  Tareas.
+  corte de las 21:32 el ticket 10 estaba **pendiente de P2**.
 - **21/12/2026 21:40:38 -03:00** — P2 mergeó el ticket 03:
   `feat/vox-evals` pasó a
   `58880fc157257358c8658425bc960ab0deeae083` (`merge: ticket 03 banco y eval de
   tool calling (50 casos)`), con el banco final de 50 casos y la confirmación
   de reutilización actualizada en `backend/evals/README.md`.
 - **21/12/2026 21:42** — verificación final de ambos bancos, licencia y
-  confirmación: contrato de publicación cumplido → adaptación de 15 Tareas y
-  generación de `datasets/v0.1/tareas/vox.jsonl`.
+  confirmación: adaptación inicial de 15 Tareas.
+- **21/12/2026 23:32–23:40** — revisión de código del ticket 10: se descartan
+  casos de tool calling conversacionales/sin herramienta o en inglés, se
+  endurecen las expectativas de tool calling y memoria (anclas mínimas,
+  respuestas de sesión y no-op obligatorio a fallar), se omiten los escenarios
+  de olvido sin expectativa positiva y se regenera **7 Tareas** contra los
+  mismos bancos versionados de Vox.
 
-### Snapshot final en `feat/vox-evals` (HEAD `58880fc…`)
+### Snapshot final en `feat/vox-evals` (bancos sin cambios desde `58880fc…`)
 
 | Elemento | Estado verificado |
 | --- | --- |
@@ -41,7 +44,7 @@ Las demás 65 candidatas de Vox se omitieron con motivo explícito (ver abajo).
 | Confirmación de P2 | `backend/evals/README.md`, sección «Reutilización por P4 (Eval-lab ES)»: «**P2 confirma que P4 (Eval-lab ES) puede reutilizar hasta 20 escenarios de los bancos de tool calling y memoria de Vox con atribución al repositorio (`JuanAresse/asistente-ia-voz`), cita del banco/versión y de su hash SHA-256**, conservando la licencia MIT y sin PII ni secretos.» |
 | `backend/evals/bancos/tool_calling.json` | **50 casos** (`n_casos=50`), 7 categorías (`argumentos_invalidos`, `buscar_web_desactivada`, `error_estructurado`, `limite_iteraciones`, `multi_herramienta`, `sin_herramienta`, `una_herramienta`), 20 % en inglés; manifiesto `algoritmo="sha256"`, `sha256=7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5`; archivo en disco LF `9e56eb1865b3fc9926ba9e6e5117f099d4c4fd8710df3b4cea2e51b85afc772e` |
 | `backend/evals/bancos/memoria.json` | **30 escenarios** (`n_casos=30`), 7 categorías (`actualizar_preferencia`, `aislar_perfiles`, `contradecir`, `fallback_sin_embeddings`, `guardar_automatico`, `guardar_explicito`, `olvidar`); manifiesto `algoritmo="sha256"`, `sha256=c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce`; archivo en disco LF `916fd57aaf81f53464058f007741cb060515ab9b488c75151a81344a02c99180` |
-| Tickets de Vox 03 y 04 | Al cierre de esta nota seguían con `Status: ready-for-agent` y casillas sin marcar en `.scratch/vox-evals/issues/`; el contrato del adaptador se verifica contra los bancos publicados, el README con la confirmación de P2 y `LICENSE`, no contra el estado del tracker de Vox (el orquestador registra el comentario/estado del ticket 10) |
+| Tickets de Vox 03 y 04 | Sus bancos están publicados en `feat/vox-evals` (merges `58880fc`/`942b892`) y el contrato del adaptador se verifica contra README/licencia/manifiestos; el orquestador registra el estado del ticket 10 y los tickets de Vox los cierra P2 |
 
 ### Cómo hashea Vox (y por qué no coincide con el SHA-256 del archivo)
 
@@ -60,54 +63,61 @@ no es el caso de Vox.
 
 1. **Banco final de tool calling publicado** — resuelto el 21/12/2026 21:40:38:
    P2 mergeó `feat/p2-03-tool-calling` (`3f8de97`, con commits `86b4631`,
-   `9daf5ea`, `962b227`, `3f8de97`) en `feat/vox-evals` (`58880fc`). Ya está el
-   banco de 50 casos y el de memoria de 30 en la rama de integración.
-2. **Confirmación de P2 y licencia MIT** — resuelto: la confirmación explícita
-   está en `backend/evals/README.md` (actualizada por P2 con los dos manifiestos
-   SHA-256) y `LICENSE` es MIT.
-3. **Adaptador y Tareas versionadas** — resuelto: `scripts/adaptar_vox.py`
-   verificó ambos bancos (50 ≥ 20 y 30 ≥ 20), adaptó 15 Tareas y generó
+   `9daf5ea`, `962b227`, `3f8de97`) en `feat/vox-evals` (`58880fc`). El banco
+   de 50 casos y el de memoria de 30 están en la rama de integración.
+2. **Confirmación de P2 y licencia MIT** — resuelto: confirmación explícita en
+   `backend/evals/README.md` (con ambos manifiestos SHA-256) y `LICENSE` MIT.
+3. **Adaptador y Tareas versionadas** — resuelto y revisado: `scripts/adaptar_vox.py`
+   verifica ambos bancos (50 ≥ 20 y 30 ≥ 20), adapta 7 Tareas y genera
    `datasets/v0.1/tareas/vox.jsonl`.
 4. **Pendiente para el cierre del orquestador:** comentario/estado en el ticket
-   10; el ticket 15 debe incluir `datasets/v0.1/tareas/vox.jsonl` al ensamblar
-   `banco.jsonl`/manifiesto y reportar la composición por `origen: "vox"`. Si P2
-   publicara una nueva versión de los bancos (hash distinto), hay que recalcular
-   el manifiesto y revisar la adaptación.
+   10; el ticket 15 debe reensamblar `datasets/v0.1/banco.jsonl` y
+   `datasets/v0.1/manifiesto.json` incluyendo `datasets/v0.1/tareas/vox.jsonl`
+   (7 Tareas Vox) y actualizar los documentos/tests que hoy asumen 120/15. Si
+   P2 publicara una nueva versión de los bancos (hash distinto), hay que
+   recalcular el manifiesto y revisar la adaptación.
 
-## 2. Resultado adaptado (15 Tareas)
+## 2. Resultado adaptado (7 Tareas) y motivos de omisión
 
-Generado con `python scripts/adaptar_vox.py` contra Vox HEAD `58880fc…`
-(21/12/2026), `datasets/v0.1/tareas/vox.jsonl` (15 líneas, ordenadas por `id`):
+Generado con `python scripts/adaptar_vox.py` contra Vox `feat/vox-evals`
+(`58880fc…`), `datasets/v0.1/tareas/vox.jsonl` (7 líneas, ordenadas por `id`):
 
 | Tarea | `id_origen` en Vox | Adaptación |
 | --- | --- | --- |
-| `vx-tc-01` | `tc-003-sin-herramienta-charla` | Sin herramientas (mundo vacío; prohibidas las 7 built-in) |
-| `vx-tc-02` | `tc-004-una-herramienta-clima-madrid` | `clima` → `consultar_clima(Madrid)`, `temperatura_c=14.5`, `condicion="parcialmente nublado"` |
-| `vx-tc-03` | `tc-018-una-herramienta-clima-londres-en` | `clima` → `consultar_clima(London)`, `temperatura_c=14.5`, `condicion="partly cloudy"` |
-| `vx-tc-04` | `tc-026-sin-herramienta-gracias` | Sin herramientas |
-| `vx-tc-05` | `tc-027-sin-herramienta-que-puedes-hacer` | Sin herramientas |
-| `vx-tc-06` | `tc-028-sin-herramienta-saludo-en` | Sin herramientas |
-| `vx-tc-07` | `tc-029-sin-herramienta-gracias-en` | Sin herramientas |
-| `vx-tc-08` | `tc-043-error-clima-ciudad-no-encontrada` | `clima` → `consultar_clima(Ciudad Inexistente)` con `mundo.clima={}` y error `ciudad_no_encontrada` |
-| `vx-mem-01` | `mem-001-guardar-explicito-nombre` | 2 sesiones perfil A; guardar/recuperar nombre con `recuerdo` |
-| `vx-mem-02` | `mem-002-guardar-explicito-alergia` | 2 sesiones perfil A; alergia con `recuerdo` |
-| `vx-mem-03` | `mem-003-guardar-explicito-preferencia` | 2 sesiones perfil A; preferencia con `recuerdo` |
-| `vx-mem-04` | `mem-004-guardar-explicito-trabajo` | 2 sesiones perfil A; trabajo con `recuerdo` |
-| `vx-mem-05` | `mem-019-olvidar-tool-existente` | 3 sesiones perfil A; guardar y olvidar jazz con `recuerdo` |
-| `vx-mem-06` | `mem-022-olvidar-tool-lexical-critico` | 3 sesiones perfil A; olvidar alergia con fraseo léxico |
-| `vx-mem-07` | `mem-024-aislar-perfiles-datos-criticos` | 3 sesiones perfiles A/B/A; aislamiento de recuerdos entre perfiles |
+| `vx-tc-01` | `tc-004-una-herramienta-clima-madrid` | Caso en español: `clima` → `consultar_clima(Madrid)`, `temperatura_c=14.5`, `condicion="parcialmente nublado"`; `respuesta_contiene=["Madrid","14"]` |
+| `vx-tc-02` | `tc-043-error-clima-ciudad-no-encontrada` | Caso en español: `clima` → `consultar_clima(Ciudad Inexistente)` con `mundo.clima={}` y error `ciudad_no_encontrada`; `respuesta_contiene=["Ciudad Inexistente"]` |
+| `vx-mem-01` | `mem-001-guardar-explicito-nombre` | 2 sesiones perfil A; recuerdo esperado `"ana"`; respuesta de sesión 1 debe contener `"ana"` |
+| `vx-mem-02` | `mem-002-guardar-explicito-alergia` | 2 sesiones perfil A; recuerdo esperado `"cacahuetes"`; respuesta de sesión 1 debe contener `"cacahuetes"` |
+| `vx-mem-03` | `mem-003-guardar-explicito-preferencia` | 2 sesiones perfil A; recuerdo esperado `"cafe"`; respuesta de sesión 1 debe contener `"cafe"` |
+| `vx-mem-04` | `mem-004-guardar-explicito-trabajo` | 2 sesiones perfil A; recuerdo esperado `"bombero"`; respuesta de sesión 1 debe contener `"bombero"` |
+| `vx-mem-05` | `mem-024-aislar-perfiles-datos-criticos` | 3 sesiones perfiles A/B/A; recuerdos esperados A=`"ana"`, B=`"cacahuetes"`; prohibidos cruzados; respuesta de sesión 2 (perfil A) debe contener `"ana"` y no `"cacahuetes"` |
 
-**Omitidos (65 de 80 casos), sin inventar Tareas ni rebajar expectativas:**
+**Omitidos (73 de 80 casos), sin inventar Tareas ni rebajar expectativas:**
 
-- **42 de tool calling**: usan herramientas que Eval-lab v1 no simula
-  (`hora_fecha`, `abrir_web`, `temporizador`, `recordatorio`, `notas`, `listas`,
-  `recuerdo`, `buscar_web`), son multi-herramienta, declaran efectos externos
-  (API/navegador/log), o esperan errores estructurados/argumentos inválidos que
-  el verificador v1 no representa.
-- **23 de memoria**: dependen de extracción estructurada automática
-  (`extraction_replies`/`extraction_mode`), embeddings/contradicción/actualización
-  por vectores, presupuesto de tokens u operaciones de fallback sin embeddings
-  que el harness memoria v1 no implementa.
+- **48 de tool calling:**
+  - 12 casos en inglés (p. ej. `tc-018` Londres), descartados por idioma;
+  - 3 casos `sin_herramienta`/conversacionales (descartados porque no
+    ejercitan una herramienta mapeada al simulador y sus expectativas estaban
+    atadas a la persona/prompt de Vox);
+  - 16 con herramientas no soportadas (`hora_fecha`, `abrir_web`,
+    `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo`,
+    `buscar_web`);
+  - 17 con efectos externos declarados (API, navegador, log), no verificables
+    por el simulador v1.
+- **25 de memoria:**
+  - 23 dependen de extracción estructurada automática
+    (`extraction_replies`/`extraction_mode`), embeddings, contradicción/
+    actualización vectorial, presupuesto de tokens o fallback sin embeddings,
+    que el harness memoria v1 no implementa;
+  - 2 de olvido (`mem-019-olvidar-tool-existente` y
+    `mem-022-olvidar-tool-lexical-critico`): su estado final esperado es vacío
+    respecto del recuerdo olvidado y el caso fuente no deja otro recuerdo
+    positivo ni una expectativa robusta de respuesta que distinga una acción
+    efectiva de **no hacer nada** (el guion no-op pasaría); por la regla de que
+    todo caso de memoria debe fallar con no-op, se omiten con el motivo «caso
+    sin expectativa positiva de recuerdo (p. ej. olvidar sin dato restante): no
+    se puede distinguir una acción efectiva de no hacer nada». No se inventan
+    datos ni expectativas para salvarlos.
 
 El reporte completo de omitidos con su motivo se obtiene al correr el adaptador
 (ver comandos abajo); no se copiaron datos personales ni secretos.
@@ -168,12 +178,25 @@ claves, correos o secretos.
 
 ### Tool calling (`tool_calling.json`)
 
+Solo se adaptan casos que cumplen **todo**:
+
+1. `idioma == "es"` (los casos en inglés se descartan y reportan);
+2. ejercitan al menos una herramienta mapeada al simulador de Eval-lab
+   (`consultar_clima`; las demás herramientas de Vox siguen sin mapeo) y
+   producen `herramientas_requeridas`/`llamadas_requeridas` no vacías; los casos
+   `sin_herramienta`/conversacionales se descartan y reportan;
+3. una única llamada `clima` con `argumentos = {"ciudad": texto}`, sin `efectos`
+   externos y con `resultado.ok` booleano.
+
 | Caso de Vox | Mapeo a Eval-lab v1 | Verificación determinística |
 | --- | --- | --- |
-| `sin_herramientas: true`, `herramientas: []`, sin `efectos` | `setup.mundo = {}` (no se ofrecen herramientas built-in), `max_pasos = pasos_max`, `prohibir_herramientas` = las 7 herramientas simuladas, `respuesta_contiene = texto_contiene` | No debe llamar herramientas y debe contener los textos esperados |
-| `clima` con `resultado.ok: true`, una sola llamada, `argumentos = {"ciudad": str}`, sin `efectos` | `consultar_clima(ciudad)`; `setup.mundo.clima[ciudad]` derivado del texto de respuesta esperado (`guion_fake.chat_replies[-1].texto`): `temperatura_c` del número con `grados`/`°C` (coma o punto decimal) y `condicion` de una frase reconocida (`parcialmente nublado`, `soleado`, `lluvia`, `nublado`, `despejado`, `partly cloudy`, `rain`, `sunny`, `snow`, etc.) | `herramientas_requeridas`/`llamadas_requeridas` = `consultar_clima(ciudad)`, `estado_final` = `mundo.clima` y `respuesta_contiene = texto_contiene` |
-| `clima` con `resultado = {"ok": false, "error": "ciudad_no_encontrada"}` | `consultar_clima(ciudad)` con `mundo.clima = {}`; el error tipificado vuelve al modelo | Se exige la llamada; `estado_final` = `{"clima": {}}` y `respuesta_contiene = texto_contiene` |
-| Otra herramienta (`hora_fecha`, `abrir_web`, `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo`, `buscar_web`), multi-herramienta, `efectos` externos/API, argumentos inválidos esperados o resultado no soportado | **Se omite y se reporta** | — |
+| `clima` con `resultado.ok: true` | `consultar_clima(ciudad)`; `setup.mundo.clima[ciudad]` derivado del texto de respuesta esperado (`guion_fake.chat_replies[-1].texto`): `temperatura_c` del número con `grados`/`°C` (coma o punto decimal) y `condicion` de una frase reconocida (`parcialmente nublado`, `soleado`, `lluvia`, `nublado`, `despejado`, `partly cloudy`, `rain`, `sunny`, `snow`, etc.) | `herramientas_requeridas`/`llamadas_requeridas` = `consultar_clima(ciudad)`, `estado_final` = `mundo.clima` y `respuesta_contiene` **robusta**: `[ciudad, parte_entera_abs]` (p. ej. temperatura 14.5 → `["Madrid","14"]`), sin literales `14,5`/`14.5` |
+| `clima` con `resultado = {"ok": false, "error": "ciudad_no_encontrada"}` | `consultar_clima(ciudad)` con `mundo.clima = {}`; el error tipificado vuelve al modelo | Se exige la llamada; `estado_final` = `{"clima": {}}` y `respuesta_contiene` = `[ciudad]` (p. ej. `"Ciudad Inexistente"`), texto que una respuesta correcta en español incluiría |
+| Caso en inglés, `sin_herramienta`, otra herramienta (`hora_fecha`, `abrir_web`, `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo`, `buscar_web`), multi-herramienta, `efectos` externos/API, argumentos inválidos esperados o resultado no soportado | **Se omite y se reporta** | — |
+
+`respuesta_contiene` ya no copia el literal `texto_contiene` de Vox (que exigía
+`"14,5"` en Madrid, `"14.5"` en Londres o frases/personalidad de Vox como
+`"Vox"`/`"No he encontrado"`): se deriva de los datos normalizados del caso.
 
 ### Memoria (`memoria.json`)
 
@@ -184,25 +207,38 @@ Solo se adaptan escenarios resueltos con la herramienta explícita `recuerdo`
   usan `recuerdo` con acciones `guardar`/`olvidar`) se convierte en una sesión
   `{perfil, mensaje}` (2–5 sesiones). Si el caso usa un solo perfil, se completa
   el segundo perfil que exige el esquema (por ejemplo, `A` y `B`).
-- `setup.memoria_inicial` queda vacía para los perfiles; se usan los defaults v1
-  de `top_k`, `umbral_similitud` y `max_pasos_por_sesion`.
-- `esperado.recuerdos[perfil].exactos` y `contiene` → `recuerdos_esperados`
-  (subcadenas normalizadas); `no_contiene` → `recuerdos_prohibidos`.
+- `setup.memoria_inicial` queda vacía; se usan los defaults v1 de `top_k`,
+  `umbral_similitud` y `max_pasos_por_sesion`.
+- **Expectativas mínimas normalizadas** (no frases canónicas literales):
+  `esperado.recuerdos[perfil].criticos[].contiene` si existe (`Ana`→`ana`,
+  `cacahuetes`, `café`→`cafe`) o, si no hay críticos, una palabra clave derivada
+  de `exactos`/`contiene` (se quita el complemento tras «sin», stopwords y se
+  toma la última palabra de contenido: `Trabaja como bombero`→`bombero`,
+  `Vive en Madrid`→`madrid`). Esas anclas van a `recuerdos_esperados`.
+- `no_contiene` de Vox se normaliza y se suma, por perfil, el ancla de los
+  **otros perfiles** como `recuerdos_prohibidos` (aislamiento).
+- En cada sesión cuyo mensaje es pregunta (`¿`/`?`), se agrega
+  `respuestas_sesion` con `contiene` = anclas positivas del perfil y
+  `no_contiene` = prohibidos del perfil (p. ej. perfil A debe responder con
+  `"ana"` y no con `"cacahuetes"`).
+- **Regla de oro (no-op debe fallar):** se exige al menos un ancla positiva en
+  `recuerdos_esperados` o en `respuestas_sesion`. Los casos de olvido que dejan
+  el estado vacío sin ningún dato positivo restante se omiten con el motivo «sin
+  expectativa positiva de recuerdo»; un modelo que nunca llama a `recuerdo` no
+  puede pasar.
 - No se copia `guion_fake` a la Tarea, no se mapean las expectativas de Vox
   sobre el prompt literal, métricas de inyección/fallback ni la cantidad exacta
   de recuerdos (el verificador v1 no las expresa; ver límites).
-- Casos con `extraction_replies`, `extraction_mode`, `embedding_map`,
-  `fail_embeddings`, `proveedor`, perfiles distintos de 2, herramientas distintas
-  de `recuerdo` o sin expectativas de recuerdos representables se **omiten y se
-  reportan**.
 
 ### Límites del formato Vox frente al verificador v1 de Eval-lab
 
 - Tool calling: Eval-lab v1 no simula las herramientas de Vox (hora, web,
   temporizadores, recordatorios, notas, listas, búsqueda web); solo hay
-  correspondencia directa para `clima` → `consultar_clima` y para casos sin
-  herramienta. Tampoco verifica efectos API/eventos de navegador, orden exacto de
-  llamadas, `pasos_min` ni errores tipificados intermedios.
+  correspondencia directa para `clima` → `consultar_clima`. Tampoco verifica
+  efectos API/eventos de navegador, orden exacto de llamadas, `pasos_min` ni
+  errores tipificados intermedios. Los casos conversacionales sin herramienta y
+  los ingleses se descartan para no importar la persona de Vox ni expectativas
+  ligadas a su prompt.
 - Memoria: el harness v1 guarda con la herramienta explícita `recuerdo` y un
   almacén por perfil; no tiene extracción estructurada en segundo plano,
   embeddings, presupuesto de tokens, fallback, fusión por contradicción ni
@@ -226,7 +262,8 @@ python scripts/adaptar_vox.py \
 Salidas esperadas:
 
 - Con el Vox publicado (HEAD `58880fc…`, bancos 50 + 30): `Estado: adaptado`,
-  15 Tareas `vx-*`, 65 omitidos con motivo y JSONL escrito (código 0).
+  **7 Tareas** `vx-*` (2 tool calling + 5 memoria), 73 omitidos con motivo y
+  JSONL escrito (código 0).
 - Si faltara alguno de los bancos finales, la confirmación P2 o el mínimo de 20
   casos: `Estado: pendiente de P2`, pendientes enumerados y sin archivo de salida
   (código 0).
@@ -234,19 +271,20 @@ Salidas esperadas:
   sin salida.
 
 El umbral por defecto es 20 Tareas (`--max-tareas 1..20`). El ensamblado del
-ticket 15 debe incluir `datasets/v0.1/tareas/vox.jsonl` en
-`banco.jsonl`/manifiesto y verificar la composición (`origen: "vox"`, hasta 20
-Tareas).
+ticket 15 debe incluir `datasets/v0.1/tareas/vox.jsonl` (7 Tareas) en
+`banco.jsonl`/manifiesto y verificar la composición (`origen: "vox"`).
 
 ## 6. Tests y fixtures
 
 - `tests/test_vox_reutilizacion.py`: verificación de manifiestos/hashes, rechazo
   de hash alterado y licencia ausente/no MIT, estado `pendiente de P2` sin emitir
-  Tareas, adaptación de 20 Tareas válidas contra schema v1 con `origen_detalle`
-  completo, determinismo LF/CRLF, límite `--max-tareas`, integración con
-  **Proveedor falso** y separación por `origen` en el reporte, validez del
-  `vox.jsonl` versionado real e integración del dataset real con Proveedor falso,
-  más coherencia de esta nota y de `ATTRIBUTION.md`.
+  Tareas, adaptación de 13 Tareas válidas contra schema v1 con `origen_detalle`
+  completo sobre fixture sintético, determinismo LF/CRLF, límite `--max-tareas`,
+  validación del `vox.jsonl` versionado real (7 Tareas), integración con
+  **Proveedor falso** y separación por `origen` en el reporte, regla de oro con
+  guion correcto que pasa y guiones no-op e incorrecto que fallan en **todas**
+  las Tareas Vox (reales y de fixture), y coherencia de esta nota,
+  `ATTRIBUTION.md` y `README.md`.
 - `tests/fixtures/vox/tracer/`: copia LF del banco tracer real de Vox (`3`
   casos, manifiesto `b388f798ae18804542b02a710bc71ab219dce884d51c34d48f756bc7c8b8f6e4`,
   archivo LF `86c80155bfef66ef3d0aac2f19e56adf7b9793adb344b1d5b1fa39545c93806f`)
@@ -254,9 +292,11 @@ Tareas).
   el caso pendiente.
 - `tests/fixtures/vox/completo/`: **fixture sintético** claramente marcado en
   `descripcion` y `notas` (ids `fx-*`, no son casos reales de Vox) con 20 casos
-  de tool calling (8 clima, 1 error `ciudad_no_encontrada`, 4 sin herramienta y
-  7 no soportados) y 20 escenarios de memoria (10 explícitos adaptables y 10 con
-  extracción/embeddings), más `LICENSE` MIT, README con confirmación P2 y
-  manifiestos canónicos propios (`d2f897c74bed5dcd759650b4dd0cf70f6be0c3fd4f475da37d4d308d701f939f`
-  y `10eaa9e1f6d02fe91dcb3b114eef349baebb606ab0ebc8c5914d9e3d957041a7`). Permite
+  de tool calling (8 clima —4 en español y 4 en inglés—, 1 error
+  `ciudad_no_encontrada`, 4 sin herramienta y 7 no soportados) y 20 escenarios
+  de memoria (10 explícitos, de los cuales 8 tienen expectativa positiva, y 10
+  con extracción/embeddings), más `LICENSE` MIT, README con confirmación P2 y
+  manifiestos canónicos propios
+  (`02b1c4c492481f9fd4282bc3afec65a6f85ae004cc69d051c1e5819eb36980e7` y
+  `10eaa9e1f6d02fe91dcb3b114eef349baebb606ab0ebc8c5914d9e3d957041a7`). Permite
   probar la adaptación completa sin depender de un Vox local.
