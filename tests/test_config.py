@@ -191,6 +191,7 @@ def test_parse_run_config_mapea_claves_en_espanol_y_defaults() -> None:
             "reasoning_effort": "low",
             "max_retries": 2,
             "timeout_s": 30.0,
+            "rate_limit_rpm_por_modelo": {"glm-5.4": 18.0},
             "juez": {"modelo": "glm-5.4", "modo": "rep0"},
         }
     )
@@ -208,6 +209,7 @@ def test_parse_run_config_mapea_claves_en_espanol_y_defaults() -> None:
     assert cfg.reasoning_effort == "low"
     assert cfg.max_retries == 2
     assert cfg.timeout_s == 30.0
+    assert cfg.rate_limit_rpm_por_modelo == {"glm-5.4": 18.0}
     assert cfg.juez == JudgeConfig(modelo="glm-5.4", modo="rep0")
 
     defaults = parse_run_config({})
@@ -223,8 +225,16 @@ def test_parse_run_config_mapea_claves_en_espanol_y_defaults() -> None:
     assert defaults.reasoning_effort is None
     assert defaults.max_retries == 1
     assert defaults.timeout_s == 60.0
+    assert defaults.rate_limit_rpm_por_modelo == {}
     assert defaults.juez == JudgeConfig(modelo=None, modo="off")
     assert defaults.run_id is None
+
+
+def test_parse_run_config_lee_rate_limit_rpm_por_modelo() -> None:
+    cfg = parse_run_config({"rate_limit_rpm_por_modelo": {"glm-5.4": 18, "kimi-k3": 30.5}})
+    assert cfg.rate_limit_rpm_por_modelo == {"glm-5.4": 18.0, "kimi-k3": 30.5}
+    assert all(isinstance(valor, float) for valor in cfg.rate_limit_rpm_por_modelo.values())
+    assert parse_run_config({"rate_limit_rpm_por_modelo": None}).rate_limit_rpm_por_modelo == {}
 
 
 def test_parse_run_config_acepta_alias_en_ingles_y_presupuesto_null() -> None:
@@ -259,6 +269,12 @@ def test_parse_run_config_acepta_alias_en_ingles_y_presupuesto_null() -> None:
         ({"timeout_s": 0}, "timeout_s"),
         ({"juez": {"modo": "siempre"}}, "modo"),
         ({"modelos": "no-es-lista"}, "modelos"),
+        ({"rate_limit_rpm_por_modelo": {"glm-5.4": 0}}, "rate_limit_rpm_por_modelo"),
+        ({"rate_limit_rpm_por_modelo": {"glm-5.4": -2}}, "rate_limit_rpm_por_modelo"),
+        ({"rate_limit_rpm_por_modelo": {"glm-5.4": "20"}}, "rate_limit_rpm_por_modelo"),
+        ({"rate_limit_rpm_por_modelo": {"glm-5.4": True}}, "rate_limit_rpm_por_modelo"),
+        ({"rate_limit_rpm_por_modelo": {"": 10}}, "rate_limit_rpm_por_modelo"),
+        ({"rate_limit_rpm_por_modelo": ["glm-5.4"]}, "rate_limit_rpm_por_modelo"),
     ],
 )
 def test_parse_run_config_rechaza_valores_invalidos(datos: dict[str, Any], fragmento: str) -> None:
@@ -336,6 +352,7 @@ def test_config_de_ejemplo_openai_compatible_no_tiene_claves() -> None:
     assert cfg.modelos
     assert cfg.reasoning_effort == "low"
     assert cfg.max_tokens >= 300
+    assert cfg.rate_limit_rpm_por_modelo == {"glm-5.4": 18.0}
     texto = ruta.read_text(encoding="utf-8")
     assert "sk-" not in texto
     assert "OPENCODE_API_KEY" not in texto

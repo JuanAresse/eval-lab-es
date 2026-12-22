@@ -4,6 +4,7 @@ import contextlib
 import json
 import logging
 import threading
+import time
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -40,6 +41,7 @@ class _HandlerStub(BaseHTTPRequestHandler):
                     "path": self.path,
                     "headers": {clave.lower(): valor for clave, valor in self.headers.items()},
                     "body": body,
+                    "recibido_en": time.monotonic(),
                 }
             )
             numero = len(self.estado.requests)
@@ -453,6 +455,34 @@ def test_cli_flags_reasoning_effort_y_max_tokens_ganan_sobre_config(
         run = json.loads((out / "run.json").read_text(encoding="utf-8"))
         assert run["config"]["max_tokens"] == 400
         assert run["config"]["reasoning_effort"] == "medium"
+
+
+def test_cli_run_openai_compatible_aplica_rate_limit_por_modelo_desde_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with _servidor_stub(_respuesta_demo) as (base_url, estado):
+        _configurar_entorno(monkeypatch, tmp_path, base_url)
+        config = _escribir_config(
+            tmp_path,
+            {
+                "modelos": ["deepseek-v4.1-flash"],
+                "n": 1,
+                "k": [1],
+                "max_workers": 1,
+                "presupuesto_usd": 5.0,
+                "rate_limit_rpm_por_modelo": {"deepseek-v4.1-flash": 300.0},
+            },
+        )
+        out = tmp_path / "out"
+        assert main(_args_run(config, out, run_id="run-rate-limit")) == 0
+
+        assert len(estado.requests) == 3
+        tiempos = [request["recibido_en"] for request in estado.requests]
+        # 300 rpm => 0.2 s entre requests del mismo modelo; sin pacing serían ~0 ms.
+        assert tiempos[1] - tiempos[0] >= 0.15
+        assert tiempos[2] - tiempos[1] >= 0.15
+        run = json.loads((out / "run.json").read_text(encoding="utf-8"))
+        assert run["estado"] == "completa"
 
 
 def test_cli_openai_compatible_sin_modelos_falla_claro(

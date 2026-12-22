@@ -393,6 +393,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             presupuesto_usd=budget_usd,
             presupuesto_por_modelo_usd=budget_per_model_usd,
             precios=precios,
+            rate_limit_rpm_por_modelo=run_cfg.rate_limit_rpm_por_modelo,
         )
         # El Juez reutiliza el mismo Proveedor (misma URL base, clave y sesión).
         judge_provider = proveedor
