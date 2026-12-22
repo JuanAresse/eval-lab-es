@@ -43,7 +43,7 @@ jobs:
               --manifest datasets/v0.1/manifiesto.json \
               --schema datasets/schema/task.v1.schema.json
           else
-            echo "Banco v0.1 aún sin ensamblar: se genera y verifica el Manifiesto de la demo como smoke offline."
+            echo "Banco v0.1 aún sin ensamblar (python -X utf8 scripts/ensamblar_banco_v01.py): se genera y verifica el Manifiesto de la demo como smoke offline."
             python -m eval_lab_es dataset manifest \
               --dataset datasets/demo/banco.jsonl \
               --schema datasets/schema/task.v1.schema.json \
@@ -55,6 +55,9 @@ jobs:
               --manifest /tmp/eval-lab-demo-manifiesto.json \
               --schema datasets/schema/task.v1.schema.json
           fi
+
+      - name: Verificar bloque de resultados del README (offline)
+        run: python scripts/actualizar_readme_v01.py --check
 
       - name: Smoke demo offline (Proveedor falso)
         run: |

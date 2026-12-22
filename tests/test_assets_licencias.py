@@ -29,3 +29,38 @@ def test_attribution_documenta_rag_sin_vox_y_procedencia() -> None:
 def test_gitattributes_fija_lf() -> None:
     texto = (REPO_ROOT / ".gitattributes").read_text(encoding="utf-8")
     assert "* text=auto eol=lf" in texto
+
+
+def test_licencia_mit_titular_y_anio() -> None:
+    texto = (REPO_ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert "Copyright (c) 2026 Juan Arese" in texto
+
+
+def test_attribution_documenta_composicion_45_rag_sin_y_15_vox() -> None:
+    texto = (REPO_ROOT / "ATTRIBUTION.md").read_text(encoding="utf-8")
+    for fragmento in (
+        "45 Tareas",
+        "25 respondibles",
+        "20 insuficiencias",
+        "15 Tareas reutilizadas",
+        "datos sintéticos",
+        "CC-BY-4.0",
+    ):
+        assert fragmento in texto, f"ATTRIBUTION.md no menciona {fragmento!r}"
+
+
+def test_env_example_esta_completo_y_sin_secretos() -> None:
+    texto = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
+    activas: dict[str, str] = {}
+    for linea in texto.splitlines():
+        limpia = linea.strip()
+        if not limpia or limpia.startswith("#") or "=" not in limpia:
+            continue
+        clave, valor = limpia.split("=", 1)
+        activas[clave.strip()] = valor.strip()
+    assert set(activas) == {"OPENCODE_API_KEY", "OPENCODE_GO_BASE_URL", "EVAL_LAB_ENV_FILE"}
+    assert activas["OPENCODE_API_KEY"] == ""
+    assert activas["EVAL_LAB_ENV_FILE"] == ""
+    assert activas["OPENCODE_GO_BASE_URL"] == "https://opencode.ai/inference/go/openai/v1"
+    for prohibido in ("sk-", "oc_sk_", "Bearer"):
+        assert prohibido not in texto
