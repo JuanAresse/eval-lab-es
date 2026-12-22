@@ -6,6 +6,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -30,13 +31,24 @@ ATRIBUCION = "Juan Arese — rag-sin (JuanAresse/rag-sin)"
 ARCHIVO_V2 = "docs/evaluacion-bancos/banco-final-v2.json"
 ARCHIVO_V3 = "docs/evaluacion-bancos/banco-final-v3.json"
 FUENTES_PERMITIDAS = ("v2", "v3")
+CATEGORIAS_SIN = ("ley", "decreto", "resolución", "disposición", "dictamen")
+
+# Reajuste de composición: 25 respondibles v2 = 5 por categoría SIN, en orden por id
+# (posiciones 1.ª, 2.ª, 4.ª, 6.ª y 8.ª de los 8 respondibles públicos de cada categoría).
+SELECCION_V2_POR_CATEGORIA: dict[str, tuple[str, ...]] = {
+    "ley": ("v2-01", "v2-02", "v2-04", "v2-06", "v2-08"),
+    "decreto": ("v2-13", "v2-14", "v2-16", "v2-18", "v2-20"),
+    "resolución": ("v2-25", "v2-26", "v2-28", "v2-30", "v2-32"),
+    "disposición": ("v2-37", "v2-38", "v2-40", "v2-42", "v2-44"),
+    "dictamen": ("v2-49", "v2-50", "v2-52", "v2-54", "v2-56"),
+}
 
 # Muestra revisada a mano (5 respondibles y 5 insuficiencias) congelada como oráculo.
 CLAVES_REVISADAS_MUESTRA: dict[str, list[str]] = {
     "rs-rag-v2-01": ["reglamentar", "procedimientos especificos"],
     "rs-rag-v2-02": ["comision evaluadora", "dictamen fundado"],
-    "rs-rag-v2-07": ["601.500", "889.044.000"],
-    "rs-rag-v2-31": ["enero de 1998", "vigencia"],
+    "rs-rag-v2-04": ["100 hectareas", "administracion provincial de impuestos"],
+    "rs-rag-v2-30": ["declaracion jurada", "impuesto a las ganancias", "manifestacion del interesado"],
     "rs-rag-v2-40": ["noventa", "treinta"],
     "rs-rag-v3-01": ["transferencias", "2008"],
     "rs-rag-v3-03": ["importe", "contribuyente"],
@@ -46,10 +58,6 @@ CLAVES_REVISADAS_MUESTRA: dict[str, list[str]] = {
 }
 
 PASAJES_CELDA_ESPERADOS: dict[str, list[str]] = {
-    "rs-rag-v2-07": [
-        "Fila «Instituciones de Seguridad Social», columna «Gastos de capital»: 601.500.",
-        "Fila «Instituciones de Seguridad Social», columna «Gastos de capital»: 889.044.000.",
-    ],
     "rs-rag-v2-08": ["Fila «VENTA DE ACTIVOS», columna «Organismos Descentralizados»: 178.000."],
 }
 
@@ -59,9 +67,7 @@ def _sha256_lf(path: Path) -> str:
 
 
 def _ids_v2_respondibles() -> list[str]:
-    rangos = ((1, 8), (13, 20), (25, 32), (37, 44), (49, 56))
-    numeros = [numero for inicio, fin in rangos for numero in range(inicio, fin + 1)]
-    return [f"rs-rag-v2-{numero:02d}" for numero in numeros]
+    return [f"rs-rag-{caso_id}" for categoria in CATEGORIAS_SIN for caso_id in SELECCION_V2_POR_CATEGORIA[categoria]]
 
 
 def _ids_v3_insuficiencias() -> list[str]:
@@ -173,12 +179,12 @@ def test_manifiestos_rag_sin_coinciden_con_sha256_lf_de_los_bancos_fixture() -> 
         assert manifiesto["insuficiencias"] == insuficiencias
 
 
-def test_banco_rag_sin_carga_60_tareas_unicas_y_validas_contra_schema_v1() -> None:
+def test_banco_rag_sin_carga_45_tareas_unicas_y_validas_contra_schema_v1() -> None:
     tareas = _tareas()
     ids = [tarea.id for tarea in tareas]
-    assert len(tareas) == 60
+    assert len(tareas) == 45
     assert ids == _ids_esperados()
-    assert len(set(ids)) == 60
+    assert len(set(ids)) == 45
     assert all(tarea.id.startswith("rs-rag-") for tarea in tareas)
     ids_nuevos = {f"rag-{numero:03d}" for numero in range(1, 11)}
     assert ids_nuevos.isdisjoint(ids)
@@ -215,18 +221,31 @@ def test_ningun_caso_proviene_del_holdout_v4_ni_de_otros_archivos() -> None:
                 assert "holdout" not in archivo.name.lower()
 
 
-def test_composicion_40_respondibles_de_v2_y_20_insuficiencias_de_v3() -> None:
+def test_composicion_25_respondibles_de_v2_y_20_insuficiencias_de_v3() -> None:
     tareas = _tareas()
     por_id = {tarea.id: tarea for tarea in tareas}
     v2 = [por_id[task_id] for task_id in _ids_v2_respondibles()]
     v3 = [por_id[task_id] for task_id in _ids_v3_insuficiencias()]
-    assert len(v2) == 40 and len(v3) == 20
+    assert len(v2) == 25 and len(v3) == 20
     assert all(tarea.verificador.esperado == "responder" for tarea in v2)
     assert all(tarea.verificador.esperado == "abstenerse" for tarea in v3)
     assert all(tarea.origen_detalle is not None and tarea.origen_detalle.archivo == ARCHIVO_V2 for tarea in v2)
     assert all(tarea.origen_detalle is not None and tarea.origen_detalle.archivo == ARCHIVO_V3 for tarea in v3)
     assert all(tarea.origen_detalle is not None and tarea.origen_detalle.id_origen.startswith("v2-") for tarea in v2)
     assert all(tarea.origen_detalle is not None and tarea.origen_detalle.id_origen.startswith("v3-i") for tarea in v3)
+    assert dict(Counter(tarea.etiquetas[0] for tarea in v2)) == {categoria: 5 for categoria in CATEGORIAS_SIN}
+    assert dict(Counter(tarea.etiquetas[0] for tarea in v3)) == {categoria: 4 for categoria in CATEGORIAS_SIN}
+    for categoria in CATEGORIAS_SIN:
+        ids_categoria = [task_id for task_id in _ids_v2_respondibles() if por_id[task_id].etiquetas[0] == categoria]
+        assert ids_categoria == sorted(ids_categoria)
+        assert len(ids_categoria) == 5
+        origen_por_task = {por_id[task_id].origen_detalle.id_origen for task_id in ids_categoria}
+        assert origen_por_task == {task_id.removeprefix("rs-rag-") for task_id in ids_categoria}
+        assert all(
+            por_id[task_id].origen_detalle.id_origen in SELECCION_V2_POR_CATEGORIA[categoria]
+            for task_id in ids_categoria
+        )
+        assert ids_categoria == [f"rs-rag-{caso_id}" for caso_id in SELECCION_V2_POR_CATEGORIA[categoria]]
 
 
 def test_origen_detalle_completo_y_hashes_verificados_contra_manifiestos() -> None:
@@ -373,7 +392,12 @@ def test_muestra_de_claves_revisadas_a_mano_es_estable() -> None:
 def test_trazabilidad_conserva_contenido_minimo_faltante_y_referencias() -> None:
     trazabilidad = _leer_json(TRAZABILIDAD)
     assert trazabilidad["normalizacion"] == "UTF-8, saltos LF"
-    assert len(trazabilidad["tareas"]) == 60
+    assert len(trazabilidad["tareas"]) == 45
+    assert trazabilidad["fuentes"]["v2"]["casos_usados"] == 25
+    assert trazabilidad["fuentes"]["v3"]["casos_usados"] == 20
+    assert trazabilidad["seleccion_v2_por_categoria"] == {
+        categoria: list(ids) for categoria, ids in SELECCION_V2_POR_CATEGORIA.items()
+    }
     entradas = {entrada["id"]: entrada for entrada in trazabilidad["tareas"]}
     tareas = _tareas()
     assert set(entradas) == {tarea.id for tarea in tareas}
@@ -442,7 +466,7 @@ def test_verificador_funciona_con_respuestas_sinteticas_correctas_e_incorrectas(
             assert any("dato faltante" in motivo for motivo in fallo_clave.motivos)
 
 
-def test_cli_con_proveedor_falso_sobre_60_tareas_da_pass1_1_y_separa_origen(
+def test_cli_con_proveedor_falso_sobre_45_tareas_da_pass1_1_y_separa_origen(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -492,29 +516,29 @@ def test_cli_con_proveedor_falso_sobre_60_tareas_da_pass1_1_y_separa_origen(
     capsys.readouterr()
 
     attempts = _leer_jsonl(out / "attempts.jsonl")
-    assert len(attempts) == 60
+    assert len(attempts) == 45
     assert all(intento["estado"] == "ok" for intento in attempts)
     assert all(intento["pass"] is True for intento in attempts)
     assert all(intento["origen"] == "rag_sin" for intento in attempts)
     assert all(intento["categoria"] == "rag_insuficiencia" for intento in attempts)
     assert {intento["task_id"] for intento in attempts} == {tarea.id for tarea in tareas}
-    assert len(_leer_jsonl(out / "traces.jsonl")) == 60
+    assert len(_leer_jsonl(out / "traces.jsonl")) == 45
 
     run = _leer_json(out / "run.json")
     assert run["estado"] == "completa"
-    assert run["dataset"]["n_tareas"] == 60
-    assert run["dataset"]["composicion"]["por_categoria"]["rag_insuficiencia"] == 60
-    assert run["dataset"]["composicion"]["por_origen"] == {"nueva": 0, "rag_sin": 60, "vox": 0}
+    assert run["dataset"]["n_tareas"] == 45
+    assert run["dataset"]["composicion"]["por_categoria"]["rag_insuficiencia"] == 45
+    assert run["dataset"]["composicion"]["por_origen"] == {"nueva": 0, "rag_sin": 45, "vox": 0}
 
     report = _leer_json(out / "report.json")
     modelo = report["modelos"]["fake-model"]
-    assert modelo["general"]["n_tareas"] == 60
-    assert modelo["general"]["n_intentos"] == 60
+    assert modelo["general"]["n_tareas"] == 45
+    assert modelo["general"]["n_intentos"] == 45
     assert modelo["general"]["pass_k"]["1"] == pytest.approx(1.0)
     assert modelo["por_categoria"]["rag_insuficiencia"]["pass_k"]["1"] == pytest.approx(1.0)
     assert set(modelo["por_origen"]) == {"rag_sin"}
     assert modelo["por_origen"]["rag_sin"]["pass_k"]["1"] == pytest.approx(1.0)
-    assert modelo["por_origen"]["rag_sin"]["n_tareas"] == 60
+    assert modelo["por_origen"]["rag_sin"]["n_tareas"] == 45
     md = (out / "report.md").read_text(encoding="utf-8")
     assert "Por origen" in md
     assert "rag_sin" in md
@@ -531,7 +555,7 @@ def test_script_reproduce_banco_y_trazabilidad_commiteados_y_normaliza_crlf(tmp_
     assert resultado1.returncode == 0, resultado1.stderr
     assert out1.read_bytes() == BANCO_RAG_SIN.read_bytes()
     assert traza1.read_bytes() == TRAZABILIDAD.read_bytes()
-    assert len(_leer_jsonl(out1)) == 60
+    assert len(_leer_jsonl(out1)) == 45
 
     out2 = tmp_path / "rag_sin_2.jsonl"
     traza2 = tmp_path / "trazabilidad_2.json"

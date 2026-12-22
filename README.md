@@ -156,16 +156,28 @@ eval-lab run --dataset datasets/v0.1/tareas/rag_insuficiencia.jsonl \
   --fake-judge-script ruta/guiones_juez.json --judge-mode rep0 --n 2 --k 1,2
 ```
 
-## Reutilización de rag-sin (v2 y v3, 60 Tareas)
+## Reutilización de rag-sin (v2 y v3, 45 Tareas)
 
-`datasets/v0.1/tareas/rag_sin.jsonl` reúne 60 **Tareas reutilizadas** de los
-bancos públicos de desarrollo/regresión de rag-sin: 40 respondibles de
-`banco-final-v2.json` (`v2-01`…`v2-08`, `v2-13`…`v2-20`, `v2-25`…`v2-32`,
-`v2-37`…`v2-44`, `v2-49`…`v2-56` → `rs-rag-v2-XX`) y 20 insuficiencias nuevas de
-`banco-final-v3.json` (`v3-iNN` → `rs-rag-v3-NN`). Nunca se usa el holdout v4 ni
-casos no publicados. Cada Tarea tiene `categoria: "rag_insuficiencia"`,
-`origen: "rag_sin"` y `origen_detalle` completo: `fuente: "rag-sin"`, archivo,
-SHA-256 verificado contra el manifiesto de rag-sin, `licencia: "MIT"`,
+`datasets/v0.1/tareas/rag_sin.jsonl` reúne 45 **Tareas reutilizadas** de los
+bancos públicos de desarrollo/regresión de rag-sin: 25 respondibles de
+`banco-final-v2.json` (5 por cada categoría SIN, seleccionados de forma
+explícita y determinista en orden por id: posiciones 1.ª, 2.ª, 4.ª, 6.ª y 8.ª de
+los 8 respondibles públicos de cada categoría) y las 20 insuficiencias nuevas de
+`banco-final-v3.json` (todas, 4 por categoría SIN; `v3-iNN` → `rs-rag-v3-NN`).
+El conjunto tiene 45 Tareas para respetar el tope de Tareas reutilizadas del
+spec junto con las 15 Tareas de Vox del ticket 10. La selección de respondibles
+es:
+
+- `ley`: `v2-01`, `v2-02`, `v2-04`, `v2-06`, `v2-08`
+- `decreto`: `v2-13`, `v2-14`, `v2-16`, `v2-18`, `v2-20`
+- `resolución`: `v2-25`, `v2-26`, `v2-28`, `v2-30`, `v2-32`
+- `disposición`: `v2-37`, `v2-38`, `v2-40`, `v2-42`, `v2-44`
+- `dictamen`: `v2-49`, `v2-50`, `v2-52`, `v2-54`, `v2-56`
+
+Nunca se usa el holdout v4 ni casos no publicados. Cada Tarea tiene
+`categoria: "rag_insuficiencia"`, `origen: "rag_sin"` y `origen_detalle`
+completo: `fuente: "rag-sin"`, archivo, SHA-256 verificado contra el manifiesto
+de rag-sin, `licencia: "MIT"`,
 `atribucion: "Juan Arese — rag-sin (JuanAresse/rag-sin)"`, `id_origen` y
 `transformacion` (ver [`ATTRIBUTION.md`](ATTRIBUTION.md)).
 
@@ -206,18 +218,19 @@ Las `claves_respuesta` (2–4 por respondible) y `claves_faltante` (1–3 por
 insuficiencia) se normalizan (minúsculas, sin acentos, espacios colapsados) y
 se derivan con una heurística determinista (`derivar_claves_automaticas` en el
 script: prioriza números/importes/fechas y palabras de contenido fuera de
-stopwords y de la pregunta) más revisión manual de las 60 Tareas el 21/12/2026
-(`CLAVES_REVISADAS_*`). El script exige que cada clave sea subcadena del
+stopwords y de la pregunta) más revisión manual de las 45 Tareas el 21/12/2026
+(`CLAVES_REVISADAS_*`; se conservan las claves revisadas de las seleccionadas).
+El script exige que cada clave sea subcadena del
 `contenido_minimo` o los pasajes (y que en respondibles esté respaldada por los
 pasajes), que en insuficiencias esté en `evidencia_faltante` y no en los
-pasajes, y que nunca sea la pregunta. Muestra revisada (10 de 60):
+pasajes, y que nunca sea la pregunta. Muestra revisada (10 de 45):
 
 | Tarea | Claves | Justificación breve |
 | --- | --- | --- |
 | `rs-rag-v2-01` | `reglamentar`, `procedimientos especificos` | acción y objeto centrales de la respuesta |
 | `rs-rag-v2-02` | `comision evaluadora`, `dictamen fundado` | órgano y acto que responde la pregunta |
-| `rs-rag-v2-07` | `601.500`, `889.044.000` | cifras cotejadas de la comparación |
-| `rs-rag-v2-31` | `enero de 1998`, `vigencia` | fecha de vigencia pedida |
+| `rs-rag-v2-04` | `100 hectareas`, `administracion provincial de impuestos` | superficie y órgano que modifica el límite |
+| `rs-rag-v2-30` | `declaracion jurada`, `impuesto a las ganancias`, `manifestacion del interesado` | documentación exigida según el caso |
 | `rs-rag-v2-40` | `noventa`, `treinta` | plazos de mantenimiento y control |
 | `rs-rag-v3-01` | `transferencias`, `2008` | registro y año del faltante |
 | `rs-rag-v3-03` | `importe`, `contribuyente` | dato y sujeto que faltan |
@@ -225,7 +238,7 @@ pasajes, y que nunca sea la pregunta. Muestra revisada (10 de 60):
 | `rs-rag-v3-18` | `estudio de impacto`, `movilidad` | informe faltante |
 | `rs-rag-v3-20` | `comprobante`, `liquidacion` | respaldo de pago o entrega ausente |
 
-Los tests con **Proveedor falso** sobre las 60 Tareas dan `pass^1 = 1.0` con
+Los tests con **Proveedor falso** sobre las 45 Tareas dan `pass^1 = 1.0` con
 guiones correctos generados en la prueba (cifra de prueba, no mide modelos
 reales) y comprueban la separación por `origen` en el reporte.
 
