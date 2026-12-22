@@ -96,7 +96,12 @@ def test_eval_real_por_defecto_invoca_la_corrida_v01_sin_fecha_ni_clave_expuesta
 
 
 def test_eval_real_sin_clave_por_defecto_queda_pendiente_y_no_escribe_salida(tmp_path: Path) -> None:
-    antes = sorted(p.name for p in SALIDA_V01.iterdir()) if SALIDA_V01.is_dir() else []
+    def _instantanea(directorio: Path) -> dict[str, bytes]:
+        if not directorio.is_dir():
+            return {}
+        return {p.name: p.read_bytes() for p in sorted(directorio.iterdir()) if p.is_file()}
+
+    antes = _instantanea(SALIDA_V01)
     resultado = subprocess.run(
         [sys.executable, "scripts/eval_real.py"],
         cwd=REPO_ROOT,
@@ -110,10 +115,21 @@ def test_eval_real_sin_clave_por_defecto_queda_pendiente_y_no_escribe_salida(tmp
     assert resultado.returncode != 0
     assert "pendiente de clave OpenCode Go" in resultado.stderr
     assert "Traceback" not in resultado.stderr
-    despues = sorted(p.name for p in SALIDA_V01.iterdir()) if SALIDA_V01.is_dir() else []
-    assert despues == antes
-    assert not (SALIDA_V01 / "run.json").exists()
-    assert not (SALIDA_V01 / "report.json").exists()
+    assert _instantanea(SALIDA_V01) == antes
+    salida_temporal = tmp_path / "salida-sin-clave"
+    resultado_tmp = subprocess.run(
+        [sys.executable, "scripts/eval_real.py", "--out", str(salida_temporal)],
+        cwd=REPO_ROOT,
+        env=_entorno_sin_clave(tmp_path),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+        check=False,
+    )
+    assert resultado_tmp.returncode != 0
+    assert "pendiente de clave OpenCode Go" in resultado_tmp.stderr
+    assert not salida_temporal.exists()
 
 
 def test_makefile_eval_apunta_a_la_salida_v01_y_al_guion_de_corrida_real() -> None:

@@ -44,9 +44,23 @@ sin Docker están en [`docs/reproducibilidad.md`](docs/reproducibilidad.md).
 <!-- RESULTADOS-V01:INICIO -->
 ## Resultados medidos v0.1
 
-**Corrida real multi-modelo pendiente de ejecutar** (`pendiente de corrida`): todavía no existe `docs/reportes/v0.1/report.json`. Las cifras reales se insertan en esta sección con `python scripts/actualizar_readme_v01.py` cuando el owner ejecute `make eval` con `OPENCODE_API_KEY`. Este bloque no inventa números; la demo offline con el **Proveedor falso** está marcada como DEMO y no mide modelos reales.
+Corrida `v0.1-20261221` · proveedor `openai-compatible` · estado `completa`.
 
-Metodología y condiciones: [`docs/evaluacion-v0.1.md`](docs/evaluacion-v0.1.md). Reporte completo (se genera con la corrida real): `docs/reportes/v0.1/report.md`.
+- Fecha: inicio `2026-12-22T03:30:01+00:00` · fin `2026-12-22T04:06:44+00:00`
+- Commit: `82dec1a` · Tareas: 112 · N = 3 · k = 1, 2 · semilla = 42
+- Banco sha256: `5f0ce34cfdc7c3e055f5abb6add79ea6ce3ce035eeb84abd3833c0425be2df0c` · manifiesto sha256: `588cadc921bdb12ae9e46813e76513a1861e8fc05cf89222ab96244c6c7e8d14`
+- Costo total: 2.020965 USD (modelos 1.950937 USD, Juez 0.070028 USD)
+- Calibración humana del Juez: **pendiente de etiquetado humano**. Ver [`docs/calibracion-humana.md`](docs/calibracion-humana.md).
+
+| Modelo | Tareas | Intentos | pass^1 | IC 95% pass^1 | pass^2 | IC 95% pass^2 | Errores | Tasa error | Costo (USD) | p50 (ms) | p95 (ms) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `deepseek-v4.1-flash` | 112 | 336 | 0.6696 | [0.6071, 0.7321] · Wilson [0.6177, 0.7178] | 0.6339 | [0.5685, 0.6994] | 0 | 0.0000 | 0.127688 | 2694.66 | 8971.30 |
+| `claude-haiku-5-5` | 112 | 336 | 0.6696 | [0.6042, 0.7321] · Wilson [0.6177, 0.7178] | 0.6131 | [0.5506, 0.6786] | 0 | 0.0000 | 0.067375 | 1910.32 | 4820.63 |
+| `gpt-5.6-luna` | 112 | 336 | 0.6280 | [0.5565, 0.7024] · Wilson [0.5751, 0.6779] | 0.6161 | [0.5446, 0.6905] | 0 | 0.0000 | 0.075200 | 1690.78 | 5012.50 |
+| `glm-5.4` | 112 | 336 | 0.6577 | [0.5863, 0.7292] · Wilson [0.6044, 0.7055] | 0.6429 | [0.5714, 0.7143] | 1 | 0.0030 | 0.298040 | 4361.40 | 22975.18 |
+| `kimi-k3` | 112 | 336 | 0.7054 | [0.6369, 0.7738] · Wilson [0.6545, 0.7516] | 0.6756 | [0.6042, 0.7470] | 0 | 0.0000 | 1.382634 | 2469.10 | 6365.54 |
+
+Tabla generada por `scripts/actualizar_readme_v01.py` desde `docs/reportes/v0.1/report.json` (no editar a mano). Reporte completo: [`docs/reportes/v0.1/report.md`](docs/reportes/v0.1/report.md) · metodología: [`docs/evaluacion-v0.1.md`](docs/evaluacion-v0.1.md).
 <!-- RESULTADOS-V01:FIN -->
 
 ## Qué mide y qué NO prueba

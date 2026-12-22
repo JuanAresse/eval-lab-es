@@ -101,7 +101,12 @@ def _ks_de_reporte(reporte: Mapping[str, Any], condiciones: Mapping[str, Any]) -
     return [1, 2]
 
 
-def _fila_modelo(modelo: str, general: Mapping[str, Any], ks: Sequence[int]) -> str:
+def _fila_modelo(
+    modelo: str,
+    general: Mapping[str, Any],
+    ks: Sequence[int],
+    costo_modelo: Any = None,
+) -> str:
     celdas: list[str] = [
         f"`{modelo}`",
         str(general.get("n_tareas", 0)),
@@ -123,7 +128,11 @@ def _fila_modelo(modelo: str, general: Mapping[str, Any], ks: Sequence[int]) -> 
     celdas += [
         _fmt(total_errores),
         _fmt(general.get("tasa_error", 0.0)),
-        _fmt_usd(general.get("costo_usd")),
+        _fmt_usd(
+            costo_modelo
+            if isinstance(costo_modelo, (int, float)) and not isinstance(costo_modelo, bool)
+            else general.get("costo_usd")
+        ),
         _fmt(latencia.get("p50"), decimales=2),
         _fmt(latencia.get("p95"), decimales=2),
     ]
@@ -237,10 +246,11 @@ def render_bloque(reporte: Mapping[str, Any], calibracion: Mapping[str, Any] | N
     columnas += ["Errores", "Tasa error", "Costo (USD)", "p50 (ms)", "p95 (ms)"]
     lineas.append("| " + " | ".join(columnas) + " |")
     lineas.append("| " + " | ".join(["---"] * len(columnas)) + " |")
+    costos_por_modelo = _mapping(_mapping(reporte.get("costos")).get("por_modelo"))
     if modelos_lista:
         for modelo in modelos_lista:
             general = _mapping(_mapping(modelos.get(modelo)).get("general"))
-            lineas.append(_fila_modelo(modelo, general, ks))
+            lineas.append(_fila_modelo(modelo, general, ks, costos_por_modelo.get(modelo)))
     else:
         lineas.append("| — | 0 | 0 | " + " | ".join(["—"] * (2 * len(ks) + 5)) + " |")
     lineas.append("")

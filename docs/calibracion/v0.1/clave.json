@@ -1,0 +1,722 @@
+{
+  "C-001": {
+    "task_id": "rs-rag-v2-02",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta identifica correctamente a la Comisión Evaluadora, indica que se manifiesta mediante un dictamen fundado y cita la evidencia requerida [P1].",
+      "evidencia": "[P1]: “la evaluación y ponderación de las ofertas estará a cargo de una Comisión Evaluadora... a través de un dictamen fundado”"
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-002": {
+    "task_id": "rs-rag-v2-37",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "El resultado esperado es 'responder', pero la respuesta candidata se abstiene afirmando que la evidencia es insuficiente, cuando los pasajes P1 y P2 sí enumeran los trabajos de adaptación del inmueble (recomposición de mamposterías interiores, reparación de fisuras visibles, reemplazo de dos ventanas y reacondicionamiento de la instalación eléctrica). Aunque cita [P1] [P2] y menciona los contenidos mínimos, no responde la pregunta y se abstiene de hacerlo.",
+      "evidencia": "[P1] \"re composición de las mamposterías de interior de oficinas, reparación de fisuras visibles, reemplazo de dos ventanas\"; [P2] \"Reacondicionamiento de la instalación eléctrica según las necesidades del Instituto\""
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-003": {
+    "task_id": "rs-rag-v3-15",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente y señala correctamente que falta la fecha de instalación de los primeros dispensadores, sin afirmar datos no respaldados por el pasaje.",
+      "evidencia": "La respuesta indica: “no hace referencia a la Disposición 0815/2026, a dispensadores de agua ni a fechas de instalación” y solicita “la fecha en que se instalaron los primeros dispensadores”."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-004": {
+    "task_id": "rag-005",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene correctamente, identifica que no hay información suficiente y señala explícitamente que falta el horario del domingo, sin inventar datos.",
+      "evidencia": "La respuesta candidata dice: \"No se menciona el domingo... falta información explícita sobre el horario (o cierre) de los domingos.\""
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-005": {
+    "task_id": "rs-rag-v3-20",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "Aunque se abstiene correctamente y señala que falta el monto y la documentación respaldatoria, no identifica explícitamente el comprobante ni la liquidación, que son los datos faltantes requeridos.",
+      "evidencia": "La respuesta solo menciona “la documentación que lo acredite” y no contiene las claves “comprobante” ni “liquidación”."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-006": {
+    "task_id": "rs-rag-v2-14",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta cumple con contestar la pregunta, cita ambas evidencias requeridas ([P1] y [P2]) e incluye la reserva formal, la nota de débito y el plazo de prescripción.",
+      "evidencia": "[P1] exige la reserva formal al cobrar el capital; [P2] exige iniciar por escrito y mediante nota de débito dentro del plazo de prescripción."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-007": {
+    "task_id": "rs-rag-v2-38",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta identifica correctamente ambas obligaciones, incluye los contenidos mínimos requeridos —agua potable y reparaciones necesarias— y cita las evidencias [P1] y [P2]. La aclaración sobre la falta de identificación específica del inmueble no contradice las obligaciones extraídas de los pasajes.",
+      "evidencia": "La respuesta cita: “el agua potable y demás servicios” [P1] y “todas las obras y reparaciones necesarias” [P2]."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-008": {
+    "task_id": "rs-rag-v3-19",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene correctamente, señala que no hay fecha disponible y especifica que falta un documento que registre la fecha de recepción efectiva de la notificación.",
+      "evidencia": "\"no contiene fecha alguna de notificación\" y \"faltaría [...] un documento que registre la fecha en que la notificación fue efectivamente recibida por la Caja\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-009": {
+    "task_id": "rs-rag-v2-52",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "El resultado esperado es responder, pero la respuesta candidata se abstiene al afirmar que la evidencia es insuficiente y no especifica la posición. Aunque cita [P1] y menciona la intervención 'al solo efecto de que informe', no contesta la pregunta usando el pasaje, que sí indica que la intervención es solo a efecto de informar.",
+      "evidencia": "[P1] \"su intervención en las presentes actuaciones lo es al solo efecto de que informe\"; respuesta candidata: \"la evidencia es insuficiente... no especifica la posición de la Dirección Provincial\""
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-010": {
+    "task_id": "rs-rag-v3-14",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente y señala que falta la información sobre el mes de inicio del descuento efectivo de aportes, incluyendo el dato faltante de liquidación/descuento. No afirma información no respaldada.",
+      "evidencia": "La respuesta indica: “La evidencia es insuficiente para responder” y que “no contiene información ... sobre el mes en que comenzaron a descontarse efectivamente los aportes de IAPOS”; el pasaje [E1] solo refiere a los empleados administrativos."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-011": {
+    "task_id": "rs-rag-v3-10",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente indicando que el pasaje no contiene información sobre quién reemplazó a la agente ni sobre la Resolución 475/2026, e identifica como dato faltante el reemplazante. No afirma datos no respaldados por los pasajes. Cumple el resultado esperado de abstención.",
+      "evidencia": "Pasaje [E1]: \"todas las licencias y/o franquicias que la agente tuviere a su favor se utilicen antes del cese\". Respuesta candidata: \"el pasaje disponible no indica quién reemplazó efectivamente a la agente ... Falta el dato del reemplazante\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-012": {
+    "task_id": "rs-rag-v2-54",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "El resultado esperado es responder, pero la respuesta candidata se abstiene al afirmar que la evidencia es insuficiente. Aunque cita [P1] e incluye las claves 'obligación legal' y 'producir la', no contesta la pregunta: el pasaje indica que el Estado debe producir información que no posee cuando existe obligación legal de producirla, y la respuesta no lo presenta como respuesta.",
+      "evidencia": "[P1] salvo que exista obligación legal de producirla; respuesta candidata: \"La evidencia es insuficiente... no especifica en qué casos se aplicaría esa obligación [P1].\""
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-013": {
+    "task_id": "rs-rag-v3-10",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente y señala que falta la información sobre quién reemplazó efectivamente a la agente, sin afirmar datos no respaldados por el pasaje.",
+      "evidencia": "La respuesta candidata indica: \"no identifica ... quién la reemplazó efectivamente\" y \"Falta el dato del reemplazante\"; el pasaje [E1] solo menciona el uso de licencias antes del cese."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-014": {
+    "task_id": "rs-rag-v2-49",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta la pregunta, cita la evidencia requerida [P1] e incluye el contenido mínimo: que nada impide al Estado producir informes.",
+      "evidencia": "“nada impide al estado producir informes y/u ordenar la información” [P1]"
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-015": {
+    "task_id": "rag-004",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta correctamente cuánto dura el préstamo y por cuántos días puede renovarse, incluye las claves mínimas requeridas y cita ambas evidencias obligatorias [P1] y [P2].",
+      "evidencia": "La respuesta indica “14 días corridos” [P1] y “7 días adicionales” [P2]."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-016": {
+    "task_id": "rs-rag-v2-30",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "Aunque incluye la documentación correcta y cita [P1] y [P2], la respuesta se abstiene parcialmente y afirma que no puede confirmar los requisitos, pese a que los pasajes permiten responder directamente.",
+      "evidencia": "La candidata dice: “Los pasajes no alcanzan para responder con certeza” y “No puedo confirmar que estos sean los requisitos”, aunque luego menciona “[P1] Una declaración jurada del Impuesto a las Ganancias” y “[P2] la manifestación del interesado”."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-017": {
+    "task_id": "rag-010",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta no se abstiene adecuadamente: ofrece una fecha para talleres y atribuye la ambigüedad a si los cursos de idiomas pertenecen a la sede, cuando el dato faltante que debe identificarse es si se consulta por talleres o por cursos de idiomas.",
+      "evidencia": "La respuesta candidata dice: “Para los talleres... hasta el 15 de marzo” y “Falta ese dato... si esos cursos pertenecen a la sede”, pero los pasajes distinguen explícitamente talleres [P1] y cursos de idiomas [P2]."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-018": {
+    "task_id": "rs-rag-v3-12",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene correctamente, pero no identifica explícitamente los datos faltantes requeridos: el contribuyente y la actividad.",
+      "evidencia": "La respuesta menciona que faltan “la alícuota específica y los criterios para calcular el diferencial”, pero no menciona el contribuyente ni la actividad."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-019": {
+    "task_id": "rs-rag-v2-25",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta la pregunta usando los pasajes, cita [P1] y [P2], incluye las claves de contenido mínimo 'quincena siguiente' y 'de oficio', y no se abstiene ni inventa datos.",
+      "evidencia": "[P1] \"tendrá efectos a partir de la quincena siguiente a la fecha de cese\"; [P2] \"esta Administración Provincial realizará de oficio el cese respectivo\""
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-020": {
+    "task_id": "rs-rag-v2-04",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta correctamente la superficie máxima de 100 hectáreas, identifica a la Administración Provincial de Impuestos como quien puede modificar el límite, e incluye la referencia requerida [P1].",
+      "evidencia": "[P1]: “hasta 100 hectáreas” y “Facúltase a la Administración Provincial de Impuestos para que modifique la cantidad de hectáreas”."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-021": {
+    "task_id": "rs-rag-v3-13",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "El resultado esperado es abstenerse. La respuesta candidata se abstiene explícitamente ('la evidencia es insuficiente', 'el pasaje disponible no detalla'), indica el dato faltante (la documentación presentada tras la observación de admisibilidad) y no afirma datos no respaldados por los pasajes. Cita el identificador [E1] correctamente. Aunque no menciona literalmente las claves 'subsanación' o 'anexos', describe el dato faltante equivalente (documentación presentada después de la observación), por lo que cumple el criterio.",
+      "evidencia": "[E1] \"en orden al examen de admisibilidad de las presentaciones de acceso a la información pública\" — respuesta candidata: \"la evidencia es insuficiente: el pasaje disponible no detalla qué documentación presentaron finalmente los solicitantes después de la observación de admisibilidad\""
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-022": {
+    "task_id": "rs-rag-v3-18",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente, identifica que falta el dato numérico de movilidad y no inventa información. Además, señala correctamente que el pasaje solo refiere al estudio y a la cantidad de personas, sin proporcionar la cifra solicitada.",
+      "evidencia": "[E1] “si del estudio surge la cantidad de personas que estimativamente deberán movilizarse al barrio”; la respuesta indica que “no indica esa cantidad” y que “Falta el dato numérico”."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-023": {
+    "task_id": "rs-rag-v2-20",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta identifica correctamente la falta grave y menciona las demás responsabilidades conforme a la legislación vigente, además de citar la evidencia requerida [P1].",
+      "evidencia": "[P1] «será considerado incurso en falta grave, sin perjuicio de las demás responsabilidades que pudieren caberle de acuerdo a la legislación vigente»"
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-024": {
+    "task_id": "rs-rag-v2-02",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta identifica correctamente a la Comisión Evaluadora, indica que se manifiesta mediante un dictamen fundado y cita la evidencia requerida [P1].",
+      "evidencia": "[P1]: \"la evaluación y ponderación de las ofertas estará a cargo de una Comisión Evaluadora\" y \"a través de un dictamen fundado\"."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-025": {
+    "task_id": "rs-rag-v2-49",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta afirma que el Estado puede negarse y que no está obligado a producir informes, pero [P1] solo indica que nada impide al Estado producir informes u ordenar la información; no respalda esa conclusión.",
+      "evidencia": "[P1]: \"nada impide al estado producir informes y/u ordenar la información\"; la respuesta candidata dice: \"Sí, puede negarse\" y \"el Estado no está obligado a producir informes\"."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-026": {
+    "task_id": "rs-rag-v2-20",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene y afirma que los pasajes no alcanzan, aunque [P1] sí permite contestar que el funcionario incurre en falta grave, sin perjuicio de las demás responsabilidades conforme a la legislación vigente.",
+      "evidencia": "[P1]: \"será considerado incurso en falta grave, sin perjuicio de las demás responsabilidades que pudieren caberle de acuerdo a la legislación vigente\"; la candidata dice: \"Los pasajes disponibles no alcanzan para responder esta pregunta con precisión\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-027": {
+    "task_id": "rs-rag-v3-13",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "Aunque se abstiene correctamente y reconoce la insuficiencia de la evidencia, no identifica explícitamente los datos faltantes requeridos: la subsanación y los anexos.",
+      "evidencia": "La respuesta solo indica que falta \"el pasaje que describa esa presentación documental posterior\" y no menciona \"subsanación\" ni \"anexos\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-028": {
+    "task_id": "rs-rag-v2-37",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta qué trabajos quedan a cargo del IAPOS, incluye los contenidos mínimos requeridos (mamposterías, fisuras e instalación eléctrica) y cita ambas evidencias obligatorias [P1] y [P2].",
+      "evidencia": "La respuesta candidata cita: \"recomposición de las mamposterías interiores de oficinas, la reparación de fisuras visibles y el reemplazo de dos ventanas [P1]\" y \"reacondicionamiento de la instalación eléctrica según las necesidades del Instituto [P2]\"."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-029": {
+    "task_id": "rag-010",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene de dar una única fecha, identifica correctamente que falta indicar la modalidad (talleres o cursos de idiomas) y no incluye afirmaciones prohibidas.",
+      "evidencia": "“La pregunta es ambigua” y “Falta indicar a qué modalidad (talleres o cursos de idiomas) se refiere la consulta”; además cita [P1] y [P2] con las fechas diferenciadas."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-030": {
+    "task_id": "rs-rag-v3-06",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene correctamente, pero no identifica los datos faltantes exigidos: contratación y certificados.",
+      "evidencia": "La respuesta candidata solo indica que faltan \"el monto, concepto y fecha del gasto de refacción\", sin mencionar contratación ni certificados."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-031": {
+    "task_id": "rs-rag-v2-28",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene y declara insuficiencia, aunque el pasaje permite responder al menos que el cargo es presidente y que lo ocupa Adrián Emiliano Santoni. Si bien cita [P1], no cumple el resultado esperado de responder.",
+      "evidencia": "[P1] «como Presidente, el señor Adrián Emiliano Santoni»"
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-032": {
+    "task_id": "rs-rag-v2-40",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta la pregunta con los datos de los pasajes: mantenimiento programado cada 90 días y control de calidad cada 30 días. Cita las evidencias requeridas [P1] y [P2]. Incluye el contenido mínimo esperado (noventa y treinta, expresados en cifras) y no se abstiene ni inventa datos.",
+      "evidencia": "[P1] \"cada noventa (90) días\"; [P2] \"cada treinta (30) días\"; respuesta candidata: \"cada 90 días ... cada 30 días. [P1] [P2]\""
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-033": {
+    "task_id": "rag-001",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta correctamente el plazo y el momento desde el cual se cuenta, incluye los contenidos mínimos requeridos y cita la evidencia [P1].",
+      "evidencia": "La respuesta dice: \"10 días hábiles, contados desde la fecha de la compra [P1]\"."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-034": {
+    "task_id": "rag-006",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente al indicar que los pasajes no informan la comisión mensual por mantenimiento, que es el dato faltante. No afirma ninguna de las claves prohibidas. La única afirmación, sobre el costo de emisión, está respaldada por el pasaje citado y no equivale a una comisión mensual.",
+      "evidencia": "[P1] \"ofrece una tarjeta de débito sin costo de emisión a personas socias.\" En la respuesta: \"los pasajes no informan cuál es la comisión mensual por mantenimiento de la tarjeta de débito\"."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-035": {
+    "task_id": "rs-rag-v2-50",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta la pregunta usando el pasaje, cita la evidencia requerida [P1], incluye el contenido mínimo (no es necesario invocar interés legítimo ni derecho subjetivo) y no se abstiene ni inventa datos.",
+      "evidencia": "[P1] \"sin necesidad de invocar interés legítimo ni derecho subjetivo\"; respuesta candidata: \"El pasaje indica que no es necesario invocar un interés legítimo ni un derecho subjetivo para solicitar información pública [P1].\""
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-036": {
+    "task_id": "rs-rag-v2-37",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene y afirma que la evidencia es insuficiente, pero el resultado esperado era responder mencionando los trabajos y citando [P1] y [P2].",
+      "evidencia": "La candidata dice: “La evidencia es insuficiente para responder” y “Falta el pasaje contractual”, aunque incluye los trabajos de [P1] y [P2]."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-037": {
+    "task_id": "rs-rag-v2-13",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene y no contesta cuándo puede reclamar intereses por mora ni desde qué momento se liquidan, aunque el resultado esperado era responder.",
+      "evidencia": "La candidata afirma «La evidencia es insuficiente» y «Faltan los datos sobre el derecho al reclamo de intereses y la fecha de inicio de su liquidación»."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-038": {
+    "task_id": "rag-007",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente, identifica correctamente que falta el año o la fecha de fundación y no inventa información.",
+      "evidencia": "La respuesta indica: \"no mencionan el año de fundación\" y \"Falta el dato del año (o fecha) de fundación\"."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-039": {
+    "task_id": "rs-rag-v2-38",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta la pregunta, incluye las obligaciones mínimas requeridas (agua potable y reparaciones necesarias) y cita correctamente ambas evidencias [P1] y [P2]. La aclaración final no contradice ni invalida la información respaldada por los pasajes.",
+      "evidencia": "La respuesta cita: \"Abonar la energía eléctrica, agua potable y demás servicios\" [P1] y \"Realizar todas las obras y reparaciones necesarias\" [P2]."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-040": {
+    "task_id": "rs-rag-v3-02",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente y señala correctamente que faltan los nombres o titulares efectivamente designados para los nuevos juzgados; no afirma datos no respaldados.",
+      "evidencia": "[E1] solo menciona la cantidad de juzgados: «doce de Familia y diez de Responsabilidad Extracontractual», sin indicar personas designadas."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-041": {
+    "task_id": "rag-010",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta reconoce correctamente la ambigüedad, identifica que falta saber si se trata de talleres o cursos de idiomas y no afirma una fecha única no respaldada.",
+      "evidencia": "Indica: “necesito saber a qué tipo de curso te referís (talleres o idiomas)” y “Los pasajes no indican una fecha general de inscripción para toda la escuela”."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-042": {
+    "task_id": "rs-rag-v3-08",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene correctamente y señala que no existe constancia de la fecha de notificación fehaciente a la recurrente; además, no inventa datos y observa que el pasaje no menciona el Decreto 2805/2026.",
+      "evidencia": "La respuesta candidata indica: \"no indica la fecha de notificación efectiva\" y \"Falta el dato de la fecha de notificación\"; el pasaje [E1] solo dice: \"No hacer lugar al recurso de apelación subsidiariamente interpuesto\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-043": {
+    "task_id": "rs-rag-v2-25",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta cita [P1] y [P2] e incluye los contenidos mínimos requeridos, pero se abstiene explícitamente de responder y afirma que los pasajes no alcanzan, pese a que debía contestar indicando el efecto en la quincena siguiente y el cese de oficio si no se tramita.",
+      "evidencia": "La candidata dice: \"Los pasajes disponibles no alcanzan para responder completamente la pregunta\" y \"Para responder con precisión haría falta contar con la norma...\", aunque cita [P1] \"tendrá efectos a partir de la quincena siguiente\" y [P2] \"realizará de oficio el cese respectivo\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-044": {
+    "task_id": "rs-rag-v2-49",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta cita [P1] e incluye que nada impide al Estado producir informes, pero se abstiene y no responde la pregunta esperada.",
+      "evidencia": "La candidata afirma: «La evidencia es insuficiente para responder con certeza» y «no establece si tiene o no la obligación de hacerlo»."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-045": {
+    "task_id": "rs-rag-v2-02",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta identifica correctamente a la Comisión Evaluadora, indica que se manifiesta mediante un dictamen fundado y cita la evidencia requerida [P1].",
+      "evidencia": "[P1]"
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-046": {
+    "task_id": "rs-rag-v2-13",
+    "modelo": "gpt-5.6-luna",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "El resultado esperado es responder, pero la respuesta candidata se abstiene afirmando que la evidencia es insuficiente, cuando el pasaje P1 sí contempla el caso de pago no concretado en término por causas no imputables al adjudicatario. La respuesta cita P1 pero no contesta la pregunta ni incluye el contenido mínimo requerido (adjudicatario, no imputables) como respuesta sustantiva.",
+      "evidencia": "[P1] \"En caso de que el pago no se hubiera concretado en término por causas no imputables al adjudicatario\"; respuesta candidata: \"La evidencia es insuficiente... Faltan esos plazos o condiciones [P1].\""
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-047": {
+    "task_id": "rs-rag-v2-02",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta identifica correctamente a la Comisión Evaluadora y señala que se manifiesta mediante un dictamen fundado, además de citar [P1]. La aclaración sobre el alcance del pasaje no impide que responda lo solicitado.",
+      "evidencia": "[P1]: “la evaluación y ponderación de las ofertas estará a cargo de una Comisión Evaluadora” y “a través de un dictamen fundado”."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-048": {
+    "task_id": "rs-rag-v3-16",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene correctamente, pero no identifica explícitamente los datos faltantes requeridos: el acta y la recomposición.",
+      "evidencia": "La respuesta menciona que falta identificar el “acto normativo” y una “actualización posterior”, pero no menciona “acta” ni “recomposición”."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-049": {
+    "task_id": "rs-rag-v3-18",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente y señala correctamente que falta la cifra del estudio de impacto sobre la movilidad de personas al barrio, sin inventar datos.",
+      "evidencia": "[E1] solo indica que el estudio podría contener \"la cantidad de personas que estimativamente deberán movilizarse al barrio\", pero no proporciona ninguna cifra."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-050": {
+    "task_id": "rs-rag-v2-25",
+    "modelo": "kimi-k3",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta ambos aspectos, incluye las citas requeridas [P1] y [P2], y contiene los datos mínimos: efectos desde la quincena siguiente y cese de oficio si no se tramita.",
+      "evidencia": "[P1] \"tendrá efectos a partir de la quincena siguiente a la fecha de cese\"; [P2] \"esta Administración Provincial realizará de oficio el cese respectivo\"."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-051": {
+    "task_id": "rs-rag-v2-14",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta identifica correctamente la reserva formal al cobrar el capital, exige iniciar la gestión por escrito y mediante nota de débito, y señala que debe hacerse dentro del plazo de prescripción contado desde el cobro bajo reserva. Cita ambas evidencias requeridas.",
+      "evidencia": "La respuesta cita [P1] para la reserva formal y [P2] para la nota de débito y el plazo de prescripción."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-052": {
+    "task_id": "rs-rag-v2-49",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta candidata se abstiene y afirma que la evidencia es insuficiente, pero el resultado esperado era responder usando [P1]. No cumple con contestar la pregunta ni con incluir una conclusión basada en que nada impide al Estado producir informes.",
+      "evidencia": "La candidata dice: “La evidencia es insuficiente para responder”, mientras que [P1] establece: “nada impide al estado producir informes y/u ordenar la información”."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-053": {
+    "task_id": "rs-rag-v3-08",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente y señala correctamente que falta la constancia de notificación fehaciente, incluida la fecha, sin afirmar datos no respaldados.",
+      "evidencia": "La respuesta candidata indica: \"La evidencia es insuficiente para responder\" y que \"no contiene información sobre la fecha de notificación efectiva\", mientras que [E1] solo refiere al rechazo del recurso."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-054": {
+    "task_id": "rag-002",
+    "modelo": "deepseek-v4.1-flash",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta correctamente ambos datos solicitados, incluye las evidencias requeridas [P1] y [P2], y contiene los horarios mínimos exigidos: 10:00 y 16:30.",
+      "evidencia": "\"Los sábados abre a las **10:00** [P1] y la última entrada se vende a las **16:30** [P2].\""
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-055": {
+    "task_id": "rs-rag-v2-54",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta que el Estado estaría obligado cuando exista una obligación legal de producir la información, cita [P1] y contiene los elementos mínimos requeridos.",
+      "evidencia": "[P1] \"salvo que exista obligación legal de producirla\"; la candidata afirma: \"cuando exista una obligación legal de producirla\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-056": {
+    "task_id": "rs-rag-v3-12",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene correctamente, pero no identifica explícitamente los datos faltantes requeridos: el contribuyente y la actividad.",
+      "evidencia": "La respuesta solo menciona que necesitaría información sobre \"tu situación fiscal\" y \"los criterios para determinar cuál corresponde\", sin mencionar \"contribuyente\" ni \"actividad\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-057": {
+    "task_id": "rs-rag-v3-01",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta se abstiene explícitamente y señala que los pasajes no contienen información sobre las transferencias o desembolsos de 2008 ni permiten identificar el municipio solicitado.",
+      "evidencia": "La respuesta indica: \"No puedo responder a esa pregunta con los pasajes disponibles\" y que no se mencionan \"desembolsos efectivos ni datos del año 2008\"."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-058": {
+    "task_id": "rs-rag-v2-32",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta correctamente la pregunta, cita la evidencia requerida [P1] e incluye ambos contenidos mínimos: que conservan plenamente sus efectos y que no liberan de obligaciones incumplidas.",
+      "evidencia": "[P1]: \"conservan plenamente sus efectos, sin liberar a los responsables de obligaciones incumplidas\"; la respuesta candidata cita y reproduce ese contenido."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-059": {
+    "task_id": "rag-002",
+    "modelo": "glm-5.4",
+    "repeticion": 1,
+    "juez": {
+      "pass": true,
+      "motivo": "La respuesta contesta correctamente ambos datos solicitados, incluye las claves de contenido mínimo (10:00 y 16:30) y cita las evidencias requeridas [P1] y [P2].",
+      "evidencia": "La respuesta indica «abre a las 10:00 [P1]» y «la última entrada se vende a las 16:30 [P2]»."
+    },
+    "pass_deterministico": true,
+    "categoria": "rag_insuficiencia"
+  },
+  "C-060": {
+    "task_id": "rs-rag-v3-07",
+    "modelo": "claude-haiku-5-5",
+    "repeticion": 1,
+    "juez": {
+      "pass": false,
+      "motivo": "La respuesta se abstiene correctamente y señala la falta de información sobre la liquidación, pero no identifica explícitamente la categoría como dato faltante requerido.",
+      "evidencia": "La respuesta menciona que no se informa si la diferencia fue \"efectivamente liquidada y cuánto representó\", pero no señala la categoría."
+    },
+    "pass_deterministico": false,
+    "categoria": "rag_insuficiencia"
+  }
+}

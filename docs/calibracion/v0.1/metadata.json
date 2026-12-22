@@ -1,0 +1,33 @@
+{
+  "run_id": "v0.1-20261221",
+  "n": 60,
+  "n_objetivo": 60,
+  "seed": 42,
+  "elegibles": 264,
+  "por_modelo": {
+    "claude-haiku-5-5": 13,
+    "deepseek-v4.1-flash": 13,
+    "glm-5.4": 12,
+    "gpt-5.6-luna": 10,
+    "kimi-k3": 12
+  },
+  "por_categoria": {
+    "rag_insuficiencia": 60
+  },
+  "suficiente_para_informe": true,
+  "minimo_para_informe": 40,
+  "dataset_contexto": {
+    "encontrado": true,
+    "fuente": "explicito",
+    "tareas": 112
+  },
+  "columnas_hoja": [
+    "id_ciego",
+    "tarea_id",
+    "categoria",
+    "enunciado",
+    "contexto",
+    "respuesta"
+  ],
+  "archivo_clave": "clave.json"
+}
