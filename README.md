@@ -309,6 +309,39 @@ Los tests con **Proveedor falso** sobre las 60 Tareas dan `pass^1 = 1.0` con
 guiones correctos generados en la prueba (cifra de prueba, no mide modelos
 reales) y comprueban la separación por `origen` en el reporte.
 
+## Reutilización de Vox (15 Tareas)
+
+`datasets/v0.1/tareas/vox.jsonl` reúne 15 **Tareas reutilizadas** de **Vox**
+(`origen: "vox"`): 8 de tool calling (`vx-tc-01`…`vx-tc-08`) y 7 de memoria
+(`vx-mem-01`…`vx-mem-07`), adaptadas de los bancos versionados
+`backend/evals/bancos/tool_calling.json` (50 casos, manifiesto
+`7a786c2ad87983d3e2a03c88bfb3d46d09f8b57dbd8852c48419c5b5d617a0f5`) y
+`backend/evals/bancos/memoria.json` (30 escenarios, manifiesto
+`c6b4da10ca931d96f113c4ae3ac369d7f03e51a3f8893b90c2fd014caa31a8ce`) del repo
+Vox (`JuanAresse/asistente-ia-voz`, MIT, atribución `Juan Arese — Vox
+(JuanAresse/asistente-ia-voz)`), con confirmación de P2 registrada en el README
+de Vox. Cada Tarea registra `origen_detalle` completo (fuente, archivo, hash
+canónico del manifiesto, licencia MIT, atribución, `id_origen`, transformación).
+
+```bash
+python scripts/adaptar_vox.py \
+  --vox-repo "C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz" \
+  --out datasets/v0.1/tareas/vox.jsonl
+```
+
+El adaptador verifica licencia MIT, confirmación de P2, `schema_version`,
+manifiestos `sha256` canónicos (Vox hashea el JSON canónico sin el campo
+`manifiesto`, ADR 0008 de Vox), `n_casos` y umbral de 20 casos por banco; si
+falta algo informa `pendiente de P2` sin escribir. Mapea `clima` →
+`consultar_clima` y casos sin herramienta, y escenarios de memoria con la
+herramienta explícita `recuerdo`; los casos no representables con el verificador
+v1 se omiten y se reportan. Contrato, estado verificado y motivos de omisión en
+[`docs/vox-pendiente-p2.md`](docs/vox-pendiente-p2.md).
+
+Los tests con **Proveedor falso** sobre las 15 Tareas dan `pass^1 = 1.0` con
+guiones de prueba (cifra de test, no mide modelos reales) y comprueban la
+separación por `origen` en el reporte.
+
 ## Seguridad básica opcional (5 Tareas)
 
 El banco nuevo de seguridad básica vive en

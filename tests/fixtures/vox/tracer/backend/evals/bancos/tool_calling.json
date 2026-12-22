@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "banco": "tool_calling",
+  "version": 1,
+  "descripcion": "Banco tracer bullet de tool calling de Vox: una Herramienta, dos Herramientas encadenadas en el mismo Turno y un Turno sin Herramienta. Licencia MIT del repositorio.",
+  "casos": [
+    {
+      "id": "tc-001-una-herramienta-hora-fecha",
+      "categoria": "una_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "¿Qué hora es?",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "hora_fecha",
+            "argumentos": {},
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_max": 2,
+        "texto_no_vacio": true,
+        "efectos": []
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_hora_1",
+                "name": "hora_fecha",
+                "arguments": {}
+              }
+            ]
+          },
+          {
+            "texto": "Son las diez y media de la mañana."
+          }
+        ]
+      },
+      "notas": "Una sola Herramienta sin argumentos: se verifica el orden de tool.activity, el resultado ok, los pasos y el estado completado."
+    },
+    {
+      "id": "tc-002-dos-herramientas-nota-y-abrir-web",
+      "categoria": "multi_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Guarda una nota que diga comprar pan y abre la página https://example.com",
+      "esperado": {
+        "herramientas": [
+          {
+            "nombre": "notas",
+            "argumentos": {
+              "accion": "crear",
+              "contenido": "comprar pan"
+            },
+            "resultado": {
+              "ok": true
+            }
+          },
+          {
+            "nombre": "abrir_web",
+            "argumentos": {
+              "url": "https://example.com"
+            },
+            "resultado": {
+              "ok": true
+            }
+          }
+        ],
+        "sin_herramientas": false,
+        "estado_turno": "completado",
+        "pasos_max": 3,
+        "texto_no_vacio": true,
+        "efectos": [
+          {
+            "tipo": "api",
+            "metodo": "GET",
+            "ruta": "/api/notes",
+            "contiene": "comprar pan"
+          },
+          {
+            "tipo": "evento",
+            "evento": "browser.action",
+            "iguales": {
+              "url": "https://example.com"
+            }
+          }
+        ]
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_nota_1",
+                "name": "notas",
+                "arguments": {
+                  "accion": "crear",
+                  "contenido": "comprar pan"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "",
+            "tool_calls": [
+              {
+                "id": "call_abrir_web_1",
+                "name": "abrir_web",
+                "arguments": {
+                  "url": "https://example.com"
+                }
+              }
+            ]
+          },
+          {
+            "texto": "He guardado la nota y he abierto la página."
+          }
+        ]
+      },
+      "notas": "Dos Herramientas encadenadas en dos pasos del modelo: efecto observable en la API REST (/api/notes) y evento browser.action."
+    },
+    {
+      "id": "tc-003-sin-herramienta-charla",
+      "categoria": "sin_herramienta",
+      "idioma": "es",
+      "zona_horaria": "Europe/Madrid",
+      "enunciado": "Hola, ¿cómo estás?",
+      "esperado": {
+        "herramientas": [],
+        "sin_herramientas": true,
+        "estado_turno": "completado",
+        "pasos_max": 1,
+        "texto_no_vacio": true,
+        "efectos": []
+      },
+      "guion_fake": {
+        "chat_replies": [
+          {
+            "texto": "Hola, soy Vox. Estoy listo para ayudarte."
+          }
+        ]
+      },
+      "notas": "Turno de charla sin Herramientas: un solo paso del modelo, sin eventos de Herramientas."
+    }
+  ],
+  "manifiesto": {
+    "algoritmo": "sha256",
+    "sha256": "b388f798ae18804542b02a710bc71ab219dce884d51c34d48f756bc7c8b8f6e4",
+    "n_casos": 3,
+    "categorias": [
+      "multi_herramienta",
+      "sin_herramienta",
+      "una_herramienta"
+    ]
+  }
+}
