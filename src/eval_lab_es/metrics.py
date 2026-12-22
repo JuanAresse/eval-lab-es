@@ -199,6 +199,51 @@ def sum_cost(values: Sequence[float | None]) -> float | None:
     return total
 
 
+def sum_usage_list_cost(usage: Mapping[str, Mapping[str, Any]]) -> float | None:
+    """Suma `list_cost_usd` de un mapa de usage por modelo si todas las entradas son numéricas.
+
+    Devuelve None si el mapa está vacío, si alguna entrada no es un objeto o su
+    `list_cost_usd` no es un número finito no negativo (p. ej. None). Un booleano
+    no cuenta como número. Es el costo real informado por el Proveedor en
+    `usage_opencode` / `usage_juez`; no usar cuando falte algún dato.
+    """
+    if not usage:
+        return None
+    total = 0.0
+    for entrada in usage.values():
+        if not isinstance(entrada, Mapping):
+            return None
+        valor = entrada.get("list_cost_usd")
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+            return None
+        numero = float(valor)
+        if not math.isfinite(numero) or numero < 0:
+            return None
+        total += numero
+    return total
+
+
+def costos_por_modelo_usage(
+    usage: Mapping[str, Mapping[str, Any]],
+    modelos: Sequence[str],
+) -> dict[str, float | None]:
+    """`{modelo: list_cost_usd}` del usage real por modelo; None si falta o no es numérico."""
+    resultado: dict[str, float | None] = {}
+    for modelo in modelos:
+        entrada = usage.get(modelo)
+        valor = entrada.get("list_cost_usd") if isinstance(entrada, Mapping) else None
+        if (
+            isinstance(valor, bool)
+            or not isinstance(valor, (int, float))
+            or not math.isfinite(float(valor))
+            or float(valor) < 0
+        ):
+            resultado[modelo] = None
+        else:
+            resultado[modelo] = float(valor)
+    return resultado
+
+
 def sum_tokens(tokens: Sequence[Mapping[str, Any]]) -> dict[str, int]:
     """Suma diccionarios de tokens {prompt, completion, total}."""
     prompt = 0

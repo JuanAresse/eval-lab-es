@@ -616,6 +616,99 @@ def test_runner_juez_sin_precio_deja_costo_no_disponible_y_total_none(tmp_path: 
     assert "Costo total: no disponible USD" in md
 
 
+class _ProveedorUsageRealSinCostoIntento(ChatProvider):
+    """Proveedor cuyo `cost_usd` de respuesta es None pero informa `usage.opencode` real."""
+
+    def __init__(self) -> None:
+        self.requests: list[ChatRequest] = []
+
+    def complete(self, request: ChatRequest) -> ChatResponse:
+        self.requests.append(request)
+        if request.context.get("juez"):
+            return ChatResponse(
+                content=json.dumps(_payload_ok(True), ensure_ascii=False),
+                prompt_tokens=10,
+                completion_tokens=5,
+                total_tokens=15,
+                latency_ms=1.0,
+                cost_usd=None,
+                provider_usage={"billing_source": "go-plus", "list_cost": 0.03, "allowance": 0.8},
+            )
+        return ChatResponse(
+            content=RESPUESTA_RESPONDER_OK,
+            prompt_tokens=20,
+            completion_tokens=6,
+            total_tokens=26,
+            latency_ms=1.0,
+            cost_usd=None,
+            provider_usage={"billing_source": "go-plus", "list_cost": 0.25, "allowance": 0.8},
+        )
+
+
+def test_runner_usa_usage_real_si_intento_y_veredicto_no_tienen_costo(tmp_path: Path) -> None:
+    tarea = _tarea_dict("rag-test-01")
+    proveedor = _ProveedorUsageRealSinCostoIntento()
+    dataset_path = _escribir_banco(tmp_path, [tarea])
+    out = tmp_path / "salida-usage-real"
+    run = run_corrida(
+        provider_name="openai-compatible",
+        provider=proveedor,
+        dataset_path=dataset_path,
+        tasks=load_tasks(dataset_path),
+        out_dir=out,
+        run_id="r-usage-real",
+        models=["modelo-a"],
+        n=1,
+        ks=[1],
+        seed=42,
+        max_workers=1,
+        budget_usd=None,
+        fecha="2026-12-21",
+        judge_mode="all",
+        judge_provider=proveedor,
+    )
+    assert run["estado"] == "completa"
+    intento = _leer_jsonl(out / "attempts.jsonl")[0]
+    assert intento["estado"] == "ok" and intento["pass"] is True
+    # Los costos por Intento y del veredicto faltan (None)...
+    assert intento["costo_usd"] is None
+    assert intento["juez"]["costo_usd"] is None
+    # ...pero el usage real del Proveedor tiene los costos de todas las llamadas.
+    assert run["usage_opencode"]["modelo-a"]["list_cost_usd"] == pytest.approx(0.25)
+    assert run["usage_juez"]["glm-5.4"]["list_cost_usd"] == pytest.approx(0.03)
+    assert run["costo_modelos_usd"] == pytest.approx(0.25)
+    assert run["costo_juez_usd"] == pytest.approx(0.03)
+    assert run["costo_total_usd"] == pytest.approx(0.28)
+    assert run["costos_por_modelo_usd"] == {"modelo-a": pytest.approx(0.25)}
+    assert run["costo_atribuible_intentos_usd"] is None
+
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    for clave in ("costo", "costos"):
+        costo = report[clave]
+        assert costo["modelos_usd"] == pytest.approx(0.25)
+        assert costo["juez_usd"] == pytest.approx(0.03)
+        assert costo["total_usd"] == pytest.approx(0.28)
+        assert costo["por_modelo"] == {"modelo-a": pytest.approx(0.25)}
+        assert costo["fuente"] == "usage_opencode+usage_juez"
+    general = report["modelos"]["modelo-a"]["general"]
+    assert general["costo_usd"] is None
+    assert general["costo_completo"] is False
+    assert general["costo_juez_usd"] is None
+    tarea_resumen = report["modelos"]["modelo-a"]["por_tarea"][0]
+    assert tarea_resumen["costo_usd"] is None
+    assert tarea_resumen["costo_no_disponible"] is True
+
+    md = (out / "report.md").read_text(encoding="utf-8")
+    assert "Costo modelos: 0.250000 USD" in md
+    assert "Costo Juez: 0.030000 USD" in md
+    assert "Costo total: 0.280000 USD" in md
+    assert "Fuente de los totales de costo: `usage_opencode+usage_juez`" in md
+    assert "usage real del Proveedor" in md
+    fila = next(linea for linea in md.splitlines() if linea.startswith("| modelo-a | 0.250000 |"))
+    assert fila.startswith("| modelo-a | 0.250000 | 0.030000 | 0.280000 |")
+    assert "Costo modelos: no disponible USD" not in md
+
+
 def test_runner_integra_llm_judge_directo_con_cache(tmp_path: Path) -> None:
     tarea = _tarea_dict("rag-test-01")
     proveedor_juez = _ProveedorJuez(lambda _request: _respuesta_json(_payload_ok(False)))

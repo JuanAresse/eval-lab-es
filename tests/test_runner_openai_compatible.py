@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 
 from eval_lab_es.dataset import load_tasks
 from eval_lab_es.providers.openai_compatible import OpenAICompatibleProvider
@@ -93,7 +94,13 @@ def test_runner_openai_compatible_error_de_proveedor_no_rompe_y_registra_usage(
             "requests": 1,
         }
     }
-    assert run["costo_total_usd"] is None
+    # El intento con 401 no tiene costo_usd, pero el usage real del Proveedor sí:
+    # el total usa `usage_opencode` en lugar de devolver None.
+    assert run["costo_modelos_usd"] == pytest.approx(0.0002)
+    assert run["costo_juez_usd"] == 0.0
+    assert run["costo_total_usd"] == pytest.approx(0.0002)
+    assert run["costos_por_modelo_usd"] == {"modelo-falla": None, "modelo-ok": pytest.approx(0.0002)}
+    assert run["costo_atribuible_intentos_usd"] is None
 
     attempts = _leer_jsonl(out / "attempts.jsonl")
     assert [a["modelo"] for a in attempts] == ["modelo-falla", "modelo-ok"]
