@@ -53,7 +53,8 @@ def _escribir_json(ruta: Path, data: dict[str, Any]) -> Path:
 
 
 def _banco(tmp_path: Path, nombres: list[str], *, nombre_archivo: str = "banco.jsonl") -> Path:
-    return _escribir_jsonl(tmp_path / nombre_archivo, [_leer_fixture(nombre) for nombre in nombres])
+    registros = sorted((_leer_fixture(nombre) for nombre in nombres), key=lambda registro: registro["id"])
+    return _escribir_jsonl(tmp_path / nombre_archivo, registros)
 
 
 # --- hash canónico y orden ------------------------------------------------
@@ -198,13 +199,17 @@ def test_generar_manifiesto_tiene_campos_y_hashes_esperados(tmp_path: Path) -> N
             },
             "por_origen": {"nueva": 3, "rag_sin": 0, "vox": 0},
         },
+        "categorias_opcionales": [],
         "normalizacion": "UTF-8, saltos LF",
         "nota": "Banco de prueba",
     }
 
 
 def test_generar_manifiesto_es_determinista_y_equivalente_crlf_lf(tmp_path: Path) -> None:
-    registros = [_leer_fixture(TC), _leer_fixture(RAG), _leer_fixture(MEM)]
+    registros = sorted(
+        (_leer_fixture(TC), _leer_fixture(RAG), _leer_fixture(MEM)),
+        key=lambda registro: registro["id"],
+    )
     banco_lf = _escribir_jsonl(tmp_path / "lf.jsonl", registros, crlf=False)
     banco_crlf = _escribir_jsonl(tmp_path / "crlf.jsonl", registros, crlf=True)
 
@@ -220,6 +225,68 @@ def test_generar_manifiesto_usa_git_commit_si_no_se_indica(tmp_path: Path, monke
     manifiesto = generar_manifiesto(banco, SCHEMA_PATH, "2026-12-21")
     assert manifiesto["commit"] == "deadbee"
     assert manifiesto["nota"] == ""
+
+
+def test_manifiesto_calcula_categorias_opcionales_y_verify_detecta_desajuste(tmp_path: Path) -> None:
+    seguridad = _leer_fixture(SEG)
+    seguridad["etiquetas"] = ["ejemplo", "seguridad", "opcional"]
+    registros = sorted(
+        [seguridad, _leer_fixture(TC), _leer_fixture(RAG)],
+        key=lambda registro: registro["id"],
+    )
+    banco = _escribir_jsonl(tmp_path / "banco.jsonl", registros)
+    manifiesto = generar_manifiesto(banco, SCHEMA_PATH, "2026-12-21", commit="abc1234")
+    assert manifiesto["categorias_opcionales"] == ["seguridad"]
+
+    ruta = _escribir_json(tmp_path / "manifiesto.json", manifiesto)
+    assert verificar_manifiesto(banco, ruta) == manifiesto
+
+    cambiado = copy.deepcopy(manifiesto)
+    cambiado["categorias_opcionales"] = ["memoria"]
+    ruta_cambiada = _escribir_json(tmp_path / "cambiado.json", cambiado)
+    with pytest.raises(DatasetError, match="categorias_opcionales"):
+        verificar_manifiesto(banco, ruta_cambiada)
+
+    invalido = copy.deepcopy(manifiesto)
+    invalido["categorias_opcionales"] = "seguridad"
+    ruta_invalida = _escribir_json(tmp_path / "invalido.json", invalido)
+    with pytest.raises(DatasetError, match="categorias_opcionales"):
+        verificar_manifiesto(banco, ruta_invalida)
+
+
+def test_generar_y_verificar_rechazan_jsonl_desordenado_aunque_el_hash_coincida(tmp_path: Path) -> None:
+    registros = sorted(
+        [_leer_fixture(TC), _leer_fixture(RAG)],
+        key=lambda registro: registro["id"],
+    )
+    banco_ordenado = _escribir_jsonl(tmp_path / "ordenado.jsonl", registros)
+    manifiesto = generar_manifiesto(banco_ordenado, SCHEMA_PATH, "2026-12-21", commit="abc1234")
+
+    desordenado = _escribir_jsonl(tmp_path / "desordenado.jsonl", list(reversed(registros)))
+    with pytest.raises(DatasetError, match="ordenad"):
+        generar_manifiesto(desordenado, SCHEMA_PATH, "2026-12-21", commit="abc1234")
+
+    # Aunque el Manifiesto se ajuste al hash del archivo desordenado, verify lo rechaza.
+    manifiesto_desordenado = copy.deepcopy(manifiesto)
+    manifiesto_desordenado["sha256_banco"] = canonical_file_sha256(desordenado)
+    ruta = _escribir_json(tmp_path / "manifiesto-desordenado.json", manifiesto_desordenado)
+    with pytest.raises(DatasetError, match="ordenad"):
+        verificar_manifiesto(desordenado, ruta)
+
+
+def test_generar_y_verificar_rechazan_ids_duplicados(tmp_path: Path) -> None:
+    registro = _leer_fixture(TC)
+    duplicado = _escribir_jsonl(tmp_path / "duplicado.jsonl", [registro, copy.deepcopy(registro)])
+    with pytest.raises(DatasetError, match="duplicado"):
+        generar_manifiesto(duplicado, SCHEMA_PATH, "2026-12-21", commit="abc1234")
+
+    banco = _banco(tmp_path, [TC])
+    manifiesto = generar_manifiesto(banco, SCHEMA_PATH, "2026-12-21", commit="abc1234")
+    manifiesto["sha256_banco"] = canonical_file_sha256(duplicado)
+    manifiesto["n_tareas"] = 2
+    ruta = _escribir_json(tmp_path / "manifiesto-duplicado.json", manifiesto)
+    with pytest.raises(DatasetError, match="duplicado"):
+        verificar_manifiesto(duplicado, ruta)
 
 
 def test_generar_manifiesto_valida_fecha_banco_y_no_vacio(tmp_path: Path) -> None:
@@ -254,7 +321,10 @@ def test_verificar_manifiesto_roundtrip_offline(tmp_path: Path) -> None:
 
 
 def test_verificar_manifiesto_acepta_banco_crlf_con_hash_lf(tmp_path: Path) -> None:
-    registros = [_leer_fixture(TC), _leer_fixture(RAG)]
+    registros = sorted(
+        [_leer_fixture(TC), _leer_fixture(RAG)],
+        key=lambda registro: registro["id"],
+    )
     banco_lf = _escribir_jsonl(tmp_path / "lf.jsonl", registros, crlf=False)
     banco_crlf = _escribir_jsonl(tmp_path / "crlf.jsonl", registros, crlf=True)
     manifiesto = generar_manifiesto(banco_lf, SCHEMA_PATH, "2026-12-21", commit="abc1234")
@@ -308,7 +378,14 @@ def test_verify_detecta_recuentos_y_composicion_alterados_en_manifiesto(tmp_path
 def test_verify_detecta_manifiesto_mal_formado(tmp_path: Path) -> None:
     banco, _schema, manifiesto = _manifiesto_base(tmp_path)
 
-    for campo in ["schema_version", "fecha_congelamiento", "commit", "sha256_banco", "sha256_schema"]:
+    for campo in [
+        "schema_version",
+        "fecha_congelamiento",
+        "commit",
+        "sha256_banco",
+        "sha256_schema",
+        "categorias_opcionales",
+    ]:
         incompleto = copy.deepcopy(manifiesto)
         incompleto.pop(campo)
         ruta = _escribir_json(tmp_path / f"sin-{campo}.json", incompleto)

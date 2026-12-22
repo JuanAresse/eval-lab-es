@@ -245,6 +245,7 @@ def load_models_config(path: str | Path | None = None) -> dict[str, ModelConfig]
         nombre = nombre.strip()
         if nombre in modelos:
             raise ValueError(f"Modelo duplicado en {ruta}: '{nombre}'")
+        familia = _texto_opcional(item.get("familia"), f"familia de '{nombre}'")
         base_url = _texto_opcional(item.get("base_url"), f"base_url de '{nombre}'")
         timeout_s = _precio_opcional(item.get("timeout_s"), f"timeout_s de '{nombre}'")
         if timeout_s is not None and timeout_s <= 0:
@@ -269,7 +270,7 @@ def load_models_config(path: str | Path | None = None) -> dict[str, ModelConfig]
             base_url=base_url,
             timeout_s=timeout_s,
             max_retries=max_retries,
-            familia=_texto_opcional(item.get("familia"), f"familia de '{nombre}'"),
+            familia=familia,
         )
     return modelos
 
