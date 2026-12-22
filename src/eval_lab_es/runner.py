@@ -33,6 +33,7 @@ from eval_lab_es.metrics import (
     BOOTSTRAP_REPLICAS,
     BOOTSTRAP_SEED,
     costos_por_modelo_usage,
+    modelos_con_intentos_ok,
     sum_cost,
     sum_usage_list_cost,
 )
@@ -871,8 +872,10 @@ def run_corrida(
     usage_juez, costo_juez_fallback = _resumen_usage_juez(attempts)
 
     # Costo real del Proveedor primero (usage.list_cost de todas las llamadas hechas);
-    # si el usage no está completo, fallback al costo por Intento solo si está completo.
-    costo_modelos_usage = sum_usage_list_cost(usage_opencode)
+    # si el usage no cubre los modelos con Intentos ok, fallback al costo por Intento
+    # solo si está completo. Misma regla que report.py para que run.json y report.json coincidan.
+    modelos_esperados = modelos_con_intentos_ok(attempts, modelos)
+    costo_modelos_usage = sum_usage_list_cost(usage_opencode, modelos_esperados)
     costo_modelos_intentos = sum_cost([attempt.get("costo_usd") for attempt in attempts])
     costo_modelos: float | None = costo_modelos_usage if costo_modelos_usage is not None else costo_modelos_intentos
     costo_juez_usage = sum_usage_list_cost(usage_juez)

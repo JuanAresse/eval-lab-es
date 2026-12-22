@@ -101,6 +101,10 @@ def test_runner_openai_compatible_error_de_proveedor_no_rompe_y_registra_usage(
     assert run["costo_total_usd"] == pytest.approx(0.0002)
     assert run["costos_por_modelo_usd"] == {"modelo-falla": None, "modelo-ok": pytest.approx(0.0002)}
     assert run["costo_atribuible_intentos_usd"] is None
+    # run.json y report.json aplican la misma regla de cobertura de usage.
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["costo"]["modelos_usd"] == pytest.approx(0.0002)
+    assert report["costo"]["fuente"] == "usage_opencode+sin_juez"
 
     attempts = _leer_jsonl(out / "attempts.jsonl")
     assert [a["modelo"] for a in attempts] == ["modelo-falla", "modelo-ok"]

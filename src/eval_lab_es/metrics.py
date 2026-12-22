@@ -195,15 +195,30 @@ def sum_cost(values: Sequence[float | None]) -> float | None:
     return total
 
 
-def sum_usage_list_cost(usage: Mapping[str, Mapping[str, Any]]) -> float | None:
+def modelos_con_intentos_ok(
+    attempts: Sequence[Mapping[str, Any]],
+    modelos: Sequence[str],
+) -> list[str]:
+    """Modelos que tienen al menos un Intento `ok` (los que se esperan en `usage_opencode`)."""
+    con_ok = {str(attempt.get("modelo")) for attempt in attempts if str(attempt.get("estado", "ok")) == "ok"}
+    return [str(modelo) for modelo in modelos if str(modelo) in con_ok]
+
+
+def sum_usage_list_cost(
+    usage: Mapping[str, Mapping[str, Any]],
+    modelos_esperados: Sequence[str] | None = None,
+) -> float | None:
     """Suma `list_cost_usd` de un mapa de usage por modelo si todas las entradas son numéricas.
 
     Devuelve None si el mapa está vacío, si alguna entrada no es un objeto o su
-    `list_cost_usd` no es un número finito no negativo (p. ej. None). Un booleano
+    `list_cost_usd` no es un número finito no negativo (p. ej. None), o si
+    `modelos_esperados` se indica y alguno falta en `usage`. Un booleano
     no cuenta como número. Es el costo real informado por el Proveedor en
     `usage_opencode` / `usage_juez`; no usar cuando falte algún dato.
     """
     if not usage:
+        return None
+    if modelos_esperados is not None and any(str(modelo) not in usage for modelo in modelos_esperados):
         return None
     total = 0.0
     for entrada in usage.values():

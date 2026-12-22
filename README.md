@@ -374,9 +374,9 @@ etiquetado humano». Los comandos de ejemplo usan el run-dir
   openai-compatible`, `--out runs/repro-v0.1` y `--run-id v0.1-20261221`
   (sin `--fecha`: la corrida real registra la fecha UTC real; los tests usan
   fechas fijas). La salida por defecto va a `runs/repro-v0.1` (ignorado por
-  git) para no truncar la evidencia publicada en `docs/reportes/v0.1/`; para
-  reemplazarla a propósito se pasa `EVAL_OUT=docs/reportes/v0.1` (sin
-  `--resume`, el runner trunca `attempts.jsonl` y `traces.jsonl`). Sin
+  git); `docs/reportes/v0.1/` es la evidencia publicada de la corrida real y no
+  debe sobrescribirse (una corrida nueva usa otro directorio y otro `run_id`;
+  `--resume` sobre `docs/reportes/v0.1` reescribiría `run.json`). Sin
   `OPENCODE_API_KEY` (entorno, `EVAL_LAB_ENV_FILE` o
   `.env.local`) falla con «pendiente de clave OpenCode Go» y código distinto de
   0. La clave nunca se imprime, loguea ni guarda en artefactos. **Estado:

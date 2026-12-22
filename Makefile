@@ -39,8 +39,8 @@ demo:
 # OpenCode Go" y código != 0. Usa configs/run-v0.1.json si existe o
 # configs/run-openai-compatible.example.json; salida en runs/repro-v0.1
 # (ignorado por git; no sobrescribe docs/reportes/v0.1; override con EVAL_OUT=...).
-# Para reemplazar la evidencia publicada a propósito: EVAL_OUT=docs/reportes/v0.1
-# (una corrida sin --resume trunca attempts.jsonl y traces.jsonl).
+# docs/reportes/v0.1/ es evidencia publicada: no apuntar alli una corrida nueva
+# (sin --resume trunca attempts/traces; con --resume reescribe run.json).
 eval:
 	$(PYTHON) scripts/eval_real.py --out $(EVAL_OUT) $(EVAL_ARGS)
 

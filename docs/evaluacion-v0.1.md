@@ -139,9 +139,11 @@ cruzada contra el catálogo `configs/models.json`):
 
 Comando reproducible de la corrida real (sin `--fecha`: registra la fecha UTC
 real de inicio y fin; los tests usan fechas fijas). La salida por defecto es
-`runs/repro-v0.1` (ignorado por git): **no apuntes una corrida nueva a
-`docs/reportes/v0.1` sin `--resume`**, porque el runner trunca `attempts.jsonl`
-y `traces.jsonl` y perderías la evidencia publicada.
+`runs/repro-v0.1` (ignorado por git). `docs/reportes/v0.1/` es la evidencia
+publicada de `v0.1-20261221` y no debe sobrescribirse: una corrida nueva usa
+otro directorio y otro `run_id`; para regenerar el reporte publicado se usa
+`eval-lab report --run-dir docs/reportes/v0.1` (offline, sin tocar
+`run.json`/`attempts.jsonl`/`traces.jsonl`).
 
 ```bash
 make eval
@@ -152,11 +154,13 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
   --config configs/run-v0.1.json \
   --provider openai-compatible --out runs/repro-v0.1 \
   --run-id v0.1-20261221
-# Reanudar una corrida previa en el mismo --out:
+# Reanudar una corrida previa interrumpida en el mismo --out:
 make eval EVAL_ARGS="--resume"
-# Reemplazar la evidencia publicada a propósito (misma corrida, con --resume):
-make eval EVAL_OUT=docs/reportes/v0.1 EVAL_ARGS="--resume"
 ```
+
+No ejecutes `--out docs/reportes/v0.1`: sin `--resume` el runner trunca
+`attempts.jsonl` y `traces.jsonl`; con `--resume` reescribe `run.json` con
+fecha y commit actuales y altera la procedencia de la evidencia publicada.
 
 `scripts/eval_real.py` resuelve la clave con la misma precedencia que la CLI
 (entorno → `EVAL_LAB_ENV_FILE` → `.env.local` en el directorio actual y hasta 5
@@ -336,11 +340,13 @@ proveedor se registra como `pass=None` con `error` sin romper el Intento.
   (`None` si no hay datos), por modelo y categoría.
 - **Costo robusto:** los totales usan primero el `usage` real del Proveedor
   (`usage_opencode[*].list_cost_usd` y `usage_juez[*].list_cost_usd`) solo si el
-  mapa cubre todos los modelos esperados (los modelos de la corrida y los
-  modelos del Juez que emitieron veredictos); si no está completo, caen al costo
+  mapa cubre todos los modelos esperados (los modelos con al menos un Intento
+  `ok` en `usage_opencode`; los modelos del Juez que emitieron veredictos en
+  `usage_juez`); si no está completo, caen al costo
   por Intento solo si todos los Intentos tienen costo; si falta alguno se
   reporta `null` («no disponible», nunca 0). El total agregado de `run.json` no
-  se usa como sustituto de costos faltantes. El reporte incluye
+  se usa como sustituto de costos faltantes. `run.json` y `report.json` aplican
+  la misma regla de cobertura. El reporte incluye
   `costo`/`costos` con `modelos_usd`, `juez_usd`, `total_usd`,
   `por_modelo`, `fuente` y los `usage` crudos; `run.json` agrega
   `costos_por_modelo_usd` y `costo_atribuible_intentos_usd`. Los tokens de

@@ -13,6 +13,7 @@ from eval_lab_es.metrics import (
     BOOTSTRAP_SEED,
     WILSON_Z_95,
     costos_por_modelo_usage,
+    modelos_con_intentos_ok,
     sum_cost,
     sum_usage_list_cost,
     summarize_attempts,
@@ -155,8 +156,9 @@ def _resumen_costo_global(
     """Costo global: usage real del Proveedor primero, luego costo por Intento completo.
 
     `modelos_usd` usa `usage_opencode[*].list_cost_usd` solo si el usage cubre
-    todos los modelos de la corrida y todos los valores son numéricos; si no,
-    cae a la suma de `costo_usd` de los Intentos si está completa; si no, None.
+    todos los modelos con al menos un Intento `ok` y todos los valores son
+    numéricos; si no, cae a la suma de `costo_usd` de los Intentos si está
+    completa; si no, None.
     `juez_usd` es análogo con `usage_juez` (debe cubrir los modelos del Juez que
     emitieron veredictos) y los veredictos del Juez (0.0 si no hay veredictos).
     No se usa el total agregado de `run.json` como sustituto de datos faltantes.
@@ -166,9 +168,8 @@ def _resumen_costo_global(
     usage_opencode = _mapping_or_empty(run.get("usage_opencode"))
     usage_juez = _mapping_or_empty(run.get("usage_juez"))
 
-    modelos_esperados = [str(modelo) for modelo in modelos]
-    cobertura_modelos = bool(modelos_esperados) and all(modelo in usage_opencode for modelo in modelos_esperados)
-    modelos_usage = sum_usage_list_cost(usage_opencode) if cobertura_modelos else None
+    modelos_esperados = modelos_con_intentos_ok(attempts, modelos)
+    modelos_usage = sum_usage_list_cost(usage_opencode, modelos_esperados)
     modelos_intentos = sum_cost([attempt.get("costo_usd") for attempt in attempts])
     if modelos_usage is not None:
         modelos_usd: float | None = modelos_usage

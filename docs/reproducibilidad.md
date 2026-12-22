@@ -104,9 +104,12 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
   --run-id v0.1-20261221
 ```
 
-Para reemplazar a propósito la evidencia publicada en `docs/reportes/v0.1/` se
-pasa `EVAL_OUT=docs/reportes/v0.1` con `--resume`; sin `--resume` el runner
-trunca `attempts.jsonl` y `traces.jsonl`.
+`docs/reportes/v0.1/` es la evidencia publicada de `v0.1-20261221` y no debe
+sobrescribirse con una corrida nueva: usa otro directorio y otro `run_id`
+(`make eval` ya escribe en `runs/repro-v0.1`). Tampoco uses `--resume` sobre
+`docs/reportes/v0.1/` porque reescribe `run.json` con fecha y commit actuales;
+para regenerar el reporte publicado, `eval-lab report --run-dir
+docs/reportes/v0.1` es offline y no toca `run.json`/`attempts.jsonl`/`traces.jsonl`.
 
 - El presupuesto se acota con `presupuesto_usd` y
   `presupuesto_por_modelo_usd` en la config o con `--budget-usd` /
