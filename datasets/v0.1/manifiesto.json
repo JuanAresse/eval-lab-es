@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "fecha_congelamiento": "2026-12-21",
-  "commit": "4d7cbfd",
+  "commit": "711fe8b",
   "sha256_banco": "5f0ce34cfdc7c3e055f5abb6add79ea6ce3ce035eeb84abd3833c0425be2df0c",
   "sha256_schema": "c1ce1bf91a7592be0147e147185827fc0a562794c703f2861d85e3afa8f7128b",
   "n_tareas": 112,
