@@ -5,19 +5,26 @@ que reporta **pass^k**, N, intervalos de confianza, costo y latencia, con
 verificadores determinísticos primero y un **Juez** LLM calibrado contra
 etiquetas humanas.
 
-**Estado v0.1 (pre-corrida, 22/12/2026):** el harness, el **Banco de tareas**
-v0.1 congelado de **112 Tareas**, la configuración de la corrida y la
-documentación están listos. La **corrida real multi-modelo está pendiente de
-ejecutar** con `OPENCODE_API_KEY`: no hay cifras de resultados de modelos reales
-en este README ni en el repo. Cuando el owner la ejecute (`make eval`), los
-resultados se insertan en la sección
-[Resultados medidos v0.1](#resultados-medidos-v01) desde
-`docs/reportes/v0.1/report.json` con `python scripts/actualizar_readme_v01.py`.
-Sin clave, la corrida real falla con «pendiente de clave OpenCode Go» y no toca
-la red ni escribe artefactos. La **calibración humana del Juez** está
-**pendiente de etiquetado humano** (ver
-[`docs/calibracion-humana.md`](docs/calibracion-humana.md)). La demo offline usa
-el **Proveedor falso** y está marcada como DEMO: no mide modelos reales.
+**Estado v0.1 (corrida real publicada, 22/12/2026):** el harness, el **Banco de
+tareas** v0.1 congelado de **112 Tareas** y la **corrida real multi-modelo**
+`v0.1-20261221` están publicados en `docs/reportes/v0.1/`. La corrida se ejecutó
+con OpenCode Go el 22/12/2026 (`2026-12-22T03:30:01Z` → `2026-12-22T04:06:44Z`):
+5 modelos,
+112 Tareas, N=3 (**1680 Intentos**), estado **`completa`**, 1 error de proveedor
+de `glm-5.4` contabilizado aparte y costo real total **USD 2.020965** (modelos
+USD 1.950937 + Juez USD 0.070028). Los resultados medidos están en la tabla de
+[Resultados medidos v0.1](#resultados-medidos-v01) (generada desde
+`docs/reportes/v0.1/report.json` con `python scripts/actualizar_readme_v01.py`)
+y el reporte completo en
+[`docs/reportes/v0.1/report.md`](docs/reportes/v0.1/report.md). La **calibración
+humana del Juez** sigue **pendiente de etiquetado humano**: el paquete ciego ya
+está generado en `docs/calibracion/v0.1/` (60 ítems, 264 elegibles, semilla 42);
+para la persona anotadora solo se entregan
+`docs/calibracion/v0.1/hoja-calibracion.csv`, `docs/calibracion/v0.1/rubrica.md`
+y `docs/calibracion/v0.1/instructivo.md` (`clave.json` no se abre hasta terminar
+de etiquetar); procedimiento en
+[`docs/calibracion-humana.md`](docs/calibracion-humana.md). La demo offline con
+el **Proveedor falso** está marcada como DEMO y no mide modelos reales.
 Publicación remota (repo público, push, tag remoto, anuncio) pendiente de OK
 explícito del owner (ADR 0004 del programa).
 
@@ -72,8 +79,8 @@ JSON estricta y seguridad básica con canarios/PII sintética), más **pass^k**
 con IC 95 % calculado **solo sobre Intentos `ok`**, costo, latencia y tasa de
 error separando fallas del proveedor (que no cuentan como fallas del modelo) de
 errores de ejecución. Incluye un **Juez** LLM para respuestas abiertas de RAG,
-con resumen automático de veredictos y un procedimiento de calibración humana
-pendiente.
+con resumen automático de veredictos, y un paquete ciego de calibración humana
+ya generado en `docs/calibracion/v0.1/` (etiquetado humano pendiente).
 
 **Qué NO prueba:** no es un leaderboard definitivo ni un holdout ciego; no
 prueba capacidades fuera de estas Tareas, generalización a otros dominios o
@@ -295,7 +302,7 @@ omisiones en [`docs/vox-pendiente-p2.md`](docs/vox-pendiente-p2.md). El banco
 congelado `datasets/v0.1/banco.jsonl`/`manifiesto.json` ya incluye estas 7
 Tareas Vox (112 Tareas totales).
 
-## Juez y calibración humana (pendiente)
+## Juez y calibración humana (etiquetado humano pendiente)
 
 `eval_lab_es.judge.LLMJudge` envía al proveedor un prompt de rúbrica en español
 (`RUBRICA_VERSION = "rag-v1"`) con pregunta, pasajes, expectativa y respuesta
@@ -328,11 +335,17 @@ de 40–60 Intentos con veredicto del Juez (~45 minutos). El procedimiento
 completo (hoja ciega `calibration sheet`, análisis con N, acuerdo bruto, κ de
 Cohen e IC 95 % bootstrap, matriz de confusión y desacuerdos, e integración al
 reporte) está en [`docs/calibracion-humana.md`](docs/calibracion-humana.md).
+El **paquete ciego de la corrida real ya está generado** en
+`docs/calibracion/v0.1/`: `hoja-calibracion.csv` (60 ítems muestreados de 264
+elegibles, semilla 42, run `v0.1-20261221`), `rubrica.md`, `instructivo.md`,
+`clave.json` y `metadata.json` (`suficiente_para_informe: true`). Para la
+persona anotadora solo se entregan `hoja-calibracion.csv`, `rubrica.md` e
+`instructivo.md`; **`clave.json` no se abre hasta terminar de etiquetar**.
 **Estado: pendiente de etiquetado humano.** No se simulan etiquetas humanas
 reales; los veredictos automáticos del Juez no son calibración humana. Si
 `calibracion.json` falta o N < 40, el reporte y el README declaran «pendiente de
 etiquetado humano». Los comandos de ejemplo usan el run-dir
-`docs/reportes/v0.1`.
+`docs/reportes/v0.1` y el paquete `docs/calibracion/v0.1/`.
 
 ## Metodología, corrida real y reproducibilidad
 
@@ -362,9 +375,13 @@ etiquetado humano». Los comandos de ejemplo usan el run-dir
   fechas fijas). Sin `OPENCODE_API_KEY` (entorno, `EVAL_LAB_ENV_FILE` o
   `.env.local`) falla con «pendiente de clave OpenCode Go» y código distinto de
   0. La clave nunca se imprime, loguea ni guarda en artefactos. **Estado:
-  pendiente de ejecutar.** Durante la corrida, cada Intento terminado se
-  agrega en modo **append** (con lock y flush) a `attempts.jsonl` y
-  `traces.jsonl`. `--resume` (también `make eval EVAL_ARGS="--resume"`)
+  corrida real v0.1 ejecutada** (`v0.1-20261221`, 2026-12-22T03:30:01Z →
+  04:06:44Z, estado `completa`, 1680 Intentos, 1 error de proveedor de
+  `glm-5.4` contabilizado aparte, costo total USD 2.020965); resultados en la
+  tabla de arriba y en [`docs/reportes/v0.1/report.md`](docs/reportes/v0.1/report.md).
+  Durante la corrida, cada Intento terminado se agrega en modo **append** (con
+  lock y flush) a `attempts.jsonl` y `traces.jsonl`. `--resume` (también
+  `make eval EVAL_ARGS="--resume"`)
   reanuda una corrida previa en el mismo `--out` validando `run_id`,
   `config_sha256` y el hash del banco, omite los `(modelo, tarea, repetición)`
   ya registrados y completa solo los faltantes; si la corrida previa es
@@ -387,7 +404,8 @@ etiquetado humano». Los comandos de ejemplo usan el run-dir
   reescribe `report.json`/`report.md` desde `run.json` + `attempts.jsonl` (+
   `calibracion.json` si existe), determinista. Luego
   `python scripts/actualizar_readme_v01.py` actualiza el bloque de resultados
-  del README (o lo deja «pendiente de corrida» si falta `report.json`).
+  del README desde `report.json` (si faltara, lo deja «pendiente de corrida» sin
+  inventar cifras).
 - **Tests, Make y CI:** `python -m pytest -q`, `python -m ruff check .`,
   `python -m ruff format --check .`, `python -m mypy src`. Objetivos de
   [`Makefile`](Makefile): `install`, `test`, `lint`, `format-check`,
@@ -425,7 +443,7 @@ etiquetado humano». Los comandos de ejemplo usan el run-dir
 ## Documentación
 
 - [Evaluación v0.1: metodología y condiciones](docs/evaluacion-v0.1.md)
-- [Reportes v0.1](docs/reportes/v0.1/README.md) — `docs/reportes/v0.1/report.md` se genera con la corrida real
+- [Reportes v0.1](docs/reportes/v0.1/README.md) — reporte de la corrida real en [`docs/reportes/v0.1/report.md`](docs/reportes/v0.1/report.md)
 - [Guía de reproducibilidad](docs/reproducibilidad.md)
 - [Calibración humana del Juez](docs/calibracion-humana.md)
 - [Catálogo OpenCode Go verificado (precios y familias)](docs/catalogo-opencode-go-2026-12-21.json)
@@ -455,14 +473,17 @@ for k=1), cost from provider usage, latency p50/p95, RAG breakdown by type and
 automatic judge summaries, plus an explicit **contamination declaration**: this
 is an open benchmark, not a blind holdout and not a definitive leaderboard.
 
-The v0.1 real multi-model run (5 models from different families, N=3, k=1,2,
-USD 3.0 total cap / USD 2.0 per model, 18 RPM pacing for `glm-5.4`, 3 retries,
-incremental persistence and `--resume`) is **pending execution** with an
-`OPENCODE_API_KEY`; **no real model results are claimed yet**. Results will be
-inserted into the README section above from `docs/reportes/v0.1/report.json` /
-`report.md` once the run happens. Without a key the command fails with
-"pendiente de clave OpenCode Go". Prices and families come from
-`configs/models.json`, verified against
+The v0.1 real multi-model run (5 models from different families, 112 tasks,
+N=3, k=1,2, USD 3.0 total cap / USD 2.0 per model, 18 RPM pacing for
+`glm-5.4`, 3 retries) was **executed** with OpenCode Go on 2026-12-22
+(`2026-12-22T03:30:01Z` → `2026-12-22T04:06:44Z`): state `completa`, 1680 attempts, 1
+provider error for `glm-5.4` reported separately, and real total cost **USD
+2.020965** (models USD 1.950937 + judge USD 0.070028). Results are in the table
+above and in `docs/reportes/v0.1/report.md` / `report.json`. Human calibration
+of the judge is **pending human labeling**: the blind package is ready in
+`docs/calibracion/v0.1/` (60 items from 264 eligible, seed 42). Without a key
+the command fails with "pendiente de clave OpenCode Go". Prices and families
+come from `configs/models.json`, verified against
 `docs/catalogo-opencode-go-2026-12-21.json`. Code is MIT licensed; the task
 bank and reports are CC-BY-4.0 (see `LICENSE`, `LICENSE-DATASET` and
 `ATTRIBUTION.md`).

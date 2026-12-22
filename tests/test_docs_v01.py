@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import subprocess
@@ -50,9 +51,21 @@ def test_readme_v01_tiene_estado_marcadores_secciones_y_resumen_en_ingles() -> N
 
     for fragmento in (
         "Estado v0.1",
+        "corrida real publicada",
         "112 Tareas",
-        "pendiente de",
+        "v0.1-20261221",
+        "2026-12-22T03:30:01Z",
+        "04:06:44Z",
+        "completa",
+        "1680 Intentos",
+        "USD 2.020965",
+        "1 error de proveedor",
         "pendiente de clave OpenCode Go",
+        "docs/calibracion/v0.1/hoja-calibracion.csv",
+        "docs/calibracion/v0.1/rubrica.md",
+        "docs/calibracion/v0.1/instructivo.md",
+        "264 elegibles",
+        "clave.json",
         "## Quick start",
         "## Resultados medidos v0.1",
         "## Qué mide y qué NO prueba",
@@ -96,16 +109,28 @@ def test_readme_v01_tiene_estado_marcadores_secciones_y_resumen_en_ingles() -> N
     ):
         assert fragmento in readme_plano, f"README.md no menciona {fragmento!r}"
 
+    for prohibido in (
+        "pre-corrida",
+        "corrida real multi-modelo está pendiente de ejecutar",
+        "no hay cifras de resultados de modelos reales",
+        "**Estado: pendiente de ejecutar.**",
+    ):
+        assert prohibido not in readme, f"README.md conserva texto pre-corrida {prohibido!r}"
+    assert "Corrida `v0.1-20261221` · proveedor `openai-compatible` · estado `completa`." in readme
+
     resumen_en = readme.split("## English summary", 1)[1].lower()
     for fragmento in (
         "112 tasks",
         "7 reused vox tasks",
-        "pending",
-        "no real model results",
+        "executed",
+        "completa",
+        "1680 attempts",
+        "2.020965",
+        "pending human labeling",
+        "docs/calibracion/v0.1",
         "contamination",
         "mit",
         "cc-by-4.0",
-        "resume",
     ):
         assert fragmento in resumen_en, f"English summary no menciona {fragmento!r}"
 
@@ -204,7 +229,17 @@ def test_documento_evaluacion_v01_cubre_metodologia_y_hashes_del_manifiesto() ->
         "validaciones cruzadas",
         "citas_inexistentes",
         "claves_prohibidas",
-        "pendiente de corrida",
+        "corrida real",
+        "estado",
+        "completa",
+        "2026-12-22t03:30:01z",
+        "04:06:44z",
+        "1680 intentos",
+        "2.020965",
+        "1 error de proveedor",
+        "docs/calibracion/v0.1",
+        "60 ítems",
+        "264 elegibles",
         "pendiente de etiquetado humano",
         "verificadores determinísticos",
         "tool calling",
@@ -242,6 +277,14 @@ def test_documento_evaluacion_v01_cubre_metodologia_y_hashes_del_manifiesto() ->
         "v0.1-20261221",
     ):
         assert termino in doc_plano, f"docs/evaluacion-v0.1.md no cubre {termino!r}"
+
+    for prohibido in (
+        "pendiente de corrida",
+        "pendiente de ejecutar por el owner",
+        "no se ejecutó durante la implementación",
+        "no se publica ningún número de modelos reales",
+    ):
+        assert prohibido not in doc, f"docs/evaluacion-v0.1.md conserva estado pre-corrida {prohibido!r}"
 
 
 def test_documentacion_refleja_juez_max_workers_presupuesto_reintentos_y_pacing_v01() -> None:
@@ -332,9 +375,93 @@ def test_documentacion_sin_conteos_ni_topes_viejos() -> None:
         assert "USD 5/1" not in texto, f"{nombre} conserva el presupuesto viejo USD 5/1"
     assert "vx-tc-08" not in textos["README.md"]
     assert "vx-mem-07" not in textos["README.md"]
+    assert "pre-corrida" not in textos["README.md"]
+    assert "La **corrida real multi-modelo está pendiente de ejecutar**" not in textos["README.md"]
+    assert "no hay cifras de resultados de modelos reales" not in textos["README.md"]
+    assert "no se ejecutó durante la implementación" not in textos["docs/evaluacion-v0.1.md"]
     vox = _leer(VOX_DOC)
     for fragmento in ("7 Tareas", "73", "112 Tareas", "vox.jsonl", "MIT"):
         assert fragmento in vox, f"docs/vox-pendiente-p2.md no menciona {fragmento!r}"
+
+
+def test_readme_estado_post_corrida_coincide_con_run_json() -> None:
+    readme = _leer(README)
+    run = json.loads(_leer(REPO_ROOT / "docs" / "reportes" / "v0.1" / "run.json"))
+    assert run["run_id"] == "v0.1-20261221"
+    assert run["estado"] == "completa"
+    assert run["dataset"]["n_tareas"] == 112
+    assert run["n"] == 3
+    intentos = run["dataset"]["n_tareas"] * run["n"] * len(run["modelos"])
+    assert intentos == 1680
+    assert "1680 Intentos" in readme
+    assert f"{run['costo_total_usd']:.6f}" == "2.020965"
+    assert "2.020965" in readme
+    assert run["fecha_inicio"].replace("+00:00", "Z") in readme
+    assert run["fecha_fin"].replace("+00:00", "Z") in readme
+    assert "docs/reportes/v0.1/report.md" in readme
+    assert "1 error de proveedor" in readme
+    assert "clave.json" in readme and "docs/calibracion/v0.1/" in readme
+    # La tabla del README está sincronizada con report.json (generador determinista).
+    tabla = readme.split("<!-- RESULTADOS-V01:INICIO -->", 1)[1].split("<!-- RESULTADOS-V01:FIN -->", 1)[0]
+    assert "Corrida `v0.1-20261221`" in tabla
+    assert "Costo total: 2.020965 USD" in tabla
+    assert "Calibración humana del Juez: **pendiente de etiquetado humano**" in tabla
+
+
+def test_paquete_calibracion_v01_listo_sin_etiquetas_humanas() -> None:
+    cal_dir = REPO_ROOT / "docs" / "calibracion" / "v0.1"
+    for nombre in ("hoja-calibracion.csv", "rubrica.md", "instructivo.md", "clave.json", "metadata.json"):
+        assert (cal_dir / nombre).is_file(), f"falta {nombre} en docs/calibracion/v0.1"
+    metadata = json.loads(_leer(cal_dir / "metadata.json"))
+    assert metadata["run_id"] == "v0.1-20261221"
+    assert metadata["n"] == 60 and metadata["n_objetivo"] == 60
+    assert metadata["seed"] == 42
+    assert metadata["elegibles"] == 264
+    assert metadata["suficiente_para_informe"] is True
+
+    with (cal_dir / "hoja-calibracion.csv").open(encoding="utf-8", newline="") as archivo:
+        filas = list(csv.reader(archivo))
+    assert filas[0] == ["id_ciego", "tarea_id", "categoria", "enunciado", "contexto", "respuesta"]
+    assert len(filas) - 1 == 60
+    assert all(not columna.startswith("etiqueta") for columna in filas[0])
+    for prohibido in ("modelo", "juez", "pass"):
+        assert prohibido not in filas[0]
+
+    report_json = REPO_ROOT / "docs" / "reportes" / "v0.1" / "report.json"
+    if report_json.exists():
+        reporte = json.loads(_leer(report_json))
+        assert reporte.get("calibracion") is None
+        assert not (REPO_ROOT / "docs" / "reportes" / "v0.1" / "calibracion.json").exists()
+
+
+def test_documentacion_calibracion_humana_alineada_al_paquete_v01() -> None:
+    doc = _leer(REPO_ROOT / "docs" / "calibracion-humana.md")
+    doc_plano = _plano(doc)
+    for fragmento in (
+        "docs/calibracion/v0.1/",
+        "hoja-calibracion.csv",
+        "rubrica.md",
+        "instructivo.md",
+        "clave.json",
+        "metadata.json",
+        "60 ítems",
+        "264 Intentos elegibles",
+        "semilla `42`",
+        "v0.1-20261221",
+        "docs/calibracion/v0.1/hoja-calibracion-respondida.csv",
+        "eval-lab calibration analyze",
+        "--sheet docs/calibracion/v0.1/hoja-calibracion-respondida.csv",
+        "--run-dir docs/reportes/v0.1",
+        "--out docs/calibracion/v0.1",
+        "--seed 42",
+        "cp docs/calibracion/v0.1/calibracion.json docs/reportes/v0.1/calibracion.json",
+        "eval-lab report --run-dir docs/reportes/v0.1",
+        "python scripts/actualizar_readme_v01.py",
+        "No simules etiquetas humanas",
+    ):
+        assert fragmento in doc_plano, f"docs/calibracion-humana.md no menciona {fragmento!r}"
+    assert "45 minutos" in doc_plano
+    assert "no se simulan" in doc_plano.lower()
 
 
 def test_changelog_y_carpeta_reportes_v01_sin_datos_falsos() -> None:
@@ -355,16 +482,36 @@ def test_changelog_y_carpeta_reportes_v01_sin_datos_falsos() -> None:
 
     assert REPORTES_README.is_file()
     reportes = _leer(REPORTES_README)
-    for fragmento in ("pendiente de corrida", "make eval", "report.json", "report.md", "--resume", "112"):
-        assert fragmento in reportes
+    for fragmento in (
+        "run.json",
+        "attempts.jsonl",
+        "traces.jsonl",
+        "report.json",
+        "report.md",
+        "judge_cache.jsonl",
+        "calibracion.json",
+        "eval-lab report --run-dir docs/reportes/v0.1",
+        "python scripts/actualizar_readme_v01.py",
+        "docs/calibracion/v0.1/",
+        "completa",
+        "112 Tareas",
+        "1680",
+        "USD 2.020965",
+        "pendiente de etiquetado humano",
+    ):
+        assert fragmento in reportes, f"docs/reportes/v0.1/README.md no menciona {fragmento!r}"
+    assert "Estado actual: pendiente de corrida" not in reportes
 
     report_json = REPO_ROOT / "docs" / "reportes" / "v0.1" / "report.json"
     if report_json.exists():
         reporte = json.loads(_leer(report_json))
         assert reporte.get("demo") is not True, "docs/reportes/v0.1 no puede contener un reporte DEMO"
         assert reporte.get("provider") == "openai-compatible"
+        assert reporte.get("estado") == "completa"
+        assert reporte.get("run_id") == "v0.1-20261221"
+        for nombre in ("run.json", "attempts.jsonl", "traces.jsonl", "report.md"):
+            assert (REPO_ROOT / "docs" / "reportes" / "v0.1" / nombre).is_file()
     else:
-        assert "pendiente de corrida" in reportes
         assert not (REPO_ROOT / "docs" / "reportes" / "v0.1" / "report.md").exists()
         archivos = sorted(ruta.name for ruta in (REPO_ROOT / "docs" / "reportes" / "v0.1").iterdir())
         assert archivos == ["README.md"]

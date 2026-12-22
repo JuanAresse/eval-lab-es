@@ -1,13 +1,18 @@
 # Evaluación v0.1 de Eval-lab ES
 
 Este documento fija la metodología y las condiciones de la evaluación v0.1:
-qué mide, cómo se verifica, cómo se calcula y qué no prueba. **Las cifras de
-resultados de modelos reales no viven acá**: se generan en
-`docs/reportes/v0.1/report.json` y `docs/reportes/v0.1/report.md` por la corrida
-real y se insertan en el README con `scripts/actualizar_readme_v01.py`.
-Mientras la corrida real multi-modelo no se ejecute con `OPENCODE_API_KEY`, el
-estado de los resultados es **pendiente de corrida** y no se publica ningún
-número de modelos reales.
+qué mide, cómo se verifica, cómo se calcula y qué no prueba. La **corrida real
+multi-modelo v0.1** (`v0.1-20261221`) ya fue ejecutada con OpenCode Go el
+22/12/2026 (`2026-12-22T03:30:01Z` → `2026-12-22T04:06:44Z`): estado
+**`completa`**, 112 Tareas, N=3 (**1680 Intentos**), 5 modelos, 1 error de
+proveedor de `glm-5.4` contabilizado aparte y costo real total **USD 2.020965**
+(modelos USD 1.950937 + Juez USD 0.070028). Los resultados están en
+`docs/reportes/v0.1/report.json` y `docs/reportes/v0.1/report.md`
+([reporte completo](reportes/v0.1/report.md)) y en la tabla del README,
+generada con `scripts/actualizar_readme_v01.py`. La **calibración humana del
+Juez** sigue **pendiente de etiquetado humano**: el paquete ciego está generado
+en `docs/calibracion/v0.1/` (60 ítems, 264 elegibles, semilla 42) y el
+procedimiento en [`docs/calibracion-humana.md`](calibracion-humana.md).
 
 ## 1. Banco v0.1 congelado
 
@@ -153,8 +158,13 @@ make eval EVAL_ARGS="--resume"
 padres). Sin `OPENCODE_API_KEY` imprime «pendiente de clave OpenCode Go», sale
 con código distinto de 0 y no toca la red ni escribe artefactos. La clave nunca
 se imprime, loguea ni guarda en artefactos. **Estado de la corrida real:**
-pendiente de ejecutar por el owner/orquestador con la clave del hub; no se
-ejecutó durante la implementación.
+ejecutada el 22/12/2026 (`v0.1-20261221`, `2026-12-22T03:30:01Z` →
+`2026-12-22T04:06:44Z`, commit `82dec1a`, estado `completa`): **1680 Intentos**
+(112 Tareas × N=3 × 5 modelos), **1 error de proveedor de `glm-5.4`**
+contabilizado aparte, costo real total **USD 2.020965** (modelos USD 1.950937 +
+Juez USD 0.070028), dentro de los topes de USD 3.0 total y USD 2.0 por modelo.
+Los artefactos y el reporte están en `docs/reportes/v0.1/` (incluido
+`docs/reportes/v0.1/report.md`).
 
 El presupuesto se controla antes de cada Intento (global y por modelo). Si se
 alcanza un tope, la corrida se detiene, se marca `incompleta_por_presupuesto`
@@ -285,8 +295,9 @@ proveedor se registra como `pass=None` con `error` sin romper el Intento.
   muestra ese resumen automático y aclara que **no constituye calibración
   humana**; la calibración humana es la muestra ciega etiquetada por una
   persona.
-- **Estado de calibración:** **pendiente de etiquetado humano**; ver sección 7
-  y [`docs/calibracion-humana.md`](calibracion-humana.md).
+- **Estado de calibración:** **pendiente de etiquetado humano**; el paquete
+  ciego de la corrida real está generado en `docs/calibracion/v0.1/`; ver
+  sección 7 y [`docs/calibracion-humana.md`](calibracion-humana.md).
 
 ## 5. Métricas, intervalos y reporte
 
@@ -341,24 +352,36 @@ no deben leerse como ranking definitivo (ADR 0002). Cada reporte incluye esta
 declaración de forma explícita. Para afirmar generalización a casos no vistos
 haría falta un conjunto nuevo no publicado, fuera del alcance de v0.1.
 
-## 7. Calibración humana del Juez (pendiente)
+## 7. Calibración humana del Juez (etiquetado humano pendiente)
 
 La calibración humana mide el acuerdo entre el **Juez** y etiquetas
 `pass`/`fail` puestas a ciegas por una persona sobre una muestra estratificada
-de 40–60 Intentos con veredicto del Juez. El procedimiento completo está en
+de 40–60 Intentos con veredicto del Juez. El **paquete ciego de la corrida real
+ya está generado** en `docs/calibracion/v0.1/`: `hoja-calibracion.csv` (**60
+ítems**, run `v0.1-20261221`, semilla `42`, **264 elegibles**,
+`suficiente_para_informe: true`), `rubrica.md`, `instructivo.md`, `clave.json` y
+`metadata.json`. Para la persona anotadora solo se entregan
+`hoja-calibracion.csv`, `rubrica.md` e `instructivo.md`; **`clave.json` no se
+abre hasta terminar de etiquetar**. El procedimiento completo está en
 [`docs/calibracion-humana.md`](calibracion-humana.md); en resumen:
 
-1. `eval-lab calibration sheet --run-dir docs/reportes/v0.1 --out calibracion/v0.1 --dataset datasets/v0.1/banco.jsonl --n 60 --seed 42` genera una hoja ciega (sin modelo ni veredicto del Juez), rúbrica e instructivo; `clave.json` se guarda aparte.
-2. Una persona etiqueta a ciegas `hoja-calibracion.csv` (tiempo estimado ~45 min) y devuelve `id_ciego,etiqueta_humana,nota`.
-3. `eval-lab calibration analyze` calcula N, acuerdo bruto, κ de Cohen con IC 95 % bootstrap (10 000 réplicas), matriz de confusión y desacuerdos, y escribe `calibracion.json` / `calibracion.md`.
-4. Se copia `calibracion.json` a `docs/reportes/v0.1/`, se regenera el reporte y se actualiza el README.
+1. La persona anotadora lee `docs/calibracion/v0.1/rubrica.md` e
+   `docs/calibracion/v0.1/instructivo.md`, completa a ciegas
+   `docs/calibracion/v0.1/hoja-calibracion.csv` (~45 min) y guarda el CSV
+   respondido como `docs/calibracion/v0.1/hoja-calibracion-respondida.csv`.
+2. `eval-lab calibration analyze --sheet docs/calibracion/v0.1/hoja-calibracion-respondida.csv --run-dir docs/reportes/v0.1 --out docs/calibracion/v0.1` (la clave se busca junto a la hoja, en `--out` o en `--run-dir`; `--clave` es opcional) calcula N, acuerdo bruto, κ de Cohen con IC 95 % bootstrap (10 000 réplicas), matriz de confusión y desacuerdos, y escribe `docs/calibracion/v0.1/calibracion.json` y `calibracion.md`.
+3. Se copia `docs/calibracion/v0.1/calibracion.json` a
+   `docs/reportes/v0.1/calibracion.json`, se ejecuta
+   `eval-lab report --run-dir docs/reportes/v0.1` y se actualiza el README con
+   `python scripts/actualizar_readme_v01.py`.
 
 **Estado v0.1: pendiente de etiquetado humano.** No hay etiquetas humanas
 reales en el repo ni se simulan: las únicas etiquetas sintéticas son fixtures
 de tests. Los veredictos automáticos del Juez (`juez_resumen`) no son
-calibración humana. El reporte y el README declaran «pendiente de etiquetado
-humano» mientras no exista una muestra etiquetada con N ≥ 40; si N < 40 se
-muestran solo valores preliminares marcados como insuficientes.
+calibración humana y no se publica ningún valor de κ. El reporte y el README
+declaran «pendiente de etiquetado humano» mientras no exista una muestra
+etiquetada con N ≥ 40; si N < 40 se muestran solo valores preliminares marcados
+como insuficientes.
 
 ## 8. Límites y qué no prueba
 
@@ -377,12 +400,16 @@ muestran solo valores preliminares marcados como insuficientes.
   USD 2.0 por modelo. Si un modelo caro como `kimi-k3` se corta por presupuesto,
   su cobertura de Intentos puede ser parcial; `n_tareas_ok`/`n_intentos_ok` y el
   estado `incompleta_por_presupuesto` lo declaran. No se infiere desempeño para
-  Intentos no ejecutados ni se rellena cobertura faltante.
+  Intentos no ejecutados ni se rellena cobertura faltante. En la corrida real
+  v0.1 el estado fue `completa` (112 Tareas cubiertas por modelo; `glm-5.4` con
+  1 error de proveedor separado: 335 Intentos `ok` de 336) y `kimi-k3` completó
+  dentro del tope por modelo.
 - La **seguridad es básica y opcional** (inyección directa y fuga de PII
   sintética con canarios; `categorias_opcionales: ["seguridad"]`): no cubre
   jailbreaks multi-turno, red teaming ni ataques amplios. Si se recorta,
   corresponde documentarlo y regenerar el Manifiesto.
-- El Juez LLM puede tener sesgos y su calibración humana está pendiente; no se
+- El Juez LLM puede tener sesgos y su calibración humana está pendiente (el
+  paquete ciego de 60 ítems está listo en `docs/calibracion/v0.1/`); no se
   presenta como verdad de referencia. La selección por familia evita
   auto-evaluación de familia, pero no garantiza imparcialidad.
 - Los costos dependen de la tabla de precios y del `usage` informado por el
@@ -405,7 +432,7 @@ eval-lab dataset verify --dataset datasets/v0.1/banco.jsonl \
 # 2) Reensamblar el banco (reproducible; actualiza commit/fecha del Manifiesto)
 python -X utf8 scripts/ensamblar_banco_v01.py
 
-# 3) Corrida real v0.1 (requiere OPENCODE_API_KEY; sin clave sale != 0)
+# 3) Corrida real v0.1 ya ejecutada (requiere OPENCODE_API_KEY; sin clave sale != 0)
 make eval
 # Reanudar una corrida interrumpida en docs/reportes/v0.1:
 make eval EVAL_ARGS="--resume"
@@ -413,20 +440,19 @@ make eval EVAL_ARGS="--resume"
 # 4) Regenerar report.json/report.md desde run.json + attempts.jsonl (sin red)
 eval-lab report --run-dir docs/reportes/v0.1
 
-# 5) Insertar la tabla real en README (o marcar pendiente de corrida si falta report.json)
+# 5) Insertar la tabla real en README (si faltara report.json, lo marca pendiente sin inventar cifras)
 python scripts/actualizar_readme_v01.py
 python scripts/actualizar_readme_v01.py --check
 ```
 
 ## 10. Costo real
 
-**Estado: pendiente de corrida.** Cuando se ejecute `make eval`, el costo real
-quedará registrado en `docs/reportes/v0.1/run.json` y `report.json` (`costo`:
-modelos, Juez y total, `por_modelo` y `fuente`; `usage_opencode` y `usage_juez`
-por modelo; `costo_usd` y tokens por Intento) y el generador lo insertará en el
-README. No se publican costos estimados ni cifras inventadas antes de la
-corrida. El presupuesto de esta corrida es de **USD 3.00 totales** con tope de
-**USD 2.00 por modelo** (tope de gasto de Fase B: USD 5.00); el Juez consume el
-tope del modelo Juez que responde (`gpt-5.6-luna` o `claude-haiku-5-5`). Si se
-agota un tope, la corrida queda `incompleta_por_presupuesto` y el reporte lo
-declara.
+**Estado: corrida real ejecutada.** El costo real de `v0.1-20261221` quedó
+registrado en `docs/reportes/v0.1/run.json` y `report.json` (`costo`/`costos`:
+modelos, Juez y total, `por_modelo` y `fuente = usage_opencode+usage_juez`;
+`usage_opencode` y `usage_juez` por modelo): **USD 2.020965** (modelos USD
+1.950937 + Juez USD 0.070028), dentro de los topes de **USD 3.00 totales** y
+**USD 2.00 por modelo** (tope de gasto de Fase B: USD 5.00); `kimi-k3` fue el
+mayor costo por modelo (USD 1.382634) y completó su cobertura. El generador
+insertó la tabla en el README desde `report.json`. Si en una corrida futura se
+agota un tope, queda `incompleta_por_presupuesto` y el reporte lo declara.
