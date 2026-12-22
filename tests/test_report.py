@@ -463,6 +463,65 @@ def test_fallback_de_costos_cuando_usage_no_es_numerico() -> None:
     assert report["costo"]["por_modelo"] == {"m1": None}
 
 
+def test_reporte_agrega_por_tipo_rag_y_resumen_del_juez_por_modelo_y_tarea() -> None:
+    attempts = copy.deepcopy(_attempts())
+    for intento in attempts:
+        if intento["task_id"] == "t1":
+            intento["tipo_rag"] = "suficiente"
+        elif intento["task_id"] == "t2":
+            intento["tipo_rag"] = "insuficiente"
+        else:
+            intento["tipo_rag"] = None
+    # t1 r1 juez pass True (ya venía); t1 r2 pass False; t2 r1 pass None con error; resto None.
+    attempts[1]["juez"] = {"modelo": "glm-5.4", "pass": False, "error": None}
+    attempts[2]["juez"] = {
+        "modelo": "glm-5.4",
+        "pass": None,
+        "error": {"codigo": "veredicto_invalido", "mensaje": "salida inválida"},
+    }
+    report = build_report(_run(), attempts)
+    modelo = report["modelos"]["m1"]
+
+    assert set(modelo["por_tipo_rag"]) == {"suficiente", "insuficiente"}
+    suficiente = modelo["por_tipo_rag"]["suficiente"]
+    assert suficiente["n_tareas"] == 1
+    assert suficiente["n_tareas_ok"] == 1
+    assert suficiente["n_intentos"] == 2
+    assert suficiente["n_intentos_ok"] == 2
+    assert suficiente["pass_k"]["1"] == pytest.approx(1.0)
+    assert suficiente["pass_k"]["2"] == pytest.approx(1.0)
+    insuficiente = modelo["por_tipo_rag"]["insuficiente"]
+    assert insuficiente["n_tareas"] == 1
+    assert insuficiente["n_intentos"] == 2
+    assert insuficiente["pass_k"]["1"] == pytest.approx(0.5)
+    assert insuficiente["pass_k"]["2"] == pytest.approx(0.0)
+    # La categoría tool_calling (t3, tipo_rag None) no aparece en por_tipo_rag.
+    assert all(tipo == "suficiente" or tipo == "insuficiente" for tipo in modelo["por_tipo_rag"])
+
+    assert modelo["juez_resumen"] == {
+        "n": 3,
+        "pass": 1,
+        "fail": 1,
+        "errores": 1,
+        "tasa_pass": pytest.approx(1 / 3),
+    }
+    por_id = {tarea["task_id"]: tarea for tarea in modelo["por_tarea"]}
+    assert por_id["t1"]["juez"] == {"n": 2, "pass": 1, "errores": 0}
+    assert por_id["t2"]["juez"] == {"n": 1, "pass": 0, "errores": 1}
+    assert por_id["t3"]["juez"] == {"n": 0, "pass": 0, "errores": 0}
+
+    md = render_markdown(report)
+    assert "#### RAG por tipo" in md
+    assert "| Tipo RAG | Tareas | Intentos |" in md
+    fila_suf = next(linea for linea in md.splitlines() if linea.startswith("| suficiente |"))
+    assert "| 1 | 2 | 1.0000 |" in fila_suf
+    fila_ins = next(linea for linea in md.splitlines() if linea.startswith("| insuficiente |"))
+    assert "| 1 | 2 | 0.5000 |" in fila_ins
+    assert "- Juez LLM (`m1`): n=3 · pass=1 · fail=1 · errores=1 · tasa_pass=0.3333" in md
+    assert "no constituyen calibración humana" in md
+    assert "Pendiente de etiquetado humano" in md
+
+
 def test_regenerate_report_desde_directorio_incluye_calibracion_y_es_determinista(tmp_path: Path) -> None:
     run_dir = tmp_path / "run"
     run_dir.mkdir()

@@ -435,7 +435,11 @@ def test_cli_run_banco_memoria_distingue_error_proveedor(tmp_path: Path) -> None
     run = json.loads((out / "run.json").read_text(encoding="utf-8"))
     general = run["resumen_metricas"]["fake-model"]["general"]
     assert general["n_tareas"] == 15
-    assert general["pass_k"]["1"] == pytest.approx(14 / 15)
+    assert general["n_tareas_ok"] == 14
+    assert general["n_intentos"] == 15
+    assert general["n_intentos_ok"] == 14
+    # El error del proveedor en mem-001 no se cuenta como falla del modelo.
+    assert general["pass_k"]["1"] == pytest.approx(1.0)
     assert general["errores"] == {"proveedor": 1, "ejecucion": 0, "total": 1}
     attempts = _leer_jsonl(out / "attempts.jsonl")
     por_id = {intento["task_id"]: intento for intento in attempts}

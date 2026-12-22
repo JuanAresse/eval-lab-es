@@ -107,6 +107,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Identificador de corrida (default: 'run_id' de la config, p. ej. v0.1-20261221).",
     )
     parser.add_argument("--fecha", default=None, help="Fecha ISO fija para fecha_inicio/fecha_fin (opcional).")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Reanuda la corrida en --out (valida run_id/config/banco y completa solo los intentos faltantes).",
+    )
     return parser
 
 
@@ -166,6 +171,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.fecha is not None:
         cli_args += ["--fecha", args.fecha]
+    if args.resume:
+        cli_args += ["--resume"]
     return cli_main(cli_args)
 
 

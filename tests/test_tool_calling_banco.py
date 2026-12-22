@@ -366,8 +366,11 @@ def test_cli_run_banco_distingue_fallas_del_modelo_y_errores_del_proveedor(tmp_p
     assert run["estado"] == "completa"
     general = run["resumen_metricas"]["fake-model"]["general"]
     assert general["n_tareas"] == 20
+    assert general["n_tareas_ok"] == 19
     assert general["n_intentos"] == 20
-    assert general["pass_k"]["1"] == pytest.approx(19 / 20)
+    assert general["n_intentos_ok"] == 19
+    # El error del proveedor no cuenta como falla del modelo: las 19 Tareas ok pasan.
+    assert general["pass_k"]["1"] == pytest.approx(1.0)
     assert general["errores"] == {"proveedor": 1, "ejecucion": 0, "total": 1}
     assert general["tasa_error_proveedor"] == pytest.approx(1 / 20)
 
@@ -387,4 +390,5 @@ def test_cli_run_banco_distingue_fallas_del_modelo_y_errores_del_proveedor(tmp_p
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     general_reporte = report["modelos"]["fake-model"]["general"]
     assert general_reporte["errores"]["proveedor"] == 1
-    assert general_reporte["pass_k"]["1"] == pytest.approx(19 / 20)
+    assert general_reporte["n_tareas_ok"] == 19
+    assert general_reporte["pass_k"]["1"] == pytest.approx(1.0)

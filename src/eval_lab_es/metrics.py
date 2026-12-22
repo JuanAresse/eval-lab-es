@@ -25,27 +25,23 @@ BOOTSTRAP_SEED = 20261221
 WILSON_Z_95 = 1.959963984540054
 
 
-def pass_k_estimator(outcomes_per_task: Sequence[Sequence[bool]], k: int) -> float:
+def pass_k_estimator(outcomes_per_task: Sequence[Sequence[bool]], k: int) -> float | None:
     """Estimador inesegado de pass^k: promedio de C(c_i, k) / C(N_i, k) sobre Tareas.
 
-    Requiere N constante y N >= k; lanza ValueError si no se cumple.
+    Acepta Tareas con distinto número de intentos N_i: usa solo las Tareas con
+    N_i >= k y promedia sus estimadores individuales. Devuelve None si ninguna
+    Tarea cumple N_i >= k (o no hay Tareas). Lanza ValueError si k < 1.
     """
     if k < 1:
         raise ValueError("k debe ser un entero >= 1")
-    if not outcomes_per_task:
-        raise ValueError("Se requiere al menos una Tarea con intentos")
-    largos = {len(fila) for fila in outcomes_per_task}
-    if len(largos) != 1:
-        raise ValueError("pass_k_estimator requiere el mismo número de intentos (N) por Tarea")
-    n = next(iter(largos))
-    if n < k:
-        raise ValueError(f"Se requiere N >= k (N={n}, k={k})")
-    denominador = math.comb(n, k)
-    total = 0.0
+    valores: list[float] = []
     for fila in outcomes_per_task:
-        aciertos = sum(1 for outcome in fila if outcome)
-        total += math.comb(aciertos, k) / denominador
-    return total / len(outcomes_per_task)
+        valor = _tarea_pass_k(fila, k)
+        if valor is not None:
+            valores.append(valor)
+    if not valores:
+        return None
+    return sum(valores) / len(valores)
 
 
 def _tarea_pass_k(fila: Sequence[bool], k: int) -> float | None:
@@ -258,10 +254,17 @@ def sum_tokens(tokens: Sequence[Mapping[str, Any]]) -> dict[str, int]:
     return {"prompt": prompt, "completion": completion, "total": total}
 
 
-def _outcomes_por_categoria(attempts: Sequence[Mapping[str, Any]]) -> dict[str, list[list[bool]]]:
-    """Agrupa los resultados por categoría y Tarea en orden determinista de task_id."""
+def _es_ok(attempt: Mapping[str, Any]) -> bool:
+    """True si el Intento terminó sin error del Proveedor ni de ejecución."""
+    return str(attempt.get("estado", "ok")) == "ok"
+
+
+def _outcomes_por_categoria_ok(attempts: Sequence[Mapping[str, Any]]) -> dict[str, list[list[bool]]]:
+    """Agrupa resultados de Intentos `ok` por categoría y Tarea (orden determinista de task_id)."""
     tareas_por_categoria: dict[str, dict[str, list[bool]]] = {}
     for attempt in attempts:
+        if not _es_ok(attempt):
+            continue
         categoria = str(attempt.get("categoria", ""))
         task_id = str(attempt["task_id"])
         tareas_por_categoria.setdefault(categoria, {}).setdefault(task_id, []).append(bool(attempt.get("pass", False)))
@@ -281,15 +284,19 @@ def summarize_attempts(
 ) -> dict[str, Any]:
     """Resume un grupo plano de Intentos: pass^k, IC, errores, latencia, costo y tokens.
 
-    `pass_k` usa el estimador inesegado con N constante (o la versión tolerante
-    sobre Tareas con N_i >= k si la corrida se cortó). `ic95` incluye por cada k
-    el IC bootstrap estratificado por categoría y Tarea, y para k=1 además el IC
-    de Wilson sobre todos los Intentos del grupo. Si hay veredictos del Juez en
-    los Intentos, agrega `tokens_juez` y `costo_juez_usd` sin mezclarlos con los
-    tokens/costo del modelo.
+    `pass_k` e `ic95` usan SOLO Intentos con `estado == "ok"`: los errores del
+    Proveedor o de ejecución no cuentan como fallas del modelo ni reducen la
+    capacidad N. Para cada Tarea con N_ok >= k se usa C(c_i, k) / C(N_ok, k) y
+    se promedian esas Tareas. `ic95` incluye por cada k el IC bootstrap
+    estratificado por categoría y Tarea y, para k=1, el IC de Wilson sobre los
+    Intentos ok. Se reportan `n_tareas`, `n_tareas_ok`, `n_intentos`,
+    `n_intentos_ok`, errores y tasas sobre el total de Intentos. Si hay
+    veredictos del Juez en los Intentos, agrega `tokens_juez` y
+    `costo_juez_usd` sin mezclarlos con los tokens/costo del modelo.
     """
-    outcomes_categoria = _outcomes_por_categoria(attempts)
+    outcomes_categoria = _outcomes_por_categoria_ok(attempts)
     filas = [fila for filas in outcomes_categoria.values() for fila in filas]
+    intentos_ok = [attempt for attempt in attempts if _es_ok(attempt)]
 
     pass_k: dict[str, float | None] = {}
     for k in ks:
@@ -297,18 +304,17 @@ def summarize_attempts(
         if not filas:
             valor = None
         else:
-            largos = {len(fila) for fila in filas}
             try:
-                if len(largos) == 1 and next(iter(largos)) >= k:
-                    valor = pass_k_estimator(filas, k)
-                else:
-                    valor = _pass_k_tolerante(filas, k)
+                valor = pass_k_estimator(filas, k)
             except ValueError:
                 valor = None
         pass_k[str(k)] = valor
 
     n_intentos = len(attempts)
-    aciertos_intentos = sum(1 for attempt in attempts if bool(attempt.get("pass", False)))
+    n_intentos_ok = len(intentos_ok)
+    n_tareas = len({str(attempt["task_id"]) for attempt in attempts})
+    n_tareas_ok = len({str(attempt["task_id"]) for attempt in intentos_ok})
+    aciertos_ok = sum(1 for attempt in intentos_ok if bool(attempt.get("pass", False)))
     ic95: dict[str, dict[str, list[float] | None]] = {}
     for k in ks:
         bootstrap = (
@@ -321,7 +327,7 @@ def summarize_attempts(
             if filas
             else None
         )
-        wilson = wilson_interval(aciertos_intentos, n_intentos) if k == 1 else None
+        wilson = wilson_interval(aciertos_ok, n_intentos_ok) if k == 1 else None
         ic95[str(k)] = {"bootstrap": bootstrap, "wilson_k1": wilson}
 
     errores_proveedor = sum(1 for attempt in attempts if attempt.get("estado") == "error_proveedor")
@@ -333,8 +339,10 @@ def summarize_attempts(
     costo_completo = bool(attempts) and all(costo is not None for costo in costos)
 
     resumen: dict[str, Any] = {
-        "n_tareas": len(filas),
+        "n_tareas": n_tareas,
+        "n_tareas_ok": n_tareas_ok,
         "n_intentos": n_intentos,
+        "n_intentos_ok": n_intentos_ok,
         "pass_k": pass_k,
         "ic95": ic95,
         "errores": {

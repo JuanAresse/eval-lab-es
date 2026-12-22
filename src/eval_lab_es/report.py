@@ -52,12 +52,49 @@ def _task_pass_k(fila: Sequence[bool], k: int) -> float | None:
     return math.comb(aciertos, k) / math.comb(len(fila), k)
 
 
+def _es_ok(attempt: Mapping[str, Any]) -> bool:
+    return str(attempt.get("estado", "ok")) == "ok"
+
+
+def _resumen_juez(intentos: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Resumen de veredictos del Juez: n, pass, fail, errores y tasa_pass."""
+    n = 0
+    pass_count = 0
+    fail = 0
+    errores = 0
+    for intento in intentos:
+        juez = intento.get("juez")
+        if not isinstance(juez, Mapping):
+            continue
+        n += 1
+        if juez.get("error") is not None or juez.get("pass") is None:
+            errores += 1
+        elif juez.get("pass") is True:
+            pass_count += 1
+        elif juez.get("pass") is False:
+            fail += 1
+        else:
+            errores += 1
+    return {
+        "n": n,
+        "pass": pass_count,
+        "fail": fail,
+        "errores": errores,
+        "tasa_pass": (pass_count / n) if n else 0.0,
+    }
+
+
+def _resumen_juez_tarea(intentos: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+    resumen = _resumen_juez(intentos)
+    return {"n": resumen["n"], "pass": resumen["pass"], "errores": resumen["errores"]}
+
+
 def _resumen_tarea(
     task_id: str,
     intentos: Sequence[Mapping[str, Any]],
     ks: Sequence[int],
 ) -> dict[str, Any]:
-    fila = [bool(intento.get("pass", False)) for intento in intentos]
+    fila_ok = [bool(intento.get("pass", False)) for intento in intentos if _es_ok(intento)]
     estados: dict[str, int] = {}
     for estado in _ESTADOS_ORDEN:
         cuenta = sum(1 for intento in intentos if intento.get("estado") == estado)
@@ -83,10 +120,13 @@ def _resumen_tarea(
         "task_id": task_id,
         "categoria": str(intentos[0].get("categoria", "")),
         "origen": str(intentos[0].get("origen", "")),
+        "tipo_rag": intentos[0].get("tipo_rag"),
         "intentos": len(intentos),
         "n_tareas": 1,
+        "n_tareas_ok": 1 if fila_ok else 0,
         "n_intentos": len(intentos),
-        "pass_1": _task_pass_k(fila, 1),
+        "n_intentos_ok": len(fila_ok),
+        "pass_1": _task_pass_k(fila_ok, 1),
         "pass_k": base["pass_k"],
         "ic95": ic95,
         "estados": estados,
@@ -99,6 +139,7 @@ def _resumen_tarea(
         "costo_completo": base["costo_completo"],
         "costo_no_disponible": base["costo_no_disponible"],
         "tokens": base["tokens"],
+        "juez": _resumen_juez_tarea(intentos),
     }
     if "tokens_juez" in base:
         resultado["tokens_juez"] = base["tokens_juez"]
@@ -229,6 +270,13 @@ def build_report(
         categorias = list(dict.fromkeys(str(intento.get("categoria")) for intento in intentos_modelo))
         origenes = list(dict.fromkeys(str(intento.get("origen")) for intento in intentos_modelo))
         tareas_ids = list(dict.fromkeys(str(intento.get("task_id")) for intento in intentos_modelo))
+        tipos_rag = list(
+            dict.fromkeys(
+                tipo
+                for tipo in (intento.get("tipo_rag") for intento in intentos_modelo)
+                if isinstance(tipo, str) and tipo
+            )
+        )
 
         def resumir(grupo: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             return summarize_attempts(
@@ -249,6 +297,11 @@ def build_report(
                 origen: resumir([intento for intento in intentos_modelo if intento.get("origen") == origen])
                 for origen in origenes
             },
+            "por_tipo_rag": {
+                tipo: resumir([intento for intento in intentos_modelo if intento.get("tipo_rag") == tipo])
+                for tipo in tipos_rag
+            },
+            "juez_resumen": _resumen_juez(intentos_modelo),
             "por_tarea": [
                 _resumen_tarea(
                     task_id,
@@ -573,6 +626,16 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         else:
             lineas.append(_fila_resumen_vacia(ks))
         lineas.append("")
+        lineas.append("#### RAG por tipo")
+        lineas.append("")
+        lineas.extend(_encabezado_resumen("Tipo RAG", ks))
+        por_tipo_rag = datos.get("por_tipo_rag") or {}
+        if por_tipo_rag:
+            for tipo, resumen in por_tipo_rag.items():
+                lineas.append(_fila_resumen(tipo, resumen, ks))
+        else:
+            lineas.append(_fila_resumen_vacia(ks))
+        lineas.append("")
         lineas.append("#### Por tarea")
         lineas.append("")
         columnas = ["Tarea", "Categoría", "Origen", "Intentos"]
@@ -667,6 +730,18 @@ def render_markdown(report: Mapping[str, Any]) -> str:
     lineas.append("")
 
     lineas.append("## Calibración del Juez")
+    lineas.append("")
+    for modelo in modelos:
+        juez_resumen = _mapping_or_empty(_mapping_or_empty(modelos_reporte.get(modelo)).get("juez_resumen"))
+        lineas.append(
+            f"- Juez LLM (`{modelo}`): n={juez_resumen.get('n', 0)} · pass={juez_resumen.get('pass', 0)} "
+            f"· fail={juez_resumen.get('fail', 0)} · errores={juez_resumen.get('errores', 0)} "
+            f"· tasa_pass={_fmt(juez_resumen.get('tasa_pass', 0.0))}"
+        )
+    lineas.append(
+        "- Los veredictos del Juez LLM por modelo son automáticos y no constituyen calibración humana; "
+        "la muestra ciega etiquetada por una persona se reporta abajo."
+    )
     lineas.append("")
     calibracion = report.get("calibracion")
     if not isinstance(calibracion, Mapping) or _calibracion_pendiente(calibracion):

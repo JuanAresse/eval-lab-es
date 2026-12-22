@@ -109,6 +109,10 @@ def test_guion_agotado_a_mitad_de_intento_conserva_traza_parcial(tmp_path: Path)
     assert trace["n_requests"] == 1
     assert trace["pasos"][0]["respuesta"]["tool_calls"][0]["name"] == "consultar_clima"
     assert trace["pasos"][0]["raw"]["fake"] is True
+    assert trace["veredicto"] == {"pass": False, "motivos": intento["verificador"]["motivos"]}
+    assert intento["estado_final"] == {}
+    assert intento["tipo_rag"] is None
+    assert intento["etiquetas"] == ["demo", "clima", "calendario"]
 
 
 def test_presupuesto_cero_marca_incompleta_y_escribe_artefactos(tmp_path: Path) -> None:
@@ -346,6 +350,51 @@ def test_runner_presupuesto_por_modelo_con_planes_intercalados(tmp_path: Path) -
     assert report["estado"] == "incompleta_por_presupuesto"
     assert report["modelos"]["modelo-b"]["general"]["n_intentos"] == 2
     assert report["modelos"]["modelo-a"]["general"]["n_intentos"] == 1
+
+
+def test_runner_registra_etiquetas_tipo_rag_estado_final_y_veredicto_en_traza(tmp_path: Path) -> None:
+    rag_nuevas = load_tasks(REPO_ROOT / "datasets" / "v0.1" / "tareas" / "rag_insuficiencia.jsonl")
+    rag_sin = load_tasks(REPO_ROOT / "datasets" / "v0.1" / "tareas" / "rag_sin.jsonl")
+    elegidas: list[tuple[Any, str]] = []
+    for tipo in ("suficiente", "insuficiente", "ambigua"):
+        tarea = next(t for t in rag_nuevas if tipo in t.etiquetas)
+        elegidas.append((tarea, tipo))
+    tarea_resp = next(t for t in rag_sin if getattr(t.verificador, "esperado", None) == "responder")
+    tarea_abst = next(t for t in rag_sin if getattr(t.verificador, "esperado", None) == "abstenerse")
+    elegidas.append((tarea_resp, "respondible"))
+    elegidas.append((tarea_abst, "insuficiencia"))
+    tareas = [tarea for tarea, _tipo in elegidas]
+    proveedor = FakeProvider({"turns": {tarea.id: [{"content": "respuesta"}] for tarea in tareas}})
+    out = tmp_path / "rag-tipos"
+    run_corrida(
+        provider_name="fake",
+        provider=proveedor,
+        dataset_path=REPO_ROOT / "datasets" / "v0.1" / "tareas" / "rag_insuficiencia.jsonl",
+        tasks=tareas,
+        out_dir=out,
+        run_id="r-rag-tipos",
+        models=["m1"],
+        n=1,
+        ks=[1],
+        seed=42,
+        max_workers=1,
+        budget_usd=None,
+        fecha="2026-12-21",
+    )
+    attempts = {a["task_id"]: a for a in _leer_jsonl(out / "attempts.jsonl")}
+    traces = {t["task_id"]: t for t in _leer_jsonl(out / "traces.jsonl")}
+    for tarea, tipo_esperado in elegidas:
+        intento = attempts[tarea.id]
+        assert intento["etiquetas"] == list(tarea.etiquetas)
+        assert intento["tipo_rag"] == tipo_esperado
+        assert intento["estado_final"] == {}
+        assert isinstance(intento["estado_final"], dict)
+        traza = traces[tarea.id]
+        assert traza["trace_id"] == intento["trace_id"]
+        assert traza["veredicto"] == {
+            "pass": intento["verificador"]["pass"],
+            "motivos": intento["verificador"]["motivos"],
+        }
 
 
 def test_runner_presupuesto_global_cero_omite_todos_los_planes_intercalados(tmp_path: Path) -> None:
