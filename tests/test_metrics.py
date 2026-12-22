@@ -54,18 +54,25 @@ def test_pass_k_estimador_una_sola_tarea() -> None:
     assert pass_k_estimator([[False, False, False]], 1) == pytest.approx(0.0)
 
 
-@pytest.mark.parametrize(
-    ("outcomes", "k", "fragmento"),
-    [
-        ([], 1, "al menos una Tarea"),
-        ([[True, False], [True, False, True]], 1, "mismo número de intentos"),
-        ([[True, True]], 3, "N >= k"),
-        ([[True, True]], 0, "k debe ser"),
-    ],
-)
-def test_pass_k_estimador_rechaza_entradas_invalidas(outcomes: list[list[bool]], k: int, fragmento: str) -> None:
-    with pytest.raises(ValueError, match=fragmento):
-        pass_k_estimator(outcomes, k)
+def test_pass_k_estimador_acepta_n_variable_y_excluye_tareas_con_n_menor_que_k() -> None:
+    # N variable: 1, 2 y 3 intentos por Tarea.
+    outcomes = [[True], [True, True], [True, True, False]]
+    # k=1: (1/1 + 2/2 + 2/3) / 3 = (1 + 1 + 2/3)/3 = 8/9.
+    assert pass_k_estimator(outcomes, 1) == pytest.approx(8 / 9)
+    # k=2: se excluye la Tarea de N=1; (1 + C(2,2)/C(3,2)=1/3)/2 = 2/3.
+    assert pass_k_estimator(outcomes, 2) == pytest.approx(2 / 3)
+    # k=3: solo la Tarea de N=3; C(2,3)=0 -> 0.0.
+    assert pass_k_estimator(outcomes, 3) == pytest.approx(0.0)
+    # k=4: ninguna Tarea tiene N >= 4 -> None.
+    assert pass_k_estimator(outcomes, 4) is None
+
+
+def test_pass_k_estimador_sin_tareas_elegibles_es_none_y_k_invalido_falla() -> None:
+    assert pass_k_estimator([], 1) is None
+    assert pass_k_estimator([[True, True]], 3) is None
+    assert pass_k_estimator([[], [True]], 1) == pytest.approx(1.0)
+    with pytest.raises(ValueError, match="k debe ser"):
+        pass_k_estimator([[True, True]], 0)
 
 
 @pytest.mark.parametrize(
@@ -283,10 +290,13 @@ def test_summarize_attempts_calcula_metricas_del_grupo() -> None:
     ]
     resumen = summarize_attempts(attempts, n=2, ks=[1, 2])
     assert resumen["n_tareas"] == 2
+    assert resumen["n_tareas_ok"] == 2
     assert resumen["n_intentos"] == 4
-    # Tarea t1: c=1 de 2; t2: c=1 de 2.
-    # pass^1 = (1/2 + 1/2)/2 = 0.5; pass^2 = (C(1,2)+C(1,2))/2 = 0.
-    assert resumen["pass_k"]["1"] == pytest.approx(0.5)
+    assert resumen["n_intentos_ok"] == 3
+    # El error_proveedor de t2 rep1 se excluye del pass^k:
+    # t1 ok [True, False] (1/2); t2 ok [False] (0/1).
+    # pass^1 = (1/2 + 0)/2 = 0.25; pass^2 = solo t1 C(1,2)/C(2,2)=0.
+    assert resumen["pass_k"]["1"] == pytest.approx(0.25)
     assert resumen["pass_k"]["2"] == pytest.approx(0.0)
     assert resumen["errores"] == {"proveedor": 1, "ejecucion": 0, "total": 1}
     assert resumen["tasa_error"] == pytest.approx(0.25)
@@ -297,12 +307,78 @@ def test_summarize_attempts_calcula_metricas_del_grupo() -> None:
     assert resumen["costo_completo"] is True
     assert resumen["costo_no_disponible"] is False
     assert resumen["tokens"] == {"prompt": 8, "completion": 4, "total": 12}
-    # IC 95 % por k: bootstrap + Wilson solo para k=1.
+    # IC 95 % por k: bootstrap + Wilson solo para k=1 sobre los 3 intentos ok.
     assert set(resumen["ic95"]) == {"1", "2"}
-    assert resumen["ic95"]["1"]["wilson_k1"] is not None
-    assert resumen["ic95"]["2"]["wilson_k1"] is None
+    assert resumen["ic95"]["1"]["wilson_k1"] == pytest.approx([0.0614919447, 0.7923403992], abs=1e-9)
     assert resumen["ic95"]["1"]["bootstrap"] is not None
     assert resumen["ic95"]["2"]["bootstrap"] is not None
+    assert resumen["ic95"]["2"]["wilson_k1"] is None
+
+
+def test_summarize_attempts_errores_no_cuentan_como_fallas_del_modelo() -> None:
+    # Tarea A: 3 ok pass (N_ok=3, c=3).
+    # Tarea B: 1 ok pass + 1 ok fail + 1 error_proveedor (N total=3, N_ok=2, c=1).
+    # Tarea C (solo para k=3): 1 ok pass + 1 ok fail + 1 error_ejecucion -> N_ok=2 < 3.
+    attempts = [
+        _intento("A", 1, True),
+        _intento("A", 2, True),
+        _intento("A", 3, True),
+        _intento("B", 1, True),
+        _intento("B", 2, False),
+        _intento("B", 3, False, estado="error_proveedor"),
+        _intento("C", 1, True),
+        _intento("C", 2, False),
+        _intento("C", 3, False, estado="error_ejecucion"),
+    ]
+    resumen = summarize_attempts(attempts, n=3, ks=[1, 2, 3], bootstrap_replicas=500, bootstrap_seed=11)
+    assert resumen["n_tareas"] == 3
+    assert resumen["n_tareas_ok"] == 3
+    assert resumen["n_intentos"] == 9
+    assert resumen["n_intentos_ok"] == 7
+    assert resumen["errores"] == {"proveedor": 1, "ejecucion": 1, "total": 2}
+    assert resumen["tasa_error"] == pytest.approx(2 / 9)
+    assert resumen["tasa_error_proveedor"] == pytest.approx(1 / 9)
+    # pass^1 = (3/3 + 1/2 + 1/2) / 3 = 2/3.
+    assert resumen["pass_k"]["1"] == pytest.approx(2 / 3)
+    # pass^2 = (C(3,2)/C(3,2)=1 + C(1,2)/C(2,2)=0 + C(1,2)/C(2,2)=0) / 3 = 1/3.
+    assert resumen["pass_k"]["2"] == pytest.approx(1 / 3)
+    # pass^3: B y C tienen N_ok=2 < 3, se excluyen; solo A -> 1.0.
+    assert resumen["pass_k"]["3"] == pytest.approx(1.0)
+    # Wilson k=1 sobre Intentos ok: 5 aciertos (3 en A + 1 en B + 1 en C) de 7 ok.
+    assert resumen["ic95"]["1"]["wilson_k1"] is not None
+    assert resumen["ic95"]["2"]["wilson_k1"] is None
+    assert resumen["ic95"]["3"]["wilson_k1"] is None
+
+    # Golden del ejemplo pedido sin la Tarea C: A 3/3 ok; B 1/2 ok + 1 error_proveedor.
+    solo_ab = [intento for intento in attempts if intento["task_id"] != "C"]
+    resumen_ab = summarize_attempts(solo_ab, n=3, ks=[1, 2, 3], bootstrap_replicas=500, bootstrap_seed=11)
+    assert resumen_ab["n_intentos"] == 6
+    assert resumen_ab["n_intentos_ok"] == 5
+    assert resumen_ab["pass_k"]["1"] == pytest.approx(0.75)
+    assert resumen_ab["pass_k"]["2"] == pytest.approx(0.5)
+    assert resumen_ab["pass_k"]["3"] == pytest.approx(1.0)  # B excluida (N_ok=2 < 3)
+    assert resumen_ab["tasa_error_proveedor"] == pytest.approx(1 / 6)
+    assert resumen_ab["errores"] == {"proveedor": 1, "ejecucion": 0, "total": 1}
+
+    # El error de proveedor no cambia pass^k respecto de no tenerlo.
+    sin_error = [intento for intento in solo_ab if intento["estado"] == "ok"]
+    resumen_sin = summarize_attempts(sin_error, n=2, ks=[1, 2], bootstrap_replicas=500, bootstrap_seed=11)
+    assert resumen_sin["pass_k"]["1"] == pytest.approx(resumen_ab["pass_k"]["1"])
+    assert resumen_sin["pass_k"]["2"] == pytest.approx(resumen_ab["pass_k"]["2"])
+
+
+def test_summarize_attempts_todo_error_no_cuenta_como_falla() -> None:
+    attempts = [_intento("t1", 1, False, estado="error_proveedor"), _intento("t2", 1, False, estado="error_ejecucion")]
+    resumen = summarize_attempts(attempts, n=1, ks=[1], bootstrap_replicas=100)
+    assert resumen["n_tareas"] == 2
+    assert resumen["n_tareas_ok"] == 0
+    assert resumen["n_intentos"] == 2
+    assert resumen["n_intentos_ok"] == 0
+    assert resumen["pass_k"] == {"1": None}
+    assert resumen["ic95"]["1"] == {"bootstrap": None, "wilson_k1": None}
+    assert resumen["errores"] == {"proveedor": 1, "ejecucion": 1, "total": 2}
+    assert resumen["tasa_error"] == pytest.approx(1.0)
+    assert resumen["tasa_error_proveedor"] == pytest.approx(0.5)
 
 
 def test_summarize_attempts_valores_dorados_y_estadistica() -> None:
@@ -355,7 +431,9 @@ def test_summarize_attempts_costo_incompleto_es_none() -> None:
 def test_summarize_attempts_sin_datos() -> None:
     resumen = summarize_attempts([], n=2, ks=[1, 2])
     assert resumen["n_tareas"] == 0
+    assert resumen["n_tareas_ok"] == 0
     assert resumen["n_intentos"] == 0
+    assert resumen["n_intentos_ok"] == 0
     assert resumen["pass_k"] == {"1": None, "2": None}
     assert resumen["ic95"] == {
         "1": {"bootstrap": None, "wilson_k1": None},

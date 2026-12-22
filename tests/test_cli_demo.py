@@ -114,8 +114,31 @@ def test_demo_end_to_end_escribe_artefactos_y_reporte(tmp_path: Path, capsys: py
     traces = _leer_jsonl(out / "traces.jsonl")
     assert len(traces) == 3
     assert [t["trace_id"] for t in traces] == [a["trace_id"] for a in attempts]
-    campos_traza = {"trace_id", "task_id", "modelo", "repeticion", "pasos", "n_requests", "latencia_ms", "tokens"}
+    campos_traza = {
+        "trace_id",
+        "task_id",
+        "modelo",
+        "repeticion",
+        "pasos",
+        "n_requests",
+        "latencia_ms",
+        "tokens",
+        "veredicto",
+    }
     assert all(set(t) == campos_traza for t in traces)
+    assert [t["veredicto"] for t in traces] == [
+        {
+            "pass": a["verificador"]["pass"],
+            "motivos": a["verificador"]["motivos"],
+        }
+        for a in attempts
+    ]
+    # El Intento guarda estado_final, etiquetas y tipo_rag.
+    assert all(isinstance(a["estado_final"], dict) for a in attempts)
+    assert "calendario" in primero["estado_final"]
+    assert any(evento.get("titulo") == "Llevar abrigo" for evento in primero["estado_final"]["calendario"])
+    assert all(a["etiquetas"] == ["demo", "clima", "calendario"] for a in attempts)
+    assert all(a["tipo_rag"] is None for a in attempts)
     assert traces[0]["n_requests"] == 3
     assert [p["paso"] for p in traces[0]["pasos"]] == [0, 1, 2]
     assert traces[0]["pasos"][0]["respuesta"]["tool_calls"][0]["name"] == "consultar_clima"

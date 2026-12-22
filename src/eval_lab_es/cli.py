@@ -147,6 +147,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--judge-alternative-model", default=None, help="Modelo Juez alternativo (default: gpt-5.6-luna).")
     run.add_argument("--judge-mode", default=None, choices=["off", "rep0", "all"])
+    run.add_argument(
+        "--resume",
+        action="store_true",
+        help="Reanuda una corrida previa en --out: valida run_id/config/banco y ejecuta solo los intentos faltantes.",
+    )
 
     report = subparsers.add_parser(
         "report",
@@ -424,6 +429,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             fecha=args.fecha,
             manifest_sha256=manifest_sha256,
             base_url=base_url,
+            resume=bool(args.resume),
         )
     finally:
         if isinstance(proveedor, OpenAICompatibleProvider):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from collections.abc import Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
@@ -99,6 +100,24 @@ def _resumen_usage_opencode(
         "tokens": {"prompt": prompt_tokens, "completion": completion_tokens, "total": total_tokens},
         "requests": len(responses),
     }
+
+
+def _tipo_rag(task: Tarea) -> str | None:
+    """Tipo de Tarea RAG para el reporte; None para otras categorías.
+
+    Prioridad: etiquetas `suficiente`/`insuficiente`/`ambigua`; si no, Tareas
+    reutilizadas de rag-sin se distinguen como `respondible`/`insuficiencia`
+    según el resultado esperado; si no, el propio resultado esperado.
+    """
+    if task.categoria != "rag_insuficiencia" or not isinstance(task, RagInsuficienciaTarea):
+        return None
+    etiquetas = set(task.etiquetas)
+    for tipo in ("suficiente", "insuficiente", "ambigua"):
+        if tipo in etiquetas:
+            return tipo
+    if task.origen == "rag_sin":
+        return "respondible" if task.verificador.esperado == "responder" else "insuficiencia"
+    return task.verificador.esperado
 
 
 def _juez_error_dict(judge: Judge, modelo_evaluado: str, exc: Exception) -> dict[str, Any]:
@@ -259,11 +278,16 @@ def _ejecutar_intento(
         except Exception as exc:  # noqa: BLE001 - un fallo del Juez se registra en el Intento
             juez_dict = _juez_error_dict(judge, model, exc)
 
+    estado_final: dict[str, Any] = {}
+    if outcome is not None and isinstance(outcome.estado_final, Mapping):
+        estado_final = dict(outcome.estado_final)
     attempt: dict[str, Any] = {
         "run_id": run_id,
         "task_id": task.id,
         "categoria": task.categoria,
         "origen": task.origen,
+        "etiquetas": list(task.etiquetas),
+        "tipo_rag": _tipo_rag(task),
         "modelo": model,
         "proveedor": provider_name,
         "repeticion": repeticion,
@@ -273,6 +297,7 @@ def _ejecutar_intento(
         "pass": estado == "ok" and verdict.passed,
         "verificador": verdict.to_dict(),
         "juez": juez_dict,
+        "estado_final": estado_final,
         "respuesta_final": respuesta_final,
         "tool_calls": tool_calls,
         "pasos": pasos,
@@ -301,12 +326,152 @@ def _ejecutar_intento(
             "completion": completion_tokens,
             "total": total_tokens,
         },
+        "veredicto": {
+            "pass": bool(verdict.passed),
+            "motivos": list(verdict.motivos),
+        },
     }
     return _ResultadoIntento(
         attempt=attempt,
         trace=trace,
         usage_opencode=_resumen_usage_opencode(responses, provider_name),
     )
+
+
+def _leer_jsonl_previo(ruta: Path, nombre: str) -> list[dict[str, Any]]:
+    """Lee un JSONL parcial de reanudación; ignora solo la última línea truncada/inválida."""
+    try:
+        texto = ruta.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ValueError(f"No se pudo leer {nombre} previo en {ruta}: {exc}") from exc
+    lineas = [linea for linea in texto.splitlines() if linea.strip()]
+    registros: list[dict[str, Any]] = []
+    for indice, linea in enumerate(lineas):
+        try:
+            dato = json.loads(linea)
+        except json.JSONDecodeError as exc:
+            if indice == len(lineas) - 1:
+                break
+            raise ValueError(f"{ruta} tiene JSON inválido en la línea {indice + 1}: {exc.msg}") from exc
+        if not isinstance(dato, dict):
+            if indice == len(lineas) - 1:
+                break
+            raise ValueError(f"{ruta} debe tener objetos JSON por línea (línea {indice + 1})")
+        registros.append(dato)
+    return registros
+
+
+def _validar_run_previo(
+    ruta_run: Path,
+    run_id: str,
+    config_sha256: str,
+    dataset_sha256: str,
+) -> None:
+    """Valida que el run.json previo pertenezca a la misma corrida/config/banco."""
+    try:
+        datos = json.loads(ruta_run.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ValueError(f"No se pudo leer el run.json previo {ruta_run}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"El run.json previo {ruta_run} no es JSON válido: {exc}") from exc
+    if not isinstance(datos, dict):
+        raise ValueError(f"El run.json previo {ruta_run} debe ser un objeto JSON")
+    run_previo = datos.get("run_id")
+    if run_previo != run_id:
+        raise ValueError(
+            f"Reanudación incompatible en {ruta_run.parent}: run_id previo '{run_previo}' "
+            f"no coincide con run_id actual '{run_id}'"
+        )
+    config_previo = datos.get("config_sha256")
+    if config_previo != config_sha256:
+        raise ValueError(
+            f"Reanudación incompatible en {ruta_run.parent}: config_sha256 previo '{config_previo}' "
+            f"no coincide con la configuración actual '{config_sha256}'"
+        )
+    dataset_previo = datos.get("dataset")
+    if isinstance(dataset_previo, Mapping) and "sha256" in dataset_previo:
+        sha_previo = dataset_previo.get("sha256")
+        if sha_previo != dataset_sha256:
+            raise ValueError(
+                f"Reanudación incompatible en {ruta_run.parent}: dataset.sha256 previo '{sha_previo}' "
+                f"no coincide con el banco actual '{dataset_sha256}'"
+            )
+
+
+def _deduplicar_attempts(previos: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Elimina duplicados por (modelo, task_id, repeticion), conservando el último."""
+    por_clave: dict[tuple[str, str, int], dict[str, Any]] = {}
+    orden: list[tuple[str, str, int]] = []
+    for intento in previos:
+        try:
+            clave = (str(intento["modelo"]), str(intento["task_id"]), int(intento["repeticion"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Intento previo inválido para reanudar: {dict(intento)!r}") from exc
+        if clave not in por_clave:
+            orden.append(clave)
+        por_clave[clave] = dict(intento)
+    return [por_clave[clave] for clave in orden]
+
+
+def _traza_minima_prev(intento: Mapping[str, Any]) -> dict[str, Any]:
+    verificador = intento.get("verificador") if isinstance(intento.get("verificador"), Mapping) else {}
+    motivos = verificador.get("motivos") if isinstance(verificador, Mapping) else []
+    return {
+        "trace_id": intento.get("trace_id"),
+        "task_id": intento.get("task_id"),
+        "modelo": intento.get("modelo"),
+        "repeticion": intento.get("repeticion"),
+        "pasos": [],
+        "n_requests": 0,
+        "latencia_ms": intento.get("latencia_ms"),
+        "tokens": intento.get("tokens")
+        if isinstance(intento.get("tokens"), Mapping)
+        else {"prompt": 0, "completion": 0, "total": 0},
+        "veredicto": {
+            "pass": bool(intento.get("pass", False)),
+            "motivos": list(motivos) if isinstance(motivos, list) else [],
+        },
+    }
+
+
+def _usage_opencode_previo(
+    intento: Mapping[str, Any],
+    traza: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    """Reconstruye el resumen de usage_opencode de un Intento guardado."""
+    proveedor = str(intento.get("proveedor") or "")
+    usages = [usage for usage in (intento.get("provider_usage") or []) if isinstance(usage, Mapping)]
+    n_requests = traza.get("n_requests")
+    requests = (
+        int(n_requests)
+        if isinstance(n_requests, int) and not isinstance(n_requests, bool) and n_requests >= 0
+        else len(usages)
+    )
+    if requests == 0 and not usages:
+        return None
+    if proveedor == "fake" and not usages:
+        return None
+    list_cost: float | None = None
+    allowance: float | None = None
+    for usage in usages:
+        costo = usage.get("list_cost")
+        if isinstance(costo, (int, float)) and not isinstance(costo, bool) and costo >= 0:
+            list_cost = float(costo) if list_cost is None else list_cost + float(costo)
+        allowance_valor = usage.get("allowance")
+        if isinstance(allowance_valor, (int, float)) and not isinstance(allowance_valor, bool):
+            allowance = float(allowance_valor)
+    tokens_raw = intento.get("tokens")
+    tokens: Mapping[str, Any] = tokens_raw if isinstance(tokens_raw, Mapping) else {}
+    return {
+        "list_cost_usd": list_cost,
+        "allowance_usd": allowance,
+        "tokens": {
+            "prompt": int(tokens.get("prompt", 0)),
+            "completion": int(tokens.get("completion", 0)),
+            "total": int(tokens.get("total", 0)),
+        },
+        "requests": requests,
+    }
 
 
 def _escribir_texto(ruta: Path, texto: str) -> None:
@@ -381,6 +546,7 @@ def run_corrida(
     base_url: str | None = None,
     bootstrap_replicas: int = BOOTSTRAP_REPLICAS,
     bootstrap_seed: int = BOOTSTRAP_SEED,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Ejecuta una Corrida completa y escribe run.json, attempts/traces JSONL y reporte.
 
@@ -388,10 +554,15 @@ def run_corrida(
     1-based). Los planes se lanzan intercalados por modelo (Tarea → repetición →
     modelo en el orden recibido) para que un modelo limitado por ritmo no deje
     ociosos a los demás workers; con `max_workers > 1` se usa ThreadPoolExecutor
-    y se drena con `FIRST_COMPLETED` (cualquier futuro terminado). Los artefactos
-    se escriben siempre en orden determinista: modelo (orden de `modelos`) →
-    Tarea (orden del banco) → repetición 1..N, igual que en una ejecución
-    secuencial en ese orden.
+    y se drena con `FIRST_COMPLETED` (cualquier futuro terminado).
+
+    Durante la corrida cada Intento terminado se agrega (append con lock y flush)
+    a `attempts.jsonl` y `traces.jsonl`. Con `resume=True` y archivos previos en
+    `out_dir`, se validan `run_id`, `config_sha256` y `dataset.sha256` (si está en
+    `run.json`), se consideran hechos los `(modelo, task_id, repeticion)` previos,
+    se lanzan solo los planes faltantes y al final se combinan y ordenan todos
+    los artefactos en el orden determinista: modelo (orden de `modelos`) → Tarea
+    (orden del banco) → repetición 1..N, igual que una ejecución secuencial.
     """
     if not tasks:
         raise ValueError("El Banco de tareas está vacío")
@@ -477,29 +648,114 @@ def run_corrida(
         "base_url": base_url,
     }
     config_sha256 = sha256_canonical(config)
+    dataset_sha256 = file_sha256(dataset_path)
+    directorio = Path(out_dir)
+    ruta_attempts = directorio / "attempts.jsonl"
+    ruta_traces = directorio / "traces.jsonl"
+
+    attempts_previos: list[dict[str, Any]] = []
+    traces_previos: list[dict[str, Any]] = []
+    if resume:
+        ruta_run = directorio / "run.json"
+        if ruta_run.is_file():
+            _validar_run_previo(ruta_run, run_id, config_sha256, dataset_sha256)
+        if ruta_attempts.is_file():
+            attempts_previos = _leer_jsonl_previo(ruta_attempts, "attempts")
+            for intento_previo in attempts_previos:
+                if intento_previo.get("run_id") != run_id:
+                    raise ValueError(
+                        f"Reanudación incompatible en {directorio}: intento previo con run_id "
+                        f"'{intento_previo.get('run_id')}' no coincide con run_id actual '{run_id}'"
+                    )
+            attempts_previos = _deduplicar_attempts(attempts_previos)
+        if ruta_traces.is_file():
+            traces_previos = _leer_jsonl_previo(ruta_traces, "traces")
+
+    hechos: set[tuple[str, str, int]] = {
+        (str(intento["modelo"]), str(intento["task_id"]), int(intento["repeticion"])) for intento in attempts_previos
+    }
 
     # Planes intercalados por modelo dentro de cada (Tarea, repetición) en el orden
     # del banco: si un modelo está limitado por ritmo, los demás avanzan en paralelo.
+    # Con resume=True solo se lanzan los planes que no estaban en los Intentos previos.
     planes: list[tuple[str, Tarea, int, int]] = []
     for task in tasks:
         for repeticion in range(1, n + 1):
             semilla_intento = derive_seed(seed, task.id, repeticion)
             for modelo in modelos:
-                planes.append((modelo, task, repeticion, semilla_intento))
+                if (modelo, task.id, repeticion) not in hechos:
+                    planes.append((modelo, task, repeticion, semilla_intento))
 
     resultados: list[_ResultadoIntento] = []
+    if attempts_previos:
+        trazas_por_id = {
+            str(traza.get("trace_id")): traza for traza in traces_previos if traza.get("trace_id") is not None
+        }
+        for intento_previo in attempts_previos:
+            traza = trazas_por_id.get(str(intento_previo.get("trace_id"))) or _traza_minima_prev(intento_previo)
+            resultados.append(
+                _ResultadoIntento(
+                    attempt=intento_previo,
+                    trace=traza,
+                    usage_opencode=_usage_opencode_previo(intento_previo, traza),
+                )
+            )
+
+    directorio.mkdir(parents=True, exist_ok=True)
+    if resume:
+        # Se reescriben solo las líneas válidas previas para poder agregar con append.
+        _escribir_jsonl(ruta_attempts, [resultado.attempt for resultado in resultados])
+        _escribir_jsonl(ruta_traces, [resultado.trace for resultado in resultados])
+    else:
+        _escribir_jsonl(ruta_attempts, [])
+        _escribir_jsonl(ruta_traces, [])
+
+    lock_escritura = threading.Lock()
+
+    def persistir_incremental(resultado: _ResultadoIntento) -> None:
+        linea_attempt = json.dumps(resultado.attempt, ensure_ascii=False) + "\n"
+        linea_trace = json.dumps(resultado.trace, ensure_ascii=False) + "\n"
+        with lock_escritura:
+            with ruta_attempts.open("a", encoding="utf-8", newline="\n") as handle:
+                handle.write(linea_attempt)
+                handle.flush()
+            with ruta_traces.open("a", encoding="utf-8", newline="\n") as handle:
+                handle.write(linea_trace)
+                handle.flush()
+
     costo_global = 0.0
     costo_por_modelo: dict[str, float] = {modelo: 0.0 for modelo in modelos}
-    motivo_cierre: str | None = None
     motivo_proveedor: str | None = None
+    for resultado_previo in resultados:
+        modelo_previo = str(resultado_previo.attempt.get("modelo"))
+        costo_previo = resultado_previo.attempt.get("costo_usd")
+        if costo_previo is None and resultado_previo.usage_opencode is not None:
+            costo_previo = resultado_previo.usage_opencode.get("list_cost_usd")
+        if isinstance(costo_previo, (int, float)) and not isinstance(costo_previo, bool):
+            costo_global += float(costo_previo)
+            costo_por_modelo[modelo_previo] = costo_por_modelo.get(modelo_previo, 0.0) + float(costo_previo)
+        error_previo = resultado_previo.attempt.get("error")
+        if (
+            motivo_proveedor is None
+            and isinstance(error_previo, Mapping)
+            and error_previo.get("codigo") == "presupuesto_agotado"
+        ):
+            motivo_proveedor = (
+                "presupuesto agotado informado por el Proveedor en el intento "
+                f"{resultado_previo.attempt.get('trace_id')}"
+            )
+    motivo_cierre: str | None = None
     omitidos = 0
 
     def registrar(resultado: _ResultadoIntento) -> None:
         nonlocal costo_global, motivo_proveedor
         resultados.append(resultado)
+        persistir_incremental(resultado)
         modelo_resultado = str(resultado.attempt["modelo"])
         costo = resultado.attempt.get("costo_usd")
-        if costo is not None:
+        if costo is None and resultado.usage_opencode is not None:
+            costo = resultado.usage_opencode.get("list_cost_usd")
+        if isinstance(costo, (int, float)) and not isinstance(costo, bool):
             costo_global += float(costo)
             costo_por_modelo[modelo_resultado] = costo_por_modelo.get(modelo_resultado, 0.0) + float(costo)
         error = resultado.attempt.get("error")
@@ -607,7 +863,6 @@ def run_corrida(
     else:
         fecha_fin = datetime.now(UTC).isoformat(timespec="seconds")
 
-    dataset_sha256 = file_sha256(dataset_path)
     usage_juez, costo_juez_fallback = _resumen_usage_juez(attempts)
 
     # Costo real del Proveedor primero (usage.list_cost de todas las llamadas hechas);
@@ -675,14 +930,14 @@ def run_corrida(
             "general": datos["general"],
             "por_categoria": datos["por_categoria"],
             "por_origen": datos["por_origen"],
+            "por_tipo_rag": datos["por_tipo_rag"],
+            "juez_resumen": datos["juez_resumen"],
         }
         for modelo, datos in report["modelos"].items()
     }
 
-    directorio = Path(out_dir)
-    directorio.mkdir(parents=True, exist_ok=True)
     _escribir_json(directorio / "run.json", run)
-    _escribir_jsonl(directorio / "attempts.jsonl", attempts)
-    _escribir_jsonl(directorio / "traces.jsonl", traces)
+    _escribir_jsonl(ruta_attempts, attempts)
+    _escribir_jsonl(ruta_traces, traces)
     write_report(directorio, report)
     return run
