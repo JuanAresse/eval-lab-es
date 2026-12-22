@@ -75,8 +75,23 @@ def file_sha256(path: str | Path) -> str:
 
 
 def default_schema_path() -> Path:
-    """Ruta del JSON Schema v1 del repositorio (`datasets/schema/task.v1.schema.json`)."""
-    return Path(__file__).resolve().parents[2] / "datasets" / "schema" / "task.v1.schema.json"
+    """Ruta del JSON Schema v1 (`datasets/schema/task.v1.schema.json`).
+
+    Busca en el directorio actual y hasta 5 padres (funciona con el paquete
+    instalado en site-packages dentro de la imagen Docker, donde los datos viven
+    en el WORKDIR) y, si no aparece, en la raíz del repo derivada del paquete
+    (layout `src/`).
+    """
+    relativo = Path("datasets") / "schema" / "task.v1.schema.json"
+    actual = Path.cwd().resolve()
+    for candidato in (actual, *list(actual.parents)[:5]):
+        ruta = candidato / relativo
+        if ruta.is_file():
+            return ruta
+    ruta_repo = Path(__file__).resolve().parents[2] / relativo
+    if ruta_repo.is_file():
+        return ruta_repo
+    return actual / relativo
 
 
 def load_schema(path: str | Path | None = None) -> dict[str, Any]:

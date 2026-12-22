@@ -1,0 +1,26 @@
+# Contexto de build mínimo y sin secretos para la imagen de eval-lab ES.
+.git
+.scratch/
+.scratch
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+runs/
+tmp/
+judge_cache.jsonl
+
+# Nunca copiar archivos de entorno locales a la imagen; solo el ejemplo vacío.
+.env
+.env.local
+.env.*
+!.env.example

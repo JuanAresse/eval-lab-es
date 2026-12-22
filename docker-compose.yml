@@ -1,0 +1,22 @@
+services:
+  eval-lab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: eval-lab-es:local
+    working_dir: /app
+    # Volumen nombrado para runs/: funciona con usuario no root en Linux, macOS y
+    # Windows (Docker Desktop). El reporte de demo queda en /app/runs/demo dentro
+    # del volumen `eval_runs`; para leerlo:
+    #   docker compose run --rm --entrypoint cat eval-lab runs/demo/report.md
+    volumes:
+      - eval_runs:/app/runs
+    # Sin secretos por defecto: la demo, los tests y dataset verify corren offline
+    # con el Proveedor falso. Para una corrida real, pasá OPENCODE_API_KEY por el
+    # entorno o montá tu .env.local en /tmp/.env.local y apuntá EVAL_LAB_ENV_FILE;
+    # nunca se copia a la imagen ni se commitea.
+    environment:
+      EVAL_LAB_ENV_FILE: ${EVAL_LAB_ENV_FILE:-}
+
+volumes:
+  eval_runs:

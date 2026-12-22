@@ -43,6 +43,7 @@ DEMO_MODEL = "fake-model"
 DEMO_N = 3
 DEMO_K = [1, 2]
 DEMO_SEED = 42
+DEMO_FECHA = "2026-12-21"
 
 
 def find_demo_dir() -> Path:
@@ -97,6 +98,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     demo.add_argument("--out", default="runs/demo", help="Directorio de salida (default: runs/demo).")
     demo.add_argument("--run-id", default="demo", help="Identificador de la corrida (default: demo).")
+    demo.add_argument(
+        "--fecha",
+        default=DEMO_FECHA,
+        help=f"Fecha ISO que fija fecha_inicio/fecha_fin para reproducción (default: {DEMO_FECHA}).",
+    )
 
     run = subparsers.add_parser(
         "run",
@@ -294,7 +300,7 @@ def _cmd_demo(args: argparse.Namespace) -> int:
         max_tokens=1024,
         judge_model=None,
         judge_mode="off",
-        fecha=None,
+        fecha=str(args.fecha),
         manifest_sha256=None,
     )
     print(_linea_resumen(run, out_dir))
