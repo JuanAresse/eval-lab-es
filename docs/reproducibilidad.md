@@ -73,31 +73,34 @@ del **Proveedor falso** va por `--fake-script` y el del **Juez** falso por
 ## Corrida real (OpenCode Go / OpenAI-compatible)
 
 La corrida real necesita `OPENCODE_API_KEY` y el banco v0.1 congelado
-(`datasets/v0.1/banco.jsonl` + `datasets/v0.1/manifiesto.json`, que ensambla el
-ticket 15). El objetivo `make eval` (o `python scripts/eval_real.py`) usa
-`configs/run-v0.1.json` si existe; si no, el ejemplo
-`configs/run-openai-compatible.example.json`. Si falta la clave imprime
-`pendiente de clave OpenCode Go` y sale con código distinto de 0 **antes** de
-tocar la red o el banco.
+(`datasets/v0.1/banco.jsonl` + `datasets/v0.1/manifiesto.json`, ensamblados con
+`python -X utf8 scripts/ensamblar_banco_v01.py`). El objetivo `make eval` (o
+`python scripts/eval_real.py`) usa `configs/run-v0.1.json` si existe; si no, el
+ejemplo `configs/run-openai-compatible.example.json`. Por defecto corre la
+v0.1 con salida en `docs/reportes/v0.1`, `run_id` `v0.1-20261221` (leído de la
+config) y **sin `--fecha`**: la corrida real registra la fecha UTC real de
+inicio y fin (los tests usan fechas fijas con `--fecha`). Si falta la clave
+imprime `pendiente de clave OpenCode Go` y sale con código distinto de 0
+**antes** de tocar la red o el banco.
 
 ```bash
 # Con la clave en el entorno (o en .env.local en la raíz del repo o hasta 5 padres):
 make eval
-# Equivalente sin make:
-python scripts/eval_real.py --out runs/eval
-# Pasar flags extra a `eval-lab run`:
-make eval EVAL_ARGS="--models deepseek-v4.1-flash --n 3 --k 1,2 --seed 42"
+# Equivalente sin make (mismo default: docs/reportes/v0.1):
+python scripts/eval_real.py
+# Cambiar la salida o pasar flags extra a `eval-lab run`:
+make eval EVAL_OUT=runs/eval EVAL_ARGS="--models deepseek-v4.1-flash --n 3 --k 1,2 --seed 42"
 ```
 
-Comando explícito de la CLI:
+Comando explícito de la CLI para la v0.1:
 
 ```bash
 eval-lab run --dataset datasets/v0.1/banco.jsonl \
   --manifest datasets/v0.1/manifiesto.json \
   --schema datasets/schema/task.v1.schema.json \
   --config configs/run-v0.1.json \
-  --provider openai-compatible --out runs/v0.1 \
-  --seed 42 --run-id v0.1-openai-compatible
+  --provider openai-compatible --out docs/reportes/v0.1 \
+  --run-id v0.1-20261221
 ```
 
 - El presupuesto se acota con `presupuesto_usd` y
@@ -105,7 +108,11 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
   `--budget-per-model-usd`; al alcanzarlo la corrida se marca
   `incompleta_por_presupuesto` y escribe artefactos parciales.
 - `--n`, `--k`, `--seed`, `--fecha`, `--models`, `--run-id` y `--judge-mode`
-  (`off|rep0|all`) permiten fijar las condiciones de la corrida.
+  (`off|rep0|all`) permiten fijar las condiciones de la corrida; en la v0.1
+  todas salen de `configs/run-v0.1.json` y pueden sobrescribirse por CLI.
+- `docs/reportes/v0.1/` guarda los artefactos de la corrida real (se versionan
+  solo cuando la corrida se ejecute; hasta entonces contiene únicamente un
+  `README.md` de estado). `runs/` queda ignorado por git para corridas locales.
 - `configs/models.json` es la tabla de precios versionada (USD por millón de
   tokens); sin precio conocido el costo queda "no disponible", nunca 0.
 - La clave se lee de `OPENCODE_API_KEY` en el entorno, `EVAL_LAB_ENV_FILE` o
@@ -177,11 +184,16 @@ eval-lab dataset verify --dataset datasets/v0.1/banco.jsonl \
   --schema datasets/schema/task.v1.schema.json
 ```
 
-Mientras el banco v0.1 no esté ensamblado (ticket 15), `make verify-dataset`
-avisa que faltan `datasets/v0.1/banco.jsonl` y/o `manifiesto.json` y valida
-`datasets/demo/banco.jsonl` contra el schema v1 (exit 0). En CI, el workflow
-`.github/workflows/ci.yml` verifica el Manifiesto v0.1 si existe; si no, genera
-y verifica el Manifiesto de la demo como smoke offline.
+Mientras el banco v0.1 no esté ensamblado, `make verify-dataset` avisa que
+faltan `datasets/v0.1/banco.jsonl` y/o `manifiesto.json` y valida
+`datasets/demo/banco.jsonl` contra el schema v1 (exit 0). En este repo el banco
+v0.1 ya está congelado y se reensambla de forma reproducible con
+`python -X utf8 scripts/ensamblar_banco_v01.py`; el ensamblador valida las
+fuentes, rechaza ids duplicados, ordena por `id`, escribe `banco.jsonl` y
+`manifiesto.json` y corre `eval-lab dataset verify`. En CI, el workflow
+`.github/workflows/ci.yml` verifica el Manifiesto v0.1 (o el de la demo si el
+banco no existiera como smoke offline). Condiciones, composición y hashes
+vigentes: [`docs/evaluacion-v0.1.md`](evaluacion-v0.1.md).
 
 ## Regenerar el reporte sin red
 
@@ -196,6 +208,21 @@ eval-lab report --run-dir runs/demo --out-dir runs/demo-regenerado
 
 Con el mismo `run.json` y `attempts.jsonl`, los bytes de `report.json` y
 `report.md` son idénticos a los originales.
+
+Para insertar los resultados reales en el bloque del README entre
+`<!-- RESULTADOS-V01:INICIO -->` y `<!-- RESULTADOS-V01:FIN -->` (lee
+`docs/reportes/v0.1/report.json` y `calibracion.json` junto a él si existe):
+
+```bash
+python scripts/actualizar_readme_v01.py
+# Verificar sin escribir (CI): exit 0 si está sincronizado, 1 si está desactualizado
+python scripts/actualizar_readme_v01.py --check
+```
+
+Sin `report.json`, el generador deja el bloque marcado explícitamente como
+«pendiente de corrida» y no inventa cifras. Con la corrida real y la
+calibración humana integrada, la tabla se regenera desde el JSON y es
+determinista (mismas entradas → mismos bytes).
 
 ## Docker: tests y verificación offline
 
@@ -238,7 +265,7 @@ PowerShell o Git Bash) son:
 | `make typecheck` | `python -m mypy src` |
 | `make verify-dataset` | ver receta en `Makefile` (verifica v0.1 si existe o valida la demo) |
 | `make demo` | `python -m eval_lab_es demo --out runs/demo` |
-| `make eval` | `python scripts/eval_real.py --out runs/eval` |
+| `make eval` | `python scripts/eval_real.py` (default de salida: `docs/reportes/v0.1`) |
 | `make ci` | `make test lint format-check typecheck demo` (encadenar los cinco comandos) |
 
 En PowerShell con entorno virtual o paquete instalado, `eval-lab demo --out
@@ -250,8 +277,10 @@ runs/demo` equivale a `python -m eval_lab_es demo --out runs/demo`.
 
 - job `calidad`: checkout, Python 3.12, `pip install -e ".[dev]"`, `pytest`,
   `ruff check`, `ruff format --check`, `mypy src`, verificación offline del
-  Manifiesto v0.1 (o del Manifiesto de la demo si el banco aún no existe) y
-  smoke de `eval-lab demo --out runs/demo` con verificación del banner;
+  Manifiesto v0.1 (o del Manifiesto de la demo si el banco aún no existe),
+  verificación de que el bloque de resultados del README está sincronizado
+  (`python scripts/actualizar_readme_v01.py --check`) y smoke de
+  `eval-lab demo --out runs/demo` con verificación del banner;
 - job `docker`: `docker build` y smoke de la demo offline con `docker compose
   run`.
 

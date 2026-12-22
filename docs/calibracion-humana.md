@@ -32,7 +32,7 @@ Desde la raíz del repo, con el entorno instalado (`python -m pip install -e .`)
 
 ```bash
 eval-lab calibration sheet \
-  --run-dir runs/v0.1 \
+  --run-dir docs/reportes/v0.1 \
   --out calibracion/v0.1 \
   --dataset datasets/v0.1/banco.jsonl \
   --n 60 \
@@ -114,7 +114,7 @@ Con el CSV devuelto (por ejemplo `calibracion/v0.1/hoja-calibracion-respondida.c
 ```bash
 eval-lab calibration analyze \
   --sheet calibracion/v0.1/hoja-calibracion-respondida.csv \
-  --run-dir runs/v0.1 \
+  --run-dir docs/reportes/v0.1 \
   --out calibracion/v0.1 \
   --seed 42
 ```
@@ -165,12 +165,13 @@ Escribe en `--out`:
 
 ## Paso 4 — Integrar al reporte
 
-Copiá `calibracion.json` al directorio de la corrida y regenerá el reporte
-(offline, sin red):
+Copiá `calibracion.json` al directorio de la corrida, regenerá el reporte y
+actualizá el bloque de resultados del README (offline, sin red):
 
 ```bash
-cp calibracion/v0.1/calibracion.json runs/v0.1/calibracion.json
-eval-lab report --run-dir runs/v0.1
+cp calibracion/v0.1/calibracion.json docs/reportes/v0.1/calibracion.json
+eval-lab report --run-dir docs/reportes/v0.1
+python scripts/actualizar_readme_v01.py
 ```
 
 `eval-lab report` lee `calibracion.json` del run-dir y escribe la sección
@@ -178,7 +179,9 @@ eval-lab report --run-dir runs/v0.1
 `report.json`). Si `calibracion.json` no existe, está marcado como pendiente, o
 `N < 40`, la sección dice **Pendiente de etiquetado humano** y no se
 presenta como calibración válida del informe; con N < 40 los valores reales
-quedan como preliminares explícitamente marcados.
+quedan como preliminares explícitamente marcados. `scripts/actualizar_readme_v01.py`
+lee `docs/reportes/v0.1/report.json` y `calibracion.json` junto a él e inserta
+N, acuerdo bruto y κ en el README.
 
 ## Paso 5 — Revisar desacuerdos (opcional, posterior al etiquetado)
 
