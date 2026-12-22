@@ -1,15 +1,29 @@
-# Calibración humana del Juez
+# Calibración del Juez (evaluador ciego)
 
-La **calibración humana** mide cuánto acuerdo tiene el veredicto del **Juez**
+La **calibración del Juez** mide cuánto acuerdo tiene el veredicto del **Juez**
 (modelo LLM con rúbrica en español) con etiquetas `pass`/`fail` puestas a ciegas
-por una persona sobre una muestra de **Intentos**. No es una validación
-automática ni un ranking: es un paso humano declarado que produce N, acuerdo
-bruto, κ de Cohen con IC 95 % bootstrap, matriz de confusión y una lista de
-desacuerdos. **El etiquetado humano todavía NO se realizó**; no hay etiquetas
-humanas ni valores de κ en el repo y no se simulan.
+por un evaluador sobre una muestra de **Intentos**. No es una validación
+automática ni un ranking: produce N, acuerdo bruto, κ de Cohen con IC 95 %
+bootstrap, matriz de confusión y una lista de desacuerdos.
 
-Esta guía es el procedimiento completo para la persona anotadora (Juan o quien
-el owner designe) y para quien integra el resultado al reporte.
+## Resultado real v0.1 (#12)
+
+Por decisión del owner (22/12/2026), la planilla la completó un **agente
+externo** (subagente OpenCode) que recibió solo una copia ciega de
+`hoja-calibracion.csv` y `rubrica.md`, sin acceso a `clave.json`, `metadata.json`
+ni al repositorio. **No es calibración humana**: es acuerdo juez–agente externo.
+
+- **N = 60** intentos etiquetados (`pass`/`fail`), **suficiente_para_informe: true**.
+- **Acuerdo bruto = 0.8667** (52/60).
+- **κ de Cohen = 0.7251**, IC 95 % bootstrap **[0.5357, 0.8936]** (10.000 réplicas, semilla 42).
+- **Matriz de confusión** (filas Juez, columnas evaluador): VP 32, FP 7, FN 1, VN 20.
+- **8 desacuerdos** documentados en `docs/calibracion/v0.1/calibracion.json` y `calibracion.md`.
+- **Archivos:** `docs/calibracion/v0.1/hoja-calibracion-respondida.csv`, `calibracion.json`, `calibracion.md` y `docs/reportes/v0.1/calibracion.json`; el reporte y el README se regeneraron desde esos datos.
+- Los campos internos conservan los nombres `etiqueta_humana` y `nota_humana` por compatibilidad; el README y el reporte aclaran que el evaluador fue un agente externo. El κ de 0.7251 indica acuerdo sustancial en esta muestra, pero no reemplaza una calibración humana.
+
+El resto de esta guía describe el procedimiento completo (también aplicable si
+una persona o un agente externo etiqueta a ciegas) y cómo integrar el resultado
+al reporte. Las etiquetas no se simulan.
 
 ## Estado actual: paquete ciego ya generado
 

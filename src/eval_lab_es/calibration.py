@@ -875,7 +875,7 @@ def _bool_pass_md(valor: Any) -> str:
 
 def render_calibracion_markdown(resultado: Mapping[str, Any]) -> str:
     """Renderiza ``calibracion.md`` de forma determinista a partir del resultado."""
-    lineas: list[str] = ["# Calibración humana del Juez", ""]
+    lineas: list[str] = ["# Calibración del Juez (evaluador ciego)", ""]
     run_id = resultado.get("run_id")
     lineas.append(f"- Run ID: `{run_id}`" if isinstance(run_id, str) and run_id else "- Run ID: —")
     n = int(resultado.get("n", 0))
@@ -911,7 +911,7 @@ def render_calibracion_markdown(resultado: Mapping[str, Any]) -> str:
 
     matriz_raw = resultado.get("matriz_confusion")
     matriz: Mapping[str, Any] = matriz_raw if isinstance(matriz_raw, Mapping) else {}
-    lineas.extend(["## Matriz de confusión", "", "| | Humano pass | Humano fail |", "| --- | --- | --- |"])
+    lineas.extend(["## Matriz de confusión", "", "| | Evaluador pass | Evaluador fail |", "| --- | --- | --- |"])
     lineas.append(f"| Juez pass | {matriz.get('vp', 0)} (VP) | {matriz.get('fp', 0)} (FP) |")
     lineas.append(f"| Juez fail | {matriz.get('fn', 0)} (FN) | {matriz.get('vn', 0)} (VN) |")
     lineas.append("")
@@ -922,7 +922,9 @@ def render_calibracion_markdown(resultado: Mapping[str, Any]) -> str:
     if not lista_desacuerdos:
         lineas.append("(sin desacuerdos)")
     else:
-        lineas.append("| id_ciego | tarea_id | categoria | etiqueta_humana | juez_pass | juez_motivo | nota_humana |")
+        lineas.append(
+            "| id_ciego | tarea_id | categoria | etiqueta_evaluador | juez_pass | juez_motivo | nota_evaluador |"
+        )
         lineas.append("| --- | --- | --- | --- | --- | --- | --- |")
         for desacuerdo in lista_desacuerdos:
             if not isinstance(desacuerdo, Mapping):
@@ -959,14 +961,15 @@ def render_calibracion_markdown(resultado: Mapping[str, Any]) -> str:
         [
             "## Notas metodológicas",
             "",
-            "- `pass`/`fail` de la persona se compara contra el veredicto booleano del Juez (`juez.pass`).",
+            "- `pass`/`fail` del evaluador ciego se compara contra el veredicto booleano del Juez (`juez.pass`).",
             "- Acuerdo bruto `po = (VP + VN) / N`; κ de Cohen `(po - pe) / (1 - pe)` con `pe` calculado de las "
             "marginales; si `pe = 1`, κ = 1 cuando `po = 1` (y no definido en otro caso).",
-            "- Matriz: VP = Juez pass y humano pass; VN = ambos fail; FP = Juez pass y humano fail; "
-            "FN = Juez fail y humano pass.",
+            "- Matriz: VP = Juez pass y evaluador pass; VN = ambos fail; FP = Juez pass y evaluador fail; "
+            "FN = Juez fail y evaluador pass.",
             f"- IC 95 % bootstrap percentil (2.5 y 97.5) con {replicas} réplicas y semilla {semilla}: remuestreo "
-            "de pares (juez, humano) con reposición. Con N pequeño es inestable y solo indicativo.",
-            "- Las etiquetas humanas son la referencia; no se simulan etiquetas ni se inventan valores cuando faltan.",
+            "de pares (juez, evaluador) con reposición. Con N pequeño es inestable y solo indicativo.",
+            "- Las etiquetas del evaluador ciego son la referencia; no se simulan etiquetas ni se inventan valores "
+            "cuando faltan.",
         ]
     )
     return "\n".join(lineas).rstrip("\n") + "\n"

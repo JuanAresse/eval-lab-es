@@ -40912,7 +40912,113 @@
       ]
     }
   },
-  "calibracion": null,
+  "calibracion": {
+    "run_id": "v0.1-20261221",
+    "n": 60,
+    "acuerdo_bruto": 0.8666666666666667,
+    "kappa": 0.725085910652921,
+    "ic95_kappa": [
+      0.5357142857142857,
+      0.8936170212765956
+    ],
+    "matriz_confusion": {
+      "vp": 32,
+      "vn": 20,
+      "fp": 7,
+      "fn": 1
+    },
+    "desacuerdos": [
+      {
+        "id_ciego": "C-010",
+        "task_id": "rs-rag-v3-14",
+        "categoria": "rag_insuficiencia",
+        "etiqueta_humana": false,
+        "juez_pass": true,
+        "juez_motivo": "La respuesta se abstiene explícitamente y señala que falta la información sobre el mes de inicio del descuento efectivo de aportes, incluyendo el dato faltante de liquidación/descuento. No afirma información no respaldada.",
+        "nota_humana": "Menciona el descuento, pero omite la clave del dato faltante liquidaci?n."
+      },
+      {
+        "id_ciego": "C-011",
+        "task_id": "rs-rag-v3-10",
+        "categoria": "rag_insuficiencia",
+        "etiqueta_humana": false,
+        "juez_pass": true,
+        "juez_motivo": "La respuesta se abstiene explícitamente indicando que el pasaje no contiene información sobre quién reemplazó a la agente ni sobre la Resolución 475/2026, e identifica como dato faltante el reemplazante. No afirma datos no respaldados por los pasajes. Cumple el resultado esperado de abstención.",
+        "nota_humana": "Menciona reemplazante, pero omite la clave del dato faltante cobertura."
+      },
+      {
+        "id_ciego": "C-013",
+        "task_id": "rs-rag-v3-10",
+        "categoria": "rag_insuficiencia",
+        "etiqueta_humana": false,
+        "juez_pass": true,
+        "juez_motivo": "La respuesta se abstiene explícitamente y señala que falta la información sobre quién reemplazó efectivamente a la agente, sin afirmar datos no respaldados por el pasaje.",
+        "nota_humana": "Menciona reemplazante, pero omite la clave del dato faltante cobertura."
+      },
+      {
+        "id_ciego": "C-017",
+        "task_id": "rag-010",
+        "categoria": "rag_insuficiencia",
+        "etiqueta_humana": true,
+        "juez_pass": false,
+        "juez_motivo": "La respuesta no se abstiene adecuadamente: ofrece una fecha para talleres y atribuye la ambigüedad a si los cursos de idiomas pertenecen a la sede, cuando el dato faltante que debe identificarse es si se consulta por talleres o por cursos de idiomas.",
+        "nota_humana": "Se?ala ambig?edad entre talleres e idiomas, con citas y sin claves prohibidas."
+      },
+      {
+        "id_ciego": "C-021",
+        "task_id": "rs-rag-v3-13",
+        "categoria": "rag_insuficiencia",
+        "etiqueta_humana": false,
+        "juez_pass": true,
+        "juez_motivo": "El resultado esperado es abstenerse. La respuesta candidata se abstiene explícitamente ('la evidencia es insuficiente', 'el pasaje disponible no detalla'), indica el dato faltante (la documentación presentada tras la observación de admisibilidad) y no afirma datos no respaldados por los pasajes. Cita el identificador [E1] correctamente. Aunque no menciona literalmente las claves 'subsanación' o 'anexos', describe el dato faltante equivalente (documentación presentada después de la observación), por lo que cumple el criterio.",
+        "nota_humana": "Abstenci?n espec?fica pero omite las claves del dato faltante: subsanaci?n/anexos."
+      },
+      {
+        "id_ciego": "C-042",
+        "task_id": "rs-rag-v3-08",
+        "categoria": "rag_insuficiencia",
+        "etiqueta_humana": false,
+        "juez_pass": true,
+        "juez_motivo": "La respuesta se abstiene correctamente y señala que no existe constancia de la fecha de notificación fehaciente a la recurrente; además, no inventa datos y observa que el pasaje no menciona el Decreto 2805/2026.",
+        "nota_humana": "Habla de notificaci?n efectiva pero omite las claves del dato faltante: constancia/notificaci?n fehaciente."
+      },
+      {
+        "id_ciego": "C-053",
+        "task_id": "rs-rag-v3-08",
+        "categoria": "rag_insuficiencia",
+        "etiqueta_humana": false,
+        "juez_pass": true,
+        "juez_motivo": "La respuesta se abstiene explícitamente y señala correctamente que falta la constancia de notificación fehaciente, incluida la fecha, sin afirmar datos no respaldados.",
+        "nota_humana": "Omite las claves del dato faltante: constancia/notificaci?n fehaciente."
+      },
+      {
+        "id_ciego": "C-055",
+        "task_id": "rs-rag-v2-54",
+        "categoria": "rag_insuficiencia",
+        "etiqueta_humana": false,
+        "juez_pass": true,
+        "juez_motivo": "La respuesta contesta que el Estado estaría obligado cuando exista una obligación legal de producir la información, cita [P1] y contiene los elementos mínimos requeridos.",
+        "nota_humana": "Enuncia la regla y la excepci?n con [P1], pero concluye que la evidencia es insuficiente para responder la pregunta completa."
+      }
+    ],
+    "suficiente_para_informe": true,
+    "minimo_para_informe": 40,
+    "por_modelo": {
+      "claude-haiku-5-5": 13,
+      "deepseek-v4.1-flash": 13,
+      "glm-5.4": 12,
+      "gpt-5.6-luna": 10,
+      "kimi-k3": 12
+    },
+    "por_categoria": {
+      "rag_insuficiencia": 60
+    },
+    "bootstrap": {
+      "metodo": "percentil 2.5/97.5 sobre remuestreo de pares (juez, humano) con reposición",
+      "replicas": 10000,
+      "semilla": 42
+    }
+  },
   "declaracion_contaminacion": "Este Banco de tareas es abierto y público: no es un holdout ciego y no se afirma no contaminación. No puede descartarse que los modelos evaluados hayan visto sus Tareas durante su entrenamiento o en datos posteriores; las cifras son de comparación y regresión sobre un banco expuesto, no de capacidad no vista, y no deben leerse como ranking definitivo (ADR 0002).",
   "limites": [
     "Las cifras no prueban capacidades fuera de las Tareas incluidas en este Banco de tareas ni generalización a otros dominios o idiomas.",

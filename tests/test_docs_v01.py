@@ -8,6 +8,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 README = REPO_ROOT / "README.md"
 EVALUACION = REPO_ROOT / "docs" / "evaluacion-v0.1.md"
@@ -126,7 +128,8 @@ def test_readme_v01_tiene_estado_marcadores_secciones_y_resumen_en_ingles() -> N
         "completa",
         "1680 attempts",
         "2.020965",
-        "pending human labeling",
+        "external agent",
+        "0.7251",
         "docs/calibracion/v0.1",
         "contamination",
         "mit",
@@ -405,12 +408,23 @@ def test_readme_estado_post_corrida_coincide_con_run_json() -> None:
     tabla = readme.split("<!-- RESULTADOS-V01:INICIO -->", 1)[1].split("<!-- RESULTADOS-V01:FIN -->", 1)[0]
     assert "Corrida `v0.1-20261221`" in tabla
     assert "Costo total: 2.020965 USD" in tabla
-    assert "Calibración humana del Juez: **pendiente de etiquetado humano**" in tabla
+    assert (
+        "Calibración del Juez con agente externo (no humana): N = 60, acuerdo bruto = 0.8667, κ de Cohen = 0.7251"
+    ) in tabla
 
 
-def test_paquete_calibracion_v01_listo_sin_etiquetas_humanas() -> None:
+def test_paquete_calibracion_v01_completo_con_agente_externo() -> None:
     cal_dir = REPO_ROOT / "docs" / "calibracion" / "v0.1"
-    for nombre in ("hoja-calibracion.csv", "rubrica.md", "instructivo.md", "clave.json", "metadata.json"):
+    for nombre in (
+        "hoja-calibracion.csv",
+        "rubrica.md",
+        "instructivo.md",
+        "clave.json",
+        "metadata.json",
+        "hoja-calibracion-respondida.csv",
+        "calibracion.json",
+        "calibracion.md",
+    ):
         assert (cal_dir / nombre).is_file(), f"falta {nombre} en docs/calibracion/v0.1"
     metadata = json.loads(_leer(cal_dir / "metadata.json"))
     assert metadata["run_id"] == "v0.1-20261221"
@@ -427,11 +441,25 @@ def test_paquete_calibracion_v01_listo_sin_etiquetas_humanas() -> None:
     for prohibido in ("modelo", "juez", "pass"):
         assert prohibido not in filas[0]
 
+    with (cal_dir / "hoja-calibracion-respondida.csv").open(encoding="utf-8", newline="") as archivo:
+        respondidas = list(csv.DictReader(archivo))
+    assert len(respondidas) == 60
+    assert {fila["etiqueta_humana"] for fila in respondidas} == {"pass", "fail"}
+    assert len({fila["id_ciego"] for fila in respondidas}) == 60
+
+    calibracion = json.loads(_leer(cal_dir / "calibracion.json"))
+    assert calibracion["n"] == 60
+    assert calibracion["acuerdo_bruto"] == pytest.approx(52 / 60)
+    assert calibracion["kappa"] == pytest.approx(0.725085910652921)
+    assert calibracion["suficiente_para_informe"] is True
+    assert len(calibracion["desacuerdos"]) == 8
+
     report_json = REPO_ROOT / "docs" / "reportes" / "v0.1" / "report.json"
     if report_json.exists():
         reporte = json.loads(_leer(report_json))
-        assert reporte.get("calibracion") is None
-        assert not (REPO_ROOT / "docs" / "reportes" / "v0.1" / "calibracion.json").exists()
+        assert reporte.get("calibracion") is not None
+        assert reporte["calibracion"]["n"] == 60
+        assert (REPO_ROOT / "docs" / "reportes" / "v0.1" / "calibracion.json").is_file()
 
 
 def test_documentacion_calibracion_humana_alineada_al_paquete_v01() -> None:

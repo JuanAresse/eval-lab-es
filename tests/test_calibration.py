@@ -618,7 +618,7 @@ def test_analizar_calibracion_tabla_2x2_a_mano_bootstrap_y_desacuerdos(tmp_path:
     ]
 
     md = (out / "calibracion.md").read_text(encoding="utf-8")
-    assert "# Calibración humana del Juez" in md
+    assert "# Calibración del Juez (evaluador ciego)" in md
     assert "0.8000" in md
     assert "0.5238" in md
     assert "| Juez pass | 6 (VP) | 1 (FP) |" in md

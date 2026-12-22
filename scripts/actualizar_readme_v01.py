@@ -165,7 +165,10 @@ def _linea_calibracion(calibracion: Mapping[str, Any] | None) -> str:
         if ic != "—":
             texto += f", IC 95% κ = {ic}"
         return f"{texto}. {enlace}"
-    texto = f"- Calibración humana del Juez: N = {_fmt(n)}, acuerdo bruto = {acuerdo}, κ de Cohen = {kappa}"
+    texto = (
+        f"- Calibración del Juez con agente externo (no humana): N = {_fmt(n)}, "
+        f"acuerdo bruto = {acuerdo}, κ de Cohen = {kappa}"
+    )
     if ic != "—":
         texto += f", IC 95% κ = {ic}"
     return f"{texto}. {enlace}"
