@@ -26,6 +26,9 @@ independiente:
   Juez marcada como pendiente en v0.1, aclaraciones sobre errores del proveedor
   (`N_ok`), IC de Wilson (proporción agrupada vs `pass^1` por Tarea) y blobs
   opacos `reasoning.encrypted` en `traces.jsonl`.
+- **CI:** agrega `types-jsonschema` a las dependencias `dev` (mypy estricto en
+  un entorno limpio) y quita `--no-build` de `docker compose run`, que no es un
+  flag válido.
 
 ## [v0.1.0] — 2026-12-21
 
