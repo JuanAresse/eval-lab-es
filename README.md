@@ -9,20 +9,37 @@ v0.1 y las corridas reales multi-modelo todavía no están; **no hay resultados
 medidos de modelos reales**. Cualquier número que se publique saldrá de una
 corrida registrada con fecha, commit y condiciones.
 
-## Demo offline (Proveedor falso)
+## Quick start (máximo 3 comandos)
 
-Sin red ni claves, con el **Proveedor falso** guionado (1 **Tarea** de tool
-calling, N=3, k=1 y 2; la repetición 2 usa un guion incorrecto a propósito):
+Con Docker (imagen Python 3.12 slim, usuario no root, sin claves; la demo corre
+offline con el **Proveedor falso**):
 
 ```bash
-python -m pip install -e .
+docker compose build
+docker compose run --rm eval-lab demo
+docker compose run --rm --entrypoint cat eval-lab runs/demo/report.md
+```
+
+En local (Python ≥3.11):
+
+```bash
+python -m pip install -e ".[dev]"
 eval-lab demo --out runs/demo
 ```
 
-Escribe `run.json`, `attempts.jsonl`, `traces.jsonl`, `report.json` y
-`report.md` en `runs/demo`. Equivale a `python -m eval_lab_es demo --out
-runs/demo`. Las cifras son de demostración (`DEMO — Proveedor falso, cifras no
-miden modelos reales`): con el guion incluido, pass^1 = 2/3 y pass^2 = 1/3.
+La demo escribe `run.json`, `attempts.jsonl`, `traces.jsonl`, `report.json` y
+`report.md` en `runs/demo` (en Docker, en el volumen `eval_runs` montado en
+`/app/runs`). Es offline y determinista: 1 **Tarea** de tool calling, N=3,
+k=1 y 2, semilla `42` y fecha fija `2026-12-21` (`--fecha` la cambia); la
+repetición 2 usa un guion incorrecto a propósito. Las cifras son de
+demostración (`DEMO — Proveedor falso, cifras no miden modelos reales`): con el
+guion incluido, pass^1 = 2/3 y pass^2 = 1/3. Dos ejecuciones limpias con el
+mismo `--run-id` y checkout producen los mismos bytes. Equivale a
+`python -m eval_lab_es demo --out runs/demo`.
+
+Guía completa de corridas reales y falsas, hashes, semillas, variables de
+entorno, Docker/CI y qué no se commitea:
+[`docs/reproducibilidad.md`](docs/reproducibilidad.md).
 
 Para una corrida con dataset, configuración y guion propios:
 
@@ -36,6 +53,36 @@ eval-lab run --dataset datasets/demo/banco.jsonl --config ruta/config.json \
 `--manifest` y `--schema` se aceptan para correr contra un **Banco de tareas**
 congelado: si se pasa `--manifest`, `--schema` es obligatorio y el
 **Manifiesto** se verifica offline antes de ejecutar la **Corrida**.
+
+## Tests, Make y CI
+
+```bash
+python -m pytest -q
+python -m ruff check .
+python -m ruff format --check .
+python -m mypy src
+```
+
+Objetivos de `Makefile` (Linux, macOS o Windows + Git Bash; si no hay `make`,
+ver los comandos equivalentes en [`docs/reproducibilidad.md`](docs/reproducibilidad.md)):
+
+- `make install` → `python -m pip install -e ".[dev]"`
+- `make test`, `make lint`, `make format-check`, `make typecheck`
+- `make verify-dataset` → verifica `datasets/v0.1/banco.jsonl` contra
+  `datasets/v0.1/manifiesto.json` si existen; mientras el banco v0.1 no esté
+  ensamblado avisa y valida `datasets/demo/banco.jsonl` contra el schema v1
+- `make demo` → demo offline del **Proveedor falso** en `runs/demo`
+- `make eval` → corrida real openai-compatible con `OPENCODE_API_KEY` del
+  entorno o `.env.local`; sin clave falla con `pendiente de clave OpenCode Go`
+- `make ci` → test + lint + format-check + typecheck + demo
+
+CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en `push` y
+`pull_request` con Python 3.12: instala `.[dev]`, ejecuta `pytest`, `ruff
+check`, `ruff format --check`, `mypy src`, verifica el **Manifiesto** offline
+(v0.1 si existe; si no, genera y verifica el de la demo), hace smoke de
+`eval-lab demo --out runs/demo` y construye la imagen Docker para correr la
+demo offline con `docker compose`. No usa secretos ni red en los tests (solo
+instalación de dependencias y build de la imagen).
 
 ## Banco de tareas: schema, manifiesto y verificación offline
 
@@ -72,9 +119,6 @@ determinista con repetición 1-based:
 `int(sha256(f"{seed}:{task_id}:{rep}").hexdigest()[:8], 16)` (ver
 `eval_lab_es.runner.derive_seed`). El muestreo y las APIs simuladas no usan
 otras fuentes de azar.
-
-Calidad: `python -m pytest`, `python -m ruff check .`, `python -m ruff format
---check .` y `python -m mypy src`.
 
 ## RAG con evidencia insuficiente, abstención y Juez
 
@@ -299,6 +343,7 @@ integración CLI con **Proveedor falso**).
 
 ## Documentación
 
+- [Guía de reproducibilidad](docs/reproducibilidad.md)
 - [Spec](.scratch/eval-lab/spec.md)
 - [Tickets](.scratch/eval-lab/issues/)
 - [Glosario](GLOSSARY.md)
