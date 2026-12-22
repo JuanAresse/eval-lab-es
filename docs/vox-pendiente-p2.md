@@ -1,9 +1,10 @@
 # Vox — estado de reutilización y contrato de adaptación
 
 **Última verificación:** 21/12/2026 23:40 (UTC-03:00), tras revisión de código del ticket 10; sincronizada con el cierre del ticket 15 (22/12/2026) cuando el banco v0.1 se reensambló con estas 7 Tareas.
-**Repo de origen (solo lectura):** `C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz`
-(remoto `https://github.com/JuanAresse/asistente-ia-voz.git`, licencia MIT, titular
-`Copyright (c) 2026 Juan Arese`).
+**Repo de origen (solo lectura):** clon local de `https://github.com/JuanAresse/asistente-ia-voz.git`
+(licencia MIT, titular `Copyright (c) 2026 Juan Arese`); en los comandos se
+indica con `--vox-repo "<ruta-local-a-tu-clon-de-asistente-ia-voz>"` o la
+variable `VOX_REPO`.
 
 **Decisión vigente:** **reutilización aplicada con 7 Tareas** en
 `datasets/v0.1/tareas/vox.jsonl` (`origen: "vox"`, `origen_detalle` completo):
@@ -124,9 +125,9 @@ El reporte completo de omitidos con su motivo se obtiene al correr el adaptador
 
 ## 3. Contrato de publicación que verifica `scripts/adaptar_vox.py`
 
-El adaptador recibe `--vox-repo DIR` (default:
-`C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz`), lee solo
-archivos y nunca escribe en el repo de Vox.
+El adaptador recibe `--vox-repo DIR` (o la variable de entorno `VOX_REPO`; si
+falta, termina con error claro), lee solo archivos y nunca escribe en el repo de
+Vox.
 
 - **Licencia:** `LICENSE` debe existir y contener una licencia MIT reconocible
   (`MIT License` + concesión `Permission is hereby granted, free of charge`). Si
@@ -255,7 +256,7 @@ Correr el adaptador contra el Vox publicado y regenerar el JSONL versionado:
 
 ```bash
 python scripts/adaptar_vox.py \
-  --vox-repo "C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz" \
+  --vox-repo "<ruta-local-a-tu-clon-de-asistente-ia-voz>" \
   --out datasets/v0.1/tareas/vox.jsonl
 ```
 

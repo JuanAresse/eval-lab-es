@@ -10,7 +10,10 @@ N=3, k=[1, 2]), ejecutada con OpenCode Go el 22/12/2026
   (`completa`).
 - `attempts.jsonl`: un registro por **Intento** (1680 = 112 Tareas × 3
   repeticiones × 5 modelos).
-- `traces.jsonl`: trazas sanitizadas por Intento (1680).
+- `traces.jsonl`: trazas sanitizadas por Intento (1680): sin claves ni
+  cabeceras de autenticación, pero incluyen blobs opacos
+  `reasoning.encrypted` devueltos por el proveedor (no son credenciales; se
+  conservan para trazabilidad y pueden activar heurísticas de escaneo).
 - `report.json` y `report.md`: reporte reproducible con resultados por modelo,
   categoría, origen, tipo RAG y Tarea, costo y latencia, resumen automático del
   Juez, declaración de contaminación y límites.

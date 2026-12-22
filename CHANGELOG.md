@@ -6,9 +6,10 @@ versionado usa [SemVer](https://semver.org/lang/es/).
 
 ## [v0.1.0] — 2026-12-21
 
-Primera versión publicable (local; la publicación remota requiere OK del owner).
-La corrida real multi-modelo y la calibración humana del Juez quedan
-**pendientes de ejecutar/etiquetar**; no se incluyen métricas inventadas.
+Primera versión publicada (repo público `JuanAresse/eval-lab-es`, `main` y tag
+`v0.1.0`, 22/12/2026). La corrida real multi-modelo se ejecutó el 22/12/2026 y
+está publicada en `docs/reportes/v0.1/`; la calibración humana del Juez queda
+**pendiente de etiquetar**; no se incluyen métricas inventadas.
 
 ### Agregado
 

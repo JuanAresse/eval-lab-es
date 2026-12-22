@@ -2,8 +2,8 @@
 
 Banco abierto de tareas en español para evaluar agentes y harness reproducible
 que reporta **pass^k**, N, intervalos de confianza, costo y latencia, con
-verificadores determinísticos primero y un **Juez** LLM calibrado contra
-etiquetas humanas.
+verificadores determinísticos primero y un **Juez** LLM (calibración humana del
+Juez pendiente en v0.1; el paquete ciego está incluido).
 
 **Estado v0.1 (corrida real publicada, 22/12/2026):** el harness, el **Banco de
 tareas** v0.1 congelado de **112 Tareas** y la **corrida real multi-modelo**
@@ -25,8 +25,9 @@ y `docs/calibracion/v0.1/instructivo.md` (`clave.json` no se abre hasta terminar
 de etiquetar); procedimiento en
 [`docs/calibracion-humana.md`](docs/calibracion-humana.md). La demo offline con
 el **Proveedor falso** está marcada como DEMO y no mide modelos reales.
-Publicación remota (repo público, push, tag remoto, anuncio) pendiente de OK
-explícito del owner (ADR 0004 del programa).
+Repo público, `main` y tag `v0.1.0` publicados en
+`https://github.com/JuanAresse/eval-lab-es`; el anuncio público queda pendiente
+de OK explícito del owner (ADR 0004 del programa).
 
 ## Quick start (máximo 3 comandos)
 
@@ -283,7 +284,7 @@ de Vox. Cada Tarea registra `origen_detalle` completo.
 
 ```bash
 python scripts/adaptar_vox.py \
-  --vox-repo "C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz" \
+  --vox-repo "<ruta-local-a-tu-clon-de-asistente-ia-voz>" \
   --out datasets/v0.1/tareas/vox.jsonl
 ```
 
@@ -370,9 +371,13 @@ etiquetado humano». Los comandos de ejemplo usan el run-dir
 - **Corrida real y reanudación:** `make eval` ejecuta `scripts/eval_real.py`,
   que corre exactamente `eval-lab run` con `datasets/v0.1/banco.jsonl`, su
   manifiesto y schema, `configs/run-v0.1.json`, `--provider
-  openai-compatible`, `--out docs/reportes/v0.1` y `--run-id v0.1-20261221`
+  openai-compatible`, `--out runs/repro-v0.1` y `--run-id v0.1-20261221`
   (sin `--fecha`: la corrida real registra la fecha UTC real; los tests usan
-  fechas fijas). Sin `OPENCODE_API_KEY` (entorno, `EVAL_LAB_ENV_FILE` o
+  fechas fijas). La salida por defecto va a `runs/repro-v0.1` (ignorado por
+  git) para no truncar la evidencia publicada en `docs/reportes/v0.1/`; para
+  reemplazarla a propósito se pasa `EVAL_OUT=docs/reportes/v0.1` (sin
+  `--resume`, el runner trunca `attempts.jsonl` y `traces.jsonl`). Sin
+  `OPENCODE_API_KEY` (entorno, `EVAL_LAB_ENV_FILE` o
   `.env.local`) falla con «pendiente de clave OpenCode Go» y código distinto de
   0. La clave nunca se imprime, loguea ni guarda en artefactos. **Estado:
   corrida real v0.1 ejecutada** (`v0.1-20261221`, 2026-12-22T03:30:01Z →
@@ -392,13 +397,15 @@ etiquetado humano». Los comandos de ejemplo usan el run-dir
   se promedian esas Tareas; se reportan `n_tareas`/`n_intentos` totales y
   `n_tareas_ok`/`n_intentos_ok`. Los errores del proveedor
   (`error_proveedor`) y de ejecución (`error_ejecucion`) se cuentan y reportan
-  aparte y no reducen la capacidad N ni cuentan como fallas del modelo. IC 95 %
+  aparte: no se imputan como fallas del modelo, pero sí reducen los Intentos
+  `ok` disponibles de las Tareas afectadas. IC 95 %
   bootstrap percentil estratificado por categoría y Tarea (10 000 réplicas,
   semilla `20261221`) y Wilson sobre Intentos `ok` para k=1; latencia p50/p95
-  nearest-rank; costo desde `usage_opencode`/`usage_juez` (`list_cost_usd`) con
-  fallback al costo por Intento solo si está completo («no disponible», nunca
-  0); el reporte agrega `por_categoria`, `por_origen`, `por_tipo_rag`,
-  `juez_resumen`, `juez` por Tarea y `fuente` del costo. Cada Intento incluye
+  nearest-rank; costo desde `usage_opencode`/`usage_juez` (`list_cost_usd`) solo
+  si el usage cubre todos los modelos esperados, con fallback al costo por
+  Intento solo si está completo («no disponible», nunca 0); el reporte agrega
+  `por_categoria`, `por_origen`, `por_tipo_rag`, `juez_resumen`, `juez` por
+  Tarea y `fuente` del costo. Cada Intento incluye
   `estado_final`, `etiquetas`, `tipo_rag` y cada traza su `veredicto`.
 - **Regenerar sin red:** `eval-lab report --run-dir docs/reportes/v0.1`
   reescribe `report.json`/`report.md` desde `run.json` + `attempts.jsonl` (+
@@ -468,8 +475,10 @@ optional Spanish-rubric LLM judge for open RAG answers selected by model family
 (configured judge `gpt-5.6-luna`, alternative `claude-haiku-5-5`); human
 calibration of the judge is **pending human labeling**. Metrics are **pass^k**
 computed only over `ok` attempts (provider errors are reported separately, not
-as model failures) with 95 % confidence intervals (stratified bootstrap; Wilson
-for k=1), cost from provider usage, latency p50/p95, RAG breakdown by type and
+as model failures, but they reduce the `ok` attempt denominator of the affected
+tasks) with 95 % confidence intervals (stratified bootstrap; Wilson
+for k=1), cost from provider usage only when it covers all expected models,
+latency p50/p95, RAG breakdown by type and
 automatic judge summaries, plus an explicit **contamination declaration**: this
 is an open benchmark, not a blind holdout and not a definitive leaderboard.
 
