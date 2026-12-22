@@ -200,6 +200,42 @@ eval-lab run --dataset datasets/v0.1/tareas/rag_insuficiencia.jsonl \
   --fake-judge-script ruta/guiones_juez.json --judge-mode rep0 --n 2 --k 1,2
 ```
 
+## Calibración humana del Juez
+
+La **calibración humana** mide el acuerdo entre el **Juez** y etiquetas
+`pass`/`fail` puestas a ciegas por una persona sobre una muestra de 40–60
+**Intentos** con veredicto del **Juez**. El procedimiento completo para la
+persona anotadora (tiempo estimado ~45 minutos, ceguera y formato de
+devolución) está en [`docs/calibracion-humana.md`](docs/calibracion-humana.md).
+
+```bash
+# 1) Hoja ciega reproducible (sin modelo, sin veredicto del Juez, sin pass)
+eval-lab calibration sheet --run-dir runs/v0.1 --out calibracion/v0.1 \
+  --dataset datasets/v0.1/banco.jsonl --n 60 --seed 42
+
+# 2) La persona etiqueta a ciegas hoja-calibracion.csv y devuelve el CSV con
+#    id_ciego,etiqueta_humana,nota (pass/fail). Luego se analiza:
+eval-lab calibration analyze --sheet calibracion/v0.1/hoja-calibracion-respondida.csv \
+  --run-dir runs/v0.1 --out calibracion/v0.1 --seed 42
+
+# 3) Integrar la calibración al reporte de la corrida
+cp calibracion/v0.1/calibracion.json runs/v0.1/calibracion.json
+eval-lab report --run-dir runs/v0.1
+```
+
+`calibration sheet` escribe `hoja-calibracion.csv`, `rubrica.md`,
+`instructivo.md`, `clave.json` (mapeo ciego → Intento con modelo y veredicto
+del **Juez**: no se entrega a la persona anotadora) y `metadata.json` con
+`elegibles`, conteos por modelo/categoría y `suficiente_para_informe` (mínimo
+40; si hay menos elegibles usa todos y marca `false`). `calibration analyze`
+calcula N, acuerdo bruto, κ de Cohen con IC 95 % bootstrap (10 000 réplicas,
+semilla fija), matriz de confusión, desacuerdos y conteos, y escribe
+`calibracion.json` y `calibracion.md`. `eval-lab report` incluye la sección
+**Calibración del Juez** cuando `calibracion.json` está en el run-dir; si falta
+o N < 40 el reporte lo declara «pendiente de etiquetado humano» y no inventa
+valores. Las pruebas usan etiquetas sintéticas solo como fixtures en
+`tests/test_calibration.py`; no hay etiquetas humanas reales en el repo.
+
 ## Reutilización de rag-sin (v2 y v3, 60 Tareas)
 
 `datasets/v0.1/tareas/rag_sin.jsonl` reúne 60 **Tareas reutilizadas** de los
@@ -383,6 +419,7 @@ integración CLI con **Proveedor falso**).
 - [Tickets](.scratch/eval-lab/issues/)
 - [Glosario](GLOSSARY.md)
 - [Decisiones (ADRs)](docs/adr/)
+- [Calibración humana del Juez](docs/calibracion-humana.md)
 - [Convenciones para agentes](AGENTS.md)
 - [Issue tracker](docs/agents/issue-tracker.md) y [docs de dominio](docs/agents/domain.md)
 

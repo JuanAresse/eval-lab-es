@@ -602,6 +602,15 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             "en esta corrida (`calibracion.json` ausente o pendiente)."
         )
     else:
+        insuficiente = calibracion.get("suficiente_para_informe") is False or calibracion.get("suficiente") is False
+        if insuficiente:
+            n_muestra = calibracion.get("n")
+            minimo = calibracion.get("minimo_para_informe", 40)
+            lineas.append(
+                f"Pendiente de etiquetado humano: muestra insuficiente (N = {n_muestra} < {minimo}); "
+                "se muestran valores preliminares y no se usan como calibración del informe."
+            )
+            lineas.append("")
         for clave, valor in calibracion.items():
             lineas.append(f"- {clave}: {_fmt_calibracion_valor(valor)}")
     lineas.append("")
