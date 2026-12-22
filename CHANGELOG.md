@@ -4,6 +4,29 @@ Todos los cambios relevantes de Eval-lab ES se documentan en este archivo. El
 formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
 versionado usa [SemVer](https://semver.org/lang/es/).
 
+## [No publicado] — 2026-12-22
+
+Correcciones posteriores a `v0.1.0` (sin tag nuevo), surgidas de una auditoría
+independiente:
+
+### Corregido
+
+- **Costos:** `run.json` y `report.json` comparten la regla de cobertura de
+  `usage_opencode`/`usage_juez` (solo se usa el usage real si cubre los modelos
+  con al menos un Intento `ok` / los modelos del Juez que emitieron veredictos);
+  si falta cobertura se cae al costo por Intento solo si está completo y, si no,
+  «no disponible». Ya no se usa el total agregado de `run.json` como sustituto.
+- **Salida segura:** `make eval` y `scripts/eval_real.py` escriben por defecto en
+  `runs/repro-v0.1` (ignorado por git) para no truncar ni reescribir la
+  evidencia publicada en `docs/reportes/v0.1/`.
+- **Portabilidad:** `scripts/adaptar_vox.py` exige `--vox-repo` o la variable
+  `VOX_REPO` en lugar de una ruta absoluta local; se quitaron rutas locales de
+  `AGENTS.md`, `README.md` y `docs/vox-pendiente-p2.md`.
+- **Documentación:** estado de publicación actualizado, calibración humana del
+  Juez marcada como pendiente en v0.1, aclaraciones sobre errores del proveedor
+  (`N_ok`), IC de Wilson (proporción agrupada vs `pass^1` por Tarea) y blobs
+  opacos `reasoning.encrypted` en `traces.jsonl`.
+
 ## [v0.1.0] — 2026-12-21
 
 Primera versión publicada (repo público `JuanAresse/eval-lab-es`, `main` y tag
