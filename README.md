@@ -221,9 +221,14 @@ contrato y motivos de omisión en
 (`RUBRICA_VERSION = "rag-v1"`) con pregunta, pasajes, expectativa y respuesta
 candidata; pide SOLO JSON con `pass`, `motivo` y `evidencia`
 (`response_format={"type": "json_object"}` y la palabra «JSON» en el prompt) y
-valida el JSON de forma estricta. Por defecto el Juez es `glm-5.4` y si el
-modelo evaluado coincide se usa el alternativo `gpt-5.6-luna`. En v0.1 el modo
-es `rep0` (solo repetición 1 de Intentos `ok` de Tareas RAG con
+valida el JSON de forma estricta. En la config v0.1 el Juez es `gpt-5.6-luna`
+y el alternativo `claude-haiku-5-5`: si el modelo evaluado coincide con el Juez
+configurado se usa el alternativo (para intentos de `gpt-5.6-luna` evalúa
+`claude-haiku-5-5`), de modo que el Juez nunca evalúa respuestas de su propia
+familia; la librería mantiene por defecto `glm-5.4` con alternativo
+`gpt-5.6-luna`. Así las llamadas del Juez tampoco consumen el tope de USD 1 por
+modelo de `glm-5.4` (el Proveedor contabiliza el costo por nombre de modelo).
+En v0.1 el modo es `rep0` (solo repetición 1 de Intentos `ok` de Tareas RAG con
 `usar_juez: true`); los veredictos válidos se cachean por SHA-256 de rúbrica +
 modelo + prompt en `judge_cache.jsonl`. El `pass` del Intento sigue siendo el
 del verificador determinístico y el Juez se reporta aparte, con costo y tokens
@@ -246,10 +251,10 @@ reales; si `calibracion.json` falta o N < 40, el reporte y el README declaran
   `run_id: v0.1-20261221`; 5 modelos de familias distintas
   (`deepseek-v4.1-flash`, `claude-haiku-5-5`, `gpt-5.6-luna`, `glm-5.4`,
   `kimi-k3`); `n: 3`, `k: [1, 2]`, `semilla: 42`; presupuesto `5.0` USD total y
-  `1.0` USD por modelo; `max_workers: 4`; `temperatura: 0.0`,
+  `1.0` USD por modelo; `max_workers: 6`; `temperatura: 0.0`,
   `max_tokens: 700`, `reasoning_effort: "low"`, `max_retries: 1`,
-  `timeout_s: 90.0`; `juez: {modelo: "glm-5.4", modelo_alternativo:
-  "gpt-5.6-luna", modo: "rep0"}`. Precios en
+  `timeout_s: 90.0`; `juez: {modelo: "gpt-5.6-luna", modelo_alternativo:
+  "claude-haiku-5-5", modo: "rep0"}`. Precios en
   [`configs/models.json`](configs/models.json) (USD por millón de tokens; sin
   precio conocido el costo es «no disponible», nunca 0).
 - **Corrida real:** `make eval` ejecuta `scripts/eval_real.py`, que corre

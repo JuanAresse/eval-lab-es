@@ -93,11 +93,11 @@ cruzada contra el catálogo de precios `configs/models.json`):
 | `n` / `k` | `3` repeticiones por Tarea / `k = [1, 2]` |
 | `semilla` | `42` (semilla por Intento derivada con SHA-256) |
 | `presupuesto_usd` / `presupuesto_por_modelo_usd` | `5.0` / `1.0` USD |
-| `max_workers` | `4` (concurrencia de red del runner) |
+| `max_workers` | `6` (concurrencia de red del runner) |
 | `temperatura` / `max_tokens` | `0.0` / `700` |
 | `reasoning_effort` | `low` |
 | `max_retries` / `timeout_s` | `1` / `90.0` s |
-| `juez` | modelo `glm-5.4`, alternativo `gpt-5.6-luna`, modo `rep0` |
+| `juez` | modelo `gpt-5.6-luna`, alternativo `claude-haiku-5-5`, modo `rep0` |
 | proveedor | `openai-compatible` (OpenCode Go, `https://opencode.ai/inference/go/openai/v1`) |
 | salida | `docs/reportes/v0.1/` (`run.json`, `attempts.jsonl`, `traces.jsonl`, `report.json`, `report.md`) |
 
@@ -187,9 +187,15 @@ respuesta candidata. Pide SOLO JSON con `pass`, `motivo` y `evidencia`
 valida el JSON de forma estricta; un veredicto mal formado o un error del
 proveedor se registra como `pass=None` con `error` sin romper el Intento.
 
-- **Selección de modelo:** por defecto `glm-5.4`; si el modelo evaluado es el
-  mismo que el Juez configurado se usa el alternativo `gpt-5.6-luna`. Así el
-  Juez no evalúa respuestas de su propia familia cuando hay alternativa.
+- **Selección de modelo:** en la config v0.1 el Juez configurado es
+  `gpt-5.6-luna` y el alternativo `claude-haiku-5-5`; si el modelo evaluado es
+  el mismo que el Juez configurado se usa el alternativo. Así, para intentos de
+  `gpt-5.6-luna` el Juez es `claude-haiku-5-5` y para el resto de los modelos
+  evaluados es `gpt-5.6-luna`: el Juez siempre queda en una familia distinta al
+  modelo evaluado. La librería mantiene por defecto `glm-5.4` con alternativo
+  `gpt-5.6-luna`; en v0.1 no se usa `glm-5.4` como Juez para no consumir su tope
+  de USD 1 por modelo con las llamadas del Juez (el Proveedor contabiliza el
+  costo por nombre de modelo).
 - **Modo `rep0`:** el Juez se invoca solo en la repetición 1 de Intentos `ok`
   de Tareas RAG con `usar_juez: true`; en v0.1 `juez.modo = "rep0"`.
 - **Caché:** los veredictos válidos se guardan por SHA-256 de (versión de
