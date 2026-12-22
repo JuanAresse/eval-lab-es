@@ -22,37 +22,45 @@ Qué hace
 Contrato de adaptación
 ----------------------
 Tool calling (`backend/evals/bancos/tool_calling.json`):
-- Casos sin herramientas (`sin_herramientas: true`, `herramientas: []`, sin
-  efectos): mundo vacío (no se ofrecen herramientas built-in), `prohibir_herramientas`
-  con todas las herramientas simuladas y `respuesta_contiene` = `texto_contiene`.
+- Solo se adaptan casos `idioma == "es"` que ejerciten una herramienta mapeada
+  al simulador (`consultar_clima`) y tengan `herramientas_requeridas` /
+  `llamadas_requeridas` no vacías. Se descartan y reportan los casos en inglés,
+  los conversacionales `sin_herramienta` y los que usan otras herramientas
+  (`hora_fecha`, `abrir_web`, `temporizador`, `recordatorio`, `notas`, `listas`,
+  `recuerdo`, `buscar_web`), multi-herramienta, argumentos inválidos esperados
+  o efectos externos.
 - Herramienta `clima` -> `consultar_clima(ciudad)`:
   * Éxito (`resultado.ok: true`): exige una única llamada con `{"ciudad": ...}`,
     deriva `temperatura_c` y `condicion` del texto de respuesta esperado
     (`guion_fake.chat_replies[-1].texto`, con temperatura explícita en grados/°C y
     una condición de la lista reconocida) y arma `setup.mundo.clima`.
+    `respuesta_contiene` es robusto: `[ciudad, parte_entera_abs]` (p. ej.
+    14.5 -> `["Madrid", "14"]`), sin literales `14,5`/`14.5`.
   * Error estructurado `ciudad_no_encontrada`: `mundo.clima` vacío, se exige la
-    llamada; el verificador de Eval-lab admite ese error tipificado.
-- Casos con cualquier otra herramienta (`hora_fecha`, `abrir_web`,
-  `temporizador`, `recordatorio`, `notas`, `listas`, `recuerdo`, `buscar_web`),
-  multi-herramienta, argumentos inválidos esperados, efectos externos o
-  herramientas no disponibles se omiten y se reportan con su motivo.
+    llamada; `respuesta_contiene = [ciudad]` (p. ej. «Ciudad Inexistente»), no el
+    texto literal del buffer de Vox.
 
 Memoria (`backend/evals/bancos/memoria.json`):
 - Solo escenarios resueltos con la herramienta explícita `recuerdo`
   (`guardar`/`olvidar`) sin extracción automática, embeddings ni fallback: cada
   `paso` con `guion_fake.chat_replies` se convierte en una sesión
   `{perfil, mensaje}` (2–5 pasos); se completan a 2 perfiles si el caso usa uno.
-- `esperado.recuerdos[perfil].exactos`/`contiene` -> `recuerdos_esperados`;
-  `no_contiene` -> `recuerdos_prohibidos`; `memoria_inicial` vacía.
-- Los escenarios de extracción automática, actualizar/contradecir por extracción,
-  embeddings, fallback sin embeddings, conteo exacto de recuerdos, prompt y
-  métricas de Vox no son representables con el harness memoria v1 y se omiten.
+- `esperado.recuerdos[perfil].criticos[].contiene` (o una palabra clave mínima
+  normalizada derivada de `exactos`/`contiene`) -> `recuerdos_esperados`
+  (anclas como `ana`, `cacahuetes`, `cafe`, `bombero`, no frases canónicas);
+  `no_contiene` y las anclas de los otros perfiles -> `recuerdos_prohibidos`;
+  `memoria_inicial` vacía. En sesiones con pregunta se agrega `respuestas_sesion`
+  con las anclas/prohibidos del perfil.
+- Se exige al menos un ancla positiva; los casos de olvido sin expectativa
+  positiva (no-op pasaría) y los escenarios de extracción automática,
+  actualizar/contradecir por extracción, embeddings, fallback, conteo exacto,
+  prompt y métricas de Vox se omiten y reportan con su motivo.
 
 Datos personales/secretos
 -------------------------
-Antes de adaptar un caso se rechaza (se omite) si contiene patrones evidentes de
-claves, correos o secretos. Solo se copian campos necesarios; no se incluyen
-guiones del Proveedor falso ni configuración de Vox.
+Un caso se omite si contiene patrones evidentes de claves, correos o secretos.
+Solo se copian campos necesarios; no se incluyen guiones del Proveedor falso ni
+configuración de Vox.
 
 Uso
 ---
@@ -80,7 +88,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from eval_lab_es.categories import normalize_text  # noqa: E402
-from eval_lab_es.schemas import HERRAMIENTAS_SIMULADAS, parse_task  # noqa: E402
+from eval_lab_es.schemas import parse_task  # noqa: E402
 
 DEFAULT_VOX_REPO = Path(r"C:\Users\juana\Documents\Proyecto predeterminado\Asistente ia voz")
 DEFAULT_OUT = REPO_ROOT / "datasets" / "v0.1" / "tareas" / "vox.jsonl"
@@ -129,6 +137,14 @@ _CONDICIONES_CLIMA: tuple[str, ...] = (
 )
 _CONDICIONES_NORMALIZADAS: tuple[tuple[str, str], ...] = tuple(
     (normalize_text(frase), frase) for frase in _CONDICIONES_CLIMA
+)
+_STOPWORDS_CLAVE: frozenset[str] = frozenset(
+    """
+    a al algo ante con contra de del desde donde el ella ellos en entre era es esa ese eso esta este esto
+    la las le les lo los mas me mi mis mucho muy no nos o os otra otro para pero por porque que se sea segun
+    sin sobre solo son su sus tal tambien tanto te tiene tienen todo todos tras tu tus un una unas uno unos
+    y ya como gusta gustan encanta encantan
+    """.split()
 )
 _PATRONES_SENSIBLES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("posible clave/API key", re.compile(r"\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}\b")),
@@ -352,15 +368,54 @@ def _verificar_sin_datos_sensibles(caso: dict[str, Any]) -> None:
             raise _CasoNoAdaptable(f"{descripcion} detectado en el caso fuente")
 
 
-def _textos_contiene(esperado: dict[str, Any]) -> list[str]:
-    valor = esperado.get("texto_contiene")
-    if isinstance(valor, str):
-        if valor.strip():
-            return [valor]
-        raise _CasoNoAdaptable("texto_contiene vacío")
-    if isinstance(valor, list) and valor and all(isinstance(item, str) and item.strip() for item in valor):
-        return list(valor)
-    raise _CasoNoAdaptable("sin texto_contiene verificable (se esperaba texto o lista no vacía)")
+def _clave_minima_recuerdo(texto: str) -> str:
+    """Deriva una subcadena mínima normalizada y robusta de una expectativa de Vox.
+
+    Descarta complementos tras «sin» (p. ej. «café sin azúcar» -> «café»), quita
+    stopwords y se queda con la última palabra de contenido (p. ej. «El Usuario
+    se llama Ana» -> «ana», «Trabaja como bombero» -> «bombero»).
+    """
+    normalizado = normalize_text(texto).split(" sin ", 1)[0]
+    tokens = re.findall(r"[a-z0-9]+", normalizado)
+    utiles = [token for token in tokens if token not in _STOPWORDS_CLAVE and len(token) >= 3]
+    if not utiles:
+        utiles = [token for token in tokens if token not in _STOPWORDS_CLAVE] or tokens
+    if not utiles:
+        raise _CasoNoAdaptable(f"no se pudo derivar una clave mínima del recuerdo esperado: {texto!r}")
+    return utiles[-1]
+
+
+def _anclas_recuerdo(info: dict[str, Any], perfil: str) -> list[str]:
+    """Expectativas positivas mínimas normalizadas de recuerdos para un perfil."""
+    criticos = info.get("criticos")
+    anclas: list[str] = []
+    if criticos is not None:
+        if not isinstance(criticos, list):
+            raise _CasoNoAdaptable(f"esperado.recuerdos['{perfil}'].criticos debe ser una lista")
+        for critico in criticos:
+            if not isinstance(critico, dict):
+                raise _CasoNoAdaptable(f"esperado.recuerdos['{perfil}'].criticos tiene un elemento inválido")
+            contiene = critico.get("contiene")
+            if contiene is None:
+                continue
+            if not isinstance(contiene, str) or not contiene.strip():
+                raise _CasoNoAdaptable(f"esperado.recuerdos['{perfil}'].criticos[].contiene debe ser texto no vacío")
+            ancla = normalize_text(contiene)
+            if ancla and ancla not in anclas:
+                anclas.append(ancla)
+    if anclas:
+        return anclas
+    for campo in ("exactos", "contiene"):
+        valor = info.get(campo, [])
+        if valor is None:
+            continue
+        if not isinstance(valor, list) or any(not isinstance(item, str) or not item.strip() for item in valor):
+            raise _CasoNoAdaptable(f"esperado.recuerdos['{perfil}'].{campo} debe ser una lista de textos")
+        for item in valor:
+            ancla = _clave_minima_recuerdo(item)
+            if ancla not in anclas:
+                anclas.append(ancla)
+    return anclas
 
 
 def _etiquetas_vox(caso: dict[str, Any], categoria_tarea: str) -> list[str]:
@@ -442,6 +497,11 @@ def _base_tarea(
 
 
 def _adaptar_tool_calling(caso: dict[str, Any], banco: BancoVox) -> dict[str, Any]:
+    idioma = caso.get("idioma")
+    if idioma != "es":
+        raise _CasoNoAdaptable(
+            f"caso en idioma {idioma!r} descartado: solo se adaptan casos de tool calling en español"
+        )
     esperado = caso.get("esperado")
     if not isinstance(esperado, dict):
         raise _CasoNoAdaptable("sin campo esperado")
@@ -453,81 +513,72 @@ def _adaptar_tool_calling(caso: dict[str, Any], banco: BancoVox) -> dict[str, An
     efectos = esperado.get("efectos", [])
     if efectos not in ([], None):
         raise _CasoNoAdaptable("declara efectos externos no verificables en Eval-lab ES")
-    textos = _textos_contiene(esperado)
     herramientas = esperado.get("herramientas")
     if not isinstance(herramientas, list):
         raise _CasoNoAdaptable("sin lista esperado.herramientas")
     if esperado.get("sin_herramientas") is True or not herramientas:
-        if herramientas != [] or esperado.get("sin_herramientas") is not True:
-            raise _CasoNoAdaptable("expectativa sin_herramientas incoherente")
-        mundo: dict[str, Any] = {}
-        verificador: dict[str, Any] = {
-            "tipo": "tool_calling",
-            "herramientas_requeridas": [],
-            "llamadas_requeridas": [],
-            "estado_final": {},
-            "respuesta_contiene": textos,
-            "prohibir_herramientas": sorted(HERRAMIENTAS_SIMULADAS),
-        }
+        raise _CasoNoAdaptable(
+            "caso conversacional sin herramientas descartado: se exige al menos una herramienta mapeada "
+            "al simulador de Eval-lab ES"
+        )
+    if esperado.get("sin_herramientas") is not False:
+        raise _CasoNoAdaptable("sin_herramientas debe ser false cuando hay herramientas")
+    nombres: list[str] = []
+    for herramienta in herramientas:
+        if not isinstance(herramienta, dict) or not isinstance(herramienta.get("nombre"), str):
+            raise _CasoNoAdaptable("herramienta esperada sin nombre válido")
+        nombres.append(herramienta["nombre"])
+    no_soportadas = sorted({nombre for nombre in nombres if nombre != "clima"})
+    if no_soportadas:
+        raise _CasoNoAdaptable("herramienta(s) de Vox no soportadas: " + ", ".join(no_soportadas))
+    if len(herramientas) != 1:
+        raise _CasoNoAdaptable("solo se admite una llamada a clima por caso")
+    herramienta = herramientas[0]
+    argumentos = herramienta.get("argumentos")
+    if (
+        not isinstance(argumentos, dict)
+        or set(argumentos) != {"ciudad"}
+        or not isinstance(argumentos.get("ciudad"), str)
+        or not argumentos["ciudad"].strip()
+    ):
+        raise _CasoNoAdaptable("argumentos de clima no soportados (se espera exactamente {'ciudad': texto})")
+    ciudad = argumentos["ciudad"]
+    resultado = herramienta.get("resultado")
+    if not isinstance(resultado, dict) or not isinstance(resultado.get("ok"), bool):
+        raise _CasoNoAdaptable("resultado esperado de clima inválido")
+    llamada_requerida = {"herramienta": "consultar_clima", "argumentos": {"ciudad": ciudad}}
+    if resultado["ok"] is True:
+        temperatura, condicion = _derivar_clima(caso)
+        clima = {ciudad: {"temperatura_c": temperatura, "condicion": condicion}}
+        mundo = {"clima": clima}
+        estado_final: dict[str, Any] = {"clima": clima}
+        parte_entera = str(abs(int(temperatura)))
+        respuesta_contiene = [ciudad] if ciudad == parte_entera else [ciudad, parte_entera]
         transformacion = (
-            "Adaptación al esquema v1: caso de Vox sin herramientas; mundo simulado vacío (no se ofrecen "
-            "herramientas built-in), prohibición explícita de todas las herramientas simuladas y "
-            "respuesta_contiene tomado de texto_contiene."
+            "Adaptación al esquema v1: herramienta de Vox 'clima' mapeada a 'consultar_clima' con la misma "
+            f"ciudad; mundo.clima derivado del texto de respuesta esperado (temperatura_c={temperatura}, "
+            f"condicion='{condicion}'); respuesta_contiene robusta con la ciudad y la parte entera de la "
+            f"temperatura ('{parte_entera}'), sin literales de coma/punto decimal."
+        )
+    elif resultado["ok"] is False and resultado.get("error") == "ciudad_no_encontrada":
+        mundo = {"clima": {}}
+        estado_final = {"clima": {}}
+        respuesta_contiene = [ciudad]
+        transformacion = (
+            "Adaptación al esquema v1: error estructurado de Vox 'ciudad_no_encontrada' mapeado a "
+            "'consultar_clima' con mundo.clima vacío; se exige la llamada y que la respuesta mencione "
+            "la ciudad consultada."
         )
     else:
-        if esperado.get("sin_herramientas") is not False:
-            raise _CasoNoAdaptable("sin_herramientas debe ser false cuando hay herramientas")
-        nombres: list[str] = []
-        for herramienta in herramientas:
-            if not isinstance(herramienta, dict) or not isinstance(herramienta.get("nombre"), str):
-                raise _CasoNoAdaptable("herramienta esperada sin nombre válido")
-            nombres.append(herramienta["nombre"])
-        no_soportadas = sorted({nombre for nombre in nombres if nombre != "clima"})
-        if no_soportadas:
-            raise _CasoNoAdaptable("herramienta(s) de Vox no soportadas: " + ", ".join(no_soportadas))
-        if len(herramientas) != 1:
-            raise _CasoNoAdaptable("solo se admite una llamada a clima por caso")
-        herramienta = herramientas[0]
-        argumentos = herramienta.get("argumentos")
-        if (
-            not isinstance(argumentos, dict)
-            or set(argumentos) != {"ciudad"}
-            or not isinstance(argumentos.get("ciudad"), str)
-            or not argumentos["ciudad"].strip()
-        ):
-            raise _CasoNoAdaptable("argumentos de clima no soportados (se espera exactamente {'ciudad': texto})")
-        ciudad = argumentos["ciudad"]
-        resultado = herramienta.get("resultado")
-        if not isinstance(resultado, dict) or not isinstance(resultado.get("ok"), bool):
-            raise _CasoNoAdaptable("resultado esperado de clima inválido")
-        llamada_requerida = {"herramienta": "consultar_clima", "argumentos": {"ciudad": ciudad}}
-        if resultado["ok"] is True:
-            temperatura, condicion = _derivar_clima(caso)
-            clima = {ciudad: {"temperatura_c": temperatura, "condicion": condicion}}
-            mundo = {"clima": clima}
-            estado_final: dict[str, Any] = {"clima": clima}
-            transformacion = (
-                "Adaptación al esquema v1: herramienta de Vox 'clima' mapeada a 'consultar_clima' con la misma "
-                f"ciudad; mundo.clima derivado del texto de respuesta esperado (temperatura_c={temperatura}, "
-                f"condicion='{condicion}'); se exigen llamada, estado final del mundo y textos de texto_contiene."
-            )
-        elif resultado["ok"] is False and resultado.get("error") == "ciudad_no_encontrada":
-            mundo = {"clima": {}}
-            estado_final = {"clima": {}}
-            transformacion = (
-                "Adaptación al esquema v1: error estructurado de Vox 'ciudad_no_encontrada' mapeado a "
-                "'consultar_clima' con mundo.clima vacío; se exige la llamada y los textos de texto_contiene."
-            )
-        else:
-            raise _CasoNoAdaptable(f"resultado esperado de clima no soportado: {resultado!r}")
-        verificador = {
-            "tipo": "tool_calling",
-            "herramientas_requeridas": ["consultar_clima"],
-            "llamadas_requeridas": [llamada_requerida],
-            "estado_final": estado_final,
-            "respuesta_contiene": textos,
-            "prohibir_herramientas": [],
-        }
+        raise _CasoNoAdaptable(f"resultado esperado de clima no soportado: {resultado!r}")
+    verificador = {
+        "tipo": "tool_calling",
+        "herramientas_requeridas": ["consultar_clima"],
+        "llamadas_requeridas": [llamada_requerida],
+        "estado_final": estado_final,
+        "respuesta_contiene": respuesta_contiene,
+        "prohibir_herramientas": [],
+    }
     setup = {"mundo": mundo, "max_pasos": pasos_max}
     _verificar_sin_datos_sensibles(caso)
     return _base_tarea(
@@ -600,27 +651,46 @@ def _adaptar_memoria(caso: dict[str, Any], banco: BancoVox) -> dict[str, Any]:
             raise _CasoNoAdaptable(f"esperado.recuerdos referencia un perfil desconocido: {perfil!r}")
         if not isinstance(info, dict):
             raise _CasoNoAdaptable(f"esperado.recuerdos['{perfil}'] no es un objeto")
-        positivos: list[str] = []
-        for campo in ("exactos", "contiene"):
-            valor = info.get(campo, [])
-            if valor is None:
-                continue
-            if not isinstance(valor, list) or any(not isinstance(item, str) or not item.strip() for item in valor):
-                raise _CasoNoAdaptable(f"esperado.recuerdos['{perfil}'].{campo} debe ser una lista de textos")
-            for item in valor:
-                if item not in positivos:
-                    positivos.append(item)
+        anclas = _anclas_recuerdo(info, perfil)
+        if anclas:
+            recuerdos_esperados[perfil] = anclas
         negativos = info.get("no_contiene", [])
         if negativos is None:
             negativos = []
         if not isinstance(negativos, list) or any(not isinstance(item, str) or not item.strip() for item in negativos):
             raise _CasoNoAdaptable(f"esperado.recuerdos['{perfil}'].no_contiene debe ser una lista de textos")
-        if positivos:
-            recuerdos_esperados[perfil] = positivos
-        if negativos:
-            recuerdos_prohibidos[perfil] = list(negativos)
-    if not recuerdos_esperados and not recuerdos_prohibidos:
-        raise _CasoNoAdaptable("sin expectativas de recuerdos representables (exactos/contiene/no_contiene)")
+        normalizados: list[str] = []
+        for item in negativos:
+            clave = normalize_text(item)
+            if clave and clave not in normalizados:
+                normalizados.append(clave)
+        if normalizados:
+            recuerdos_prohibidos[perfil] = normalizados
+    if not any(recuerdos_esperados.values()):
+        raise _CasoNoAdaptable(
+            "caso sin expectativa positiva de recuerdo (p. ej. olvidar sin dato restante): "
+            "no se puede distinguir una acción efectiva de no hacer nada"
+        )
+    for perfil in perfiles:
+        prohibidos = recuerdos_prohibidos.setdefault(perfil, [])
+        for otro in perfiles:
+            if otro == perfil:
+                continue
+            for ancla in recuerdos_esperados.get(otro, []):
+                if ancla not in prohibidos:
+                    prohibidos.append(ancla)
+        if not prohibidos:
+            recuerdos_prohibidos.pop(perfil, None)
+    respuestas_sesion: list[dict[str, Any]] = []
+    for indice, sesion in enumerate(sesiones):
+        mensaje = sesion["mensaje"]
+        if "?" not in mensaje and "¿" not in mensaje:
+            continue
+        perfil = sesion["perfil"]
+        contiene = list(recuerdos_esperados.get(perfil, []))
+        no_contiene = list(recuerdos_prohibidos.get(perfil, []))
+        if contiene or no_contiene:
+            respuestas_sesion.append({"sesion": indice, "contiene": contiene, "no_contiene": no_contiene})
     setup = {
         "perfiles": perfiles,
         "memoria_inicial": {perfil: [] for perfil in perfiles},
@@ -630,13 +700,13 @@ def _adaptar_memoria(caso: dict[str, Any], banco: BancoVox) -> dict[str, Any]:
         "tipo": "memoria",
         "recuerdos_esperados": recuerdos_esperados,
         "recuerdos_prohibidos": recuerdos_prohibidos,
-        "respuestas_sesion": [],
+        "respuestas_sesion": respuestas_sesion,
     }
     transformacion = (
         "Adaptación al esquema v1: pasos de Vox como sesiones por perfil (2–5; perfiles completados a 2); "
-        "esperado.recuerdos[perfil].exactos/contiene como subcadenas esperadas y no_contiene como prohibidas; "
-        "memoria_inicial vacía; el guion_fake no se incluye; sin extracción automática, embeddings, conteo "
-        "exacto ni verificación literal del prompt."
+        "expectativas mínimas normalizadas por recuerdo (críticos o palabra clave) como recuerdos_esperados, "
+        "prohibidos entre perfiles y respuestas_sesion en sesiones de pregunta; memoria_inicial vacía; el "
+        "guion_fake no se incluye; sin extracción automática, embeddings, conteo exacto ni prompt literal."
     )
     _verificar_sin_datos_sensibles(caso)
     return _base_tarea(
