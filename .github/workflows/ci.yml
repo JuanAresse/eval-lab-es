@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  calidad:
+    name: Tests, lint, formato, tipos, manifiesto y demo offline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar paquete y dependencias de desarrollo
+        run: python -m pip install -e ".[dev]"
+
+      - name: Tests (sin red ni claves)
+        run: python -m pytest -q
+
+      - name: Lint (ruff)
+        run: python -m ruff check .
+
+      - name: Formato (ruff format --check)
+        run: python -m ruff format --check .
+
+      - name: Tipos (mypy)
+        run: python -m mypy src
+
+      - name: Verificar Manifiesto del banco v0.1 (offline)
+        run: |
+          if [ -f datasets/v0.1/banco.jsonl ] && [ -f datasets/v0.1/manifiesto.json ]; then
+            python -m eval_lab_es dataset verify \
+              --dataset datasets/v0.1/banco.jsonl \
+              --manifest datasets/v0.1/manifiesto.json \
+              --schema datasets/schema/task.v1.schema.json
+          else
+            echo "Banco v0.1 aún sin ensamblar: se genera y verifica el Manifiesto de la demo como smoke offline."
+            python -m eval_lab_es dataset manifest \
+              --dataset datasets/demo/banco.jsonl \
+              --schema datasets/schema/task.v1.schema.json \
+              --out /tmp/eval-lab-demo-manifiesto.json \
+              --fecha 2026-12-21 \
+              --nota "smoke CI"
+            python -m eval_lab_es dataset verify \
+              --dataset datasets/demo/banco.jsonl \
+              --manifest /tmp/eval-lab-demo-manifiesto.json \
+              --schema datasets/schema/task.v1.schema.json
+          fi
+
+      - name: Smoke demo offline (Proveedor falso)
+        run: |
+          eval-lab demo --out runs/demo
+          test -s runs/demo/report.json
+          test -s runs/demo/report.md
+          grep -q "DEMO — Proveedor falso, cifras no miden modelos reales" runs/demo/report.md
+
+  docker:
+    name: Docker (build y demo offline)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Construir imagen
+        run: docker build -t eval-lab-es:local .
+
+      - name: Demo offline con docker compose
+        run: |
+          docker compose run --rm --no-build eval-lab demo
+          docker compose run --rm --no-build --entrypoint sh eval-lab -c \
+            "test -s /app/runs/demo/report.json && grep -q 'DEMO — Proveedor falso' /app/runs/demo/report.md"
