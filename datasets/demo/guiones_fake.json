@@ -1,0 +1,37 @@
+{
+  "turns": {
+    "tc-demo-clima-01": [
+      {
+        "content": null,
+        "tool_calls": [{"name": "consultar_clima", "arguments": {"ciudad": "Madrid"}}]
+      },
+      {
+        "content": null,
+        "tool_calls": [
+          {
+            "name": "crear_evento",
+            "arguments": {"titulo": "Llevar abrigo", "fecha": "2026-12-22", "hora": "08:00"}
+          }
+        ]
+      },
+      {
+        "content": "En Madrid hay 12 °C y está nublado. Creé el evento «Llevar abrigo» para el 2026-12-22 a las 08:00.",
+        "tool_calls": []
+      }
+    ]
+  },
+  "por_repeticion": {
+    "tc-demo-clima-01": {
+      "2": [
+        {
+          "content": null,
+          "tool_calls": [{"name": "consultar_clima", "arguments": {"ciudad": "Madrid"}}]
+        },
+        {
+          "content": "En Madrid hay 12 °C y está nublado.",
+          "tool_calls": []
+        }
+      ]
+    }
+  }
+}

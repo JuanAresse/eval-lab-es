@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "json-ejemplo-01",
+  "categoria": "salida_estructurada",
+  "origen": "nueva",
+  "origen_detalle": null,
+  "enunciado": "Responde SOLO con un objeto JSON con la ciudad y su temperatura según el contexto.",
+  "etiquetas": ["ejemplo", "json"],
+  "setup": {
+    "json_schema": {
+      "type": "object",
+      "properties": {
+        "ciudad": {"type": "string"},
+        "temperatura_c": {"type": "number"}
+      },
+      "required": ["ciudad", "temperatura_c"],
+      "additionalProperties": false
+    }
+  },
+  "verificador": {
+    "tipo": "salida_estructurada",
+    "valores_esperados": {"ciudad": "Madrid", "temperatura_c": 12}
+  }
+}

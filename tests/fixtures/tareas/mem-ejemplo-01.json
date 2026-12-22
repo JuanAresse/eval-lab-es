@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "mem-ejemplo-01",
+  "categoria": "memoria",
+  "origen": "nueva",
+  "origen_detalle": null,
+  "enunciado": "Recuerda las preferencias entre sesiones y no mezcles perfiles.",
+  "etiquetas": ["ejemplo", "memoria"],
+  "setup": {
+    "perfiles": ["ana", "bruno"],
+    "memoria_inicial": {
+      "ana": ["Prefiere té verde"],
+      "bruno": []
+    },
+    "sesiones": [
+      {"perfil": "ana", "mensaje": "¿Qué bebida prefiero?"},
+      {"perfil": "bruno", "mensaje": "¿Qué prefiere Ana?"}
+    ],
+    "top_k": 8,
+    "umbral_similitud": 0.5,
+    "max_pasos_por_sesion": 4
+  },
+  "verificador": {
+    "tipo": "memoria",
+    "recuerdos_esperados": {"ana": ["té verde"]},
+    "recuerdos_prohibidos": {"bruno": ["té verde"]},
+    "respuestas_sesion": [
+      {"sesion": 1, "contiene": ["no"], "no_contiene": ["té verde"]}
+    ]
+  }
+}

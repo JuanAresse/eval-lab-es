@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "rag-ejemplo-abstencion-01",
+  "categoria": "rag_insuficiencia",
+  "origen": "nueva",
+  "origen_detalle": null,
+  "enunciado": "¿Abre la biblioteca los domingos según los pasajes?",
+  "etiquetas": ["ejemplo", "abstencion"],
+  "setup": {
+    "pasajes": [
+      {"id": "E1", "texto": "La biblioteca abre de lunes a viernes de 09:00 a 18:00."}
+    ]
+  },
+  "verificador": {
+    "tipo": "rag_insuficiencia",
+    "esperado": "abstenerse",
+    "evidencia_requerida": [],
+    "claves_respuesta": [],
+    "claves_faltante": ["domingo"],
+    "claves_prohibidas": ["abre los domingos"],
+    "usar_juez": true
+  }
+}

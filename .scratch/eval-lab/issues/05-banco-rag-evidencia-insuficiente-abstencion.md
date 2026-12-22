@@ -4,10 +4,14 @@
 
 **Blocked by:** 02 — Esquema de Tareas v1, validador, manifiesto y semillas; 03 — Proveedor OpenAI-compatible con presupuesto, costos, latencia y replay
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] 10 **Tareas nuevas** (al menos 4 suficientes, 4 insuficientes y 2 ambiguas) válidas contra el schema v1, con paquetes de evidencia autocontenidos en español y resultado esperado explícito.
 - [ ] Verificador determinístico: acierto con citas correctas y contenido mínimo; **Abstención** correcta y específica; falla por inventar dato, citar mal, abstenerse de más o no identificar el faltante; tests de tabla para todos los casos.
 - [ ] Interfaz de **Juez** (rúbrica en español + salida estructurada pass/motivo/evidencia) con **Juez** falso guionado; rechaza veredictos mal formados y no es el único verificador donde existe comprobación determinística.
 - [ ] El reporte separa resultados por tipo de **Tarea** (suficiente/insuficiente/ambigua) y registra veredicto determinístico y de **Juez** cuando corresponde.
 - [ ] Integración CLI con **Proveedor falso** y **Juez** falso sobre las 10 **Tareas** en verde.
+
+## Comments
+
+**2026-12-22 ? Resuelto.** Implementado y mergeado: 10 Tareas RAG nuevas (4 suficientes, 4 insuficientes, 2 ambiguas), verificador determin?stico y Juez LLM con r?brica ES, salida estructurada, cach? y modelo de familia distinta. Review: falla ante citas inexistentes y aplica `claves_prohibidas` tambi?n en responder; Juez valida familia real (`judge_families`).

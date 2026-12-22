@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Tracer bullet: tool calling de punta a punta con Proveedor falso
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] JSON Schema v1 versionado cubre las cinco categorías; una **Tarea** de ejemplo válida por categoría lo valida.
 - [ ] El validador rechaza IDs duplicados o mal formados, campos faltantes, categorías desconocidas y campos extra, con mensajes claros; tests con casos inválidos y válidos.
@@ -12,3 +12,7 @@
 - [ ] El orden de carga es estable por `id`; el mismo banco produce el mismo hash y el mismo orden; semillas fijas documentadas.
 - [ ] `LICENSE` (MIT) y `LICENSE-DATASET` (texto completo CC-BY-4.0) presentes; toda **Tarea reutilizada** exige procedencia, hash y licencia de origen en el schema.
 - [ ] Tests de schema, validador, manifiesto y verificación en verde; `ruff` y `mypy` limpios.
+
+## Comments
+
+**2026-12-22 ? Resuelto.** Implementado y mergeado: JSON Schema v1, modelos Pydantic estrictos, validador, manifiesto con hashes LF y `dataset verify/manifest` offline. Arreglos de review: paridad JSON Schema/Pydantic, orden estricto por `id`, `categorias_opcionales: ["seguridad"]` y cat?logo de precios/familias verificable contra `docs/catalogo-opencode-go-2026-12-21.json`.

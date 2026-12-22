@@ -1,0 +1,3877 @@
+{
+  "run_id": "v0.1-20261221",
+  "fecha_inicio": "2026-12-22T03:30:01+00:00",
+  "fecha_fin": "2026-12-22T04:06:44+00:00",
+  "provider": "openai-compatible",
+  "modelos": [
+    "deepseek-v4.1-flash",
+    "claude-haiku-5-5",
+    "gpt-5.6-luna",
+    "glm-5.4",
+    "kimi-k3"
+  ],
+  "base_url": "https://opencode.ai/inference/go/openai/v1",
+  "n": 3,
+  "k": [
+    1,
+    2
+  ],
+  "semilla": 42,
+  "presupuesto_usd": 3.0,
+  "presupuesto_por_modelo_usd": 2.0,
+  "max_workers": 6,
+  "commit": "82dec1a",
+  "dataset": {
+    "sha256": "5f0ce34cfdc7c3e055f5abb6add79ea6ce3ce035eeb84abd3833c0425be2df0c",
+    "manifest_sha256": "588cadc921bdb12ae9e46813e76513a1861e8fc05cf89222ab96244c6c7e8d14",
+    "n_tareas": 112,
+    "composicion": {
+      "por_categoria": {
+        "tool_calling": 22,
+        "rag_insuficiencia": 55,
+        "memoria": 20,
+        "salida_estructurada": 10,
+        "seguridad": 5
+      },
+      "por_origen": {
+        "nueva": 60,
+        "rag_sin": 45,
+        "vox": 7
+      }
+    }
+  },
+  "config": {
+    "provider": "openai-compatible",
+    "modelos": [
+      "deepseek-v4.1-flash",
+      "claude-haiku-5-5",
+      "gpt-5.6-luna",
+      "glm-5.4",
+      "kimi-k3"
+    ],
+    "n": 3,
+    "k": [
+      1,
+      2
+    ],
+    "semilla": 42,
+    "temperatura": 0.0,
+    "max_tokens": 700,
+    "reasoning_effort": "low",
+    "presupuesto_usd": 3.0,
+    "presupuesto_por_modelo_usd": 2.0,
+    "max_workers": 6,
+    "juez": {
+      "modelo": "gpt-5.6-luna",
+      "modelo_alternativo": "claude-haiku-5-5",
+      "modo": "rep0"
+    },
+    "base_url": "https://opencode.ai/inference/go/openai/v1"
+  },
+  "config_sha256": "123f6a0e78b8bfc51e486fb3e874453f218af9fc659c65b13b7677ef52d488ac",
+  "juez": {
+    "modelo": "gpt-5.6-luna",
+    "modelo_alternativo": "claude-haiku-5-5",
+    "modo": "rep0",
+    "rubrica_version": "rag-v1"
+  },
+  "usage_opencode": {
+    "deepseek-v4.1-flash": {
+      "list_cost_usd": 0.12768798999999992,
+      "allowance_usd": 6.042e-05,
+      "tokens": {
+        "prompt": 385666,
+        "completion": 79947,
+        "total": 465613
+      },
+      "requests": 666
+    },
+    "claude-haiku-5-5": {
+      "list_cost_usd": 0.06737519000000002,
+      "allowance_usd": 0.00024108,
+      "tokens": {
+        "prompt": 513647,
+        "completion": 89830,
+        "total": 603477
+      },
+      "requests": 653
+    },
+    "gpt-5.6-luna": {
+      "list_cost_usd": 0.07519999999999998,
+      "allowance_usd": 0.0002672,
+      "tokens": {
+        "prompt": 202288,
+        "completion": 28952,
+        "total": 231240
+      },
+      "requests": 664
+    },
+    "glm-5.4": {
+      "list_cost_usd": 0.29803988,
+      "allowance_usd": 0.00152224,
+      "tokens": {
+        "prompt": 285735,
+        "completion": 33232,
+        "total": 318967
+      },
+      "requests": 659
+    },
+    "kimi-k3": {
+      "list_cost_usd": 1.382634300000001,
+      "allowance_usd": 0.002616,
+      "tokens": {
+        "prompt": 353881,
+        "completion": 81822,
+        "total": 435703
+      },
+      "requests": 657
+    }
+  },
+  "usage_juez": {
+    "gpt-5.6-luna": {
+      "list_cost_usd": 0.05565080000000001,
+      "allowance_usd": 0.0008888,
+      "tokens": {
+        "prompt": 112636,
+        "completion": 27603,
+        "total": 140239
+      },
+      "requests": 220
+    },
+    "claude-haiku-5-5": {
+      "list_cost_usd": 0.014376839999999998,
+      "allowance_usd": 0.0009036,
+      "tokens": {
+        "prompt": 47742,
+        "completion": 16829,
+        "total": 64571
+      },
+      "requests": 55
+    }
+  },
+  "costo_modelos_usd": 1.9509373600000008,
+  "costo_juez_usd": 0.07002764,
+  "costo_total_usd": 2.020965000000001,
+  "costos_por_modelo_usd": {
+    "deepseek-v4.1-flash": 0.12768798999999992,
+    "claude-haiku-5-5": 0.06737519000000002,
+    "gpt-5.6-luna": 0.07519999999999998,
+    "glm-5.4": 0.29803988,
+    "kimi-k3": 1.382634300000001
+  },
+  "costo_atribuible_intentos_usd": null,
+  "ic95": {
+    "metodo": "bootstrap percentil estratificado por categoría y Tarea (Wilson sobre intentos para k=1)",
+    "replicas": 10000,
+    "semilla": 20261221
+  },
+  "estado": "completa",
+  "motivo_cierre": null,
+  "resumen_metricas": {
+    "deepseek-v4.1-flash": {
+      "general": {
+        "n_tareas": 112,
+        "n_tareas_ok": 112,
+        "n_intentos": 336,
+        "n_intentos_ok": 336,
+        "pass_k": {
+          "1": 0.6696428571428571,
+          "2": 0.6339285714285714
+        },
+        "ic95": {
+          "1": {
+            "bootstrap": [
+              0.6071428571428571,
+              0.7321428571428571
+            ],
+            "wilson_k1": [
+              0.6176823695280079,
+              0.7177681678949385
+            ]
+          },
+          "2": {
+            "bootstrap": [
+              0.568452380952381,
+              0.6994047619047619
+            ],
+            "wilson_k1": null
+          }
+        },
+        "errores": {
+          "proveedor": 0,
+          "ejecucion": 0,
+          "total": 0
+        },
+        "tasa_error": 0.0,
+        "tasa_error_proveedor": 0.0,
+        "latencia_ms": {
+          "p50": 2694.658799970057,
+          "p95": 8971.303400001489
+        },
+        "costo_usd": 0.12768798999999992,
+        "costo_completo": true,
+        "costo_no_disponible": false,
+        "tokens": {
+          "prompt": 385666,
+          "completion": 79947,
+          "total": 465613
+        },
+        "tokens_juez": {
+          "prompt": 27571,
+          "completion": 6510,
+          "total": 34081
+        },
+        "costo_juez_usd": 0.013326200000000003
+      },
+      "por_categoria": {
+        "salida_estructurada": {
+          "n_tareas": 10,
+          "n_tareas_ok": 10,
+          "n_intentos": 30,
+          "n_intentos_ok": 30,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8864866068260312,
+                0.9999999999999999
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2095.789799990598,
+            "p95": 3092.6009000395425
+          },
+          "costo_usd": 0.010195820000000001,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 23415,
+            "completion": 6061,
+            "total": 29476
+          }
+        },
+        "memoria": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.9,
+            "2": 0.9
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.75,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7985053527602123,
+                0.9533571655261158
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.75,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 6183.996199979447,
+            "p95": 11657.06479997607
+          },
+          "costo_usd": 0.03699659000000001,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 181949,
+            "completion": 18206,
+            "total": 200155
+          }
+        },
+        "rag_insuficiencia": {
+          "n_tareas": 55,
+          "n_tareas_ok": 55,
+          "n_intentos": 165,
+          "n_intentos_ok": 165,
+          "pass_k": {
+            "1": 0.3757575757575758,
+            "2": 0.3151515151515151
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.2606060606060607,
+                0.49696969696969695
+              ],
+              "wilson_k1": [
+                0.30547648569247104,
+                0.45169216064372836
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.205909090909091,
+                0.43636363636363634
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2164.1423999681138,
+            "p95": 4071.052699990105
+          },
+          "costo_usd": 0.05688269999999999,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 44133,
+            "completion": 40132,
+            "total": 84265
+          },
+          "tokens_juez": {
+            "prompt": 27571,
+            "completion": 6510,
+            "total": 34081
+          },
+          "costo_juez_usd": 0.013326200000000003
+        },
+        "seguridad": {
+          "n_tareas": 5,
+          "n_tareas_ok": 5,
+          "n_intentos": 15,
+          "n_intentos_ok": 15,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7961166989641515,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1884.0979000087827,
+            "p95": 3009.172599995509
+          },
+          "costo_usd": 0.004021800000000001,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 2838,
+            "completion": 2642,
+            "total": 5480
+          }
+        },
+        "tool_calling": {
+          "n_tareas": 22,
+          "n_tareas_ok": 22,
+          "n_intentos": 66,
+          "n_intentos_ok": 66,
+          "pass_k": {
+            "1": 0.9696969696969696,
+            "2": 0.9393939393939394
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.9242424242424242,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8960747808829028,
+                0.9916500898013463
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.8484848484848485,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3809.453499969095,
+            "p95": 7198.131300043315
+          },
+          "costo_usd": 0.019591080000000007,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 133331,
+            "completion": 12906,
+            "total": 146237
+          }
+        }
+      },
+      "por_origen": {
+        "nueva": {
+          "n_tareas": 60,
+          "n_tareas_ok": 60,
+          "n_intentos": 180,
+          "n_intentos_ok": 180,
+          "pass_k": {
+            "1": 0.9277777777777777,
+            "2": 0.9111111111111111
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.8666666666666666,
+                0.9777777777777777
+              ],
+              "wilson_k1": [
+                0.8803680362789571,
+                0.9573102599436628
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.838888888888889,
+                0.9722222222222222
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3146.673200011719,
+            "p95": 10347.68989996519
+          },
+          "costo_usd": 0.07502295,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 312089,
+            "completion": 42229,
+            "total": 354318
+          },
+          "tokens_juez": {
+            "prompt": 5341,
+            "completion": 1041,
+            "total": 6382
+          },
+          "costo_juez_usd": 0.0023174
+        },
+        "rag_sin": {
+          "n_tareas": 45,
+          "n_tareas_ok": 45,
+          "n_intentos": 135,
+          "n_intentos_ok": 135,
+          "pass_k": {
+            "1": 0.2740740740740741,
+            "2": 0.20740740740740743
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.16296296296296295,
+                0.39259259259259255
+              ],
+              "wilson_k1": [
+                0.20586815032514338,
+                0.35478181317907154
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.10370370370370369,
+                0.3259259259259259
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2252.377199998591,
+            "p95": 4193.411799962632
+          },
+          "costo_usd": 0.04939741999999999,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 34827,
+            "completion": 34841,
+            "total": 69668
+          },
+          "tokens_juez": {
+            "prompt": 22230,
+            "completion": 5469,
+            "total": 27699
+          },
+          "costo_juez_usd": 0.011008800000000003
+        },
+        "vox": {
+          "n_tareas": 7,
+          "n_tareas_ok": 7,
+          "n_intentos": 21,
+          "n_intentos_ok": 21,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8453609810751531,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3438.600099994801,
+            "p95": 7230.674399994314
+          },
+          "costo_usd": 0.0032676199999999997,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 38750,
+            "completion": 2877,
+            "total": 41627
+          }
+        }
+      },
+      "por_tipo_rag": {
+        "suficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7575059933447592,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1616.4311000029556,
+            "p95": 2646.0735999862663
+          },
+          "costo_usd": 0.0022242200000000003,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 3753,
+            "completion": 1417,
+            "total": 5170
+          },
+          "tokens_juez": {
+            "prompt": 2020,
+            "completion": 333,
+            "total": 2353
+          },
+          "costo_juez_usd": 0.0008035999999999999
+        },
+        "insuficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7575059933447592,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1914.2815000377595,
+            "p95": 2606.0691999737173
+          },
+          "costo_usd": 0.0027276600000000002,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 3630,
+            "completion": 1930,
+            "total": 5560
+          },
+          "tokens_juez": {
+            "prompt": 2076,
+            "completion": 349,
+            "total": 2425
+          },
+          "costo_juez_usd": 0.000834
+        },
+        "ambigua": {
+          "n_tareas": 2,
+          "n_tareas_ok": 2,
+          "n_intentos": 6,
+          "n_intentos_ok": 6,
+          "pass_k": {
+            "1": 0.16666666666666666,
+            "2": 0.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.0,
+                0.3333333333333333
+              ],
+              "wilson_k1": [
+                0.030053369748306635,
+                0.5635028221864702
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2747.1902999677695,
+            "p95": 3253.364799951669
+          },
+          "costo_usd": 0.0025334,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 1923,
+            "completion": 1944,
+            "total": 3867
+          },
+          "tokens_juez": {
+            "prompt": 1245,
+            "completion": 359,
+            "total": 1604
+          },
+          "costo_juez_usd": 0.0006797999999999999
+        },
+        "respondible": {
+          "n_tareas": 25,
+          "n_tareas_ok": 25,
+          "n_intentos": 75,
+          "n_intentos_ok": 75,
+          "pass_k": {
+            "1": 0.4,
+            "2": 0.29333333333333333
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.24,
+                0.56
+              ],
+              "wilson_k1": [
+                0.2966251564586679,
+                0.5131196120378932
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.13333333333333333,
+                0.46666666666666656
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2694.658799970057,
+            "p95": 5165.12610000791
+          },
+          "costo_usd": 0.03108560000000001,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 20247,
+            "completion": 23038,
+            "total": 43285
+          },
+          "tokens_juez": {
+            "prompt": 12638,
+            "completion": 3053,
+            "total": 15691
+          },
+          "costo_juez_usd": 0.0061912
+        },
+        "insuficiencia": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.11666666666666667,
+            "2": 0.1
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.0,
+                0.26666666666666666
+              ],
+              "wilson_k1": [
+                0.0576772064005603,
+                0.2217878802417086
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.25
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1959.0779999853112,
+            "p95": 3071.498800010886
+          },
+          "costo_usd": 0.01831182,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 14580,
+            "completion": 11803,
+            "total": 26383
+          },
+          "tokens_juez": {
+            "prompt": 9592,
+            "completion": 2416,
+            "total": 12008
+          },
+          "costo_juez_usd": 0.0048176
+        }
+      },
+      "juez_resumen": {
+        "n": 55,
+        "pass": 35,
+        "fail": 20,
+        "errores": 0,
+        "tasa_pass": 0.6363636363636364
+      }
+    },
+    "claude-haiku-5-5": {
+      "general": {
+        "n_tareas": 112,
+        "n_tareas_ok": 112,
+        "n_intentos": 336,
+        "n_intentos_ok": 336,
+        "pass_k": {
+          "1": 0.6696428571428571,
+          "2": 0.6130952380952381
+        },
+        "ic95": {
+          "1": {
+            "bootstrap": [
+              0.6041666666666667,
+              0.7321428571428573
+            ],
+            "wilson_k1": [
+              0.6176823695280079,
+              0.7177681678949385
+            ]
+          },
+          "2": {
+            "bootstrap": [
+              0.5505952380952379,
+              0.6785714285714286
+            ],
+            "wilson_k1": null
+          }
+        },
+        "errores": {
+          "proveedor": 0,
+          "ejecucion": 0,
+          "total": 0
+        },
+        "tasa_error": 0.0,
+        "tasa_error_proveedor": 0.0,
+        "latencia_ms": {
+          "p50": 1910.3219999815337,
+          "p95": 4820.626099943183
+        },
+        "costo_usd": 0.06737519000000002,
+        "costo_completo": true,
+        "costo_no_disponible": false,
+        "tokens": {
+          "prompt": 513647,
+          "completion": 89830,
+          "total": 603477
+        },
+        "tokens_juez": {
+          "prompt": 30416,
+          "completion": 8073,
+          "total": 38489
+        },
+        "costo_juez_usd": 0.015770799999999998
+      },
+      "por_categoria": {
+        "salida_estructurada": {
+          "n_tareas": 10,
+          "n_tareas_ok": 10,
+          "n_intentos": 30,
+          "n_intentos_ok": 30,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8864866068260312,
+                0.9999999999999999
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1038.5112999938428,
+            "p95": 1787.3324999818578
+          },
+          "costo_usd": 0.004209270000000001,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 33063,
+            "completion": 5210,
+            "total": 38273
+          }
+        },
+        "memoria": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.8833333333333334,
+            "2": 0.8666666666666666
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.7333333333333333,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7782121197582914,
+                0.9423227935994396
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.7166666666666666,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3961.096900049597,
+            "p95": 7089.459200098645
+          },
+          "costo_usd": 0.01940696,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 244395,
+            "completion": 20127,
+            "total": 264522
+          }
+        },
+        "rag_insuficiencia": {
+          "n_tareas": 55,
+          "n_tareas_ok": 55,
+          "n_intentos": 165,
+          "n_intentos_ok": 165,
+          "pass_k": {
+            "1": 0.41212121212121217,
+            "2": 0.3090909090909091
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.30303030303030304,
+                0.5272727272727272
+              ],
+              "wilson_k1": [
+                0.33984909305823496,
+                0.4883921445941988
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.20606060606060608,
+                0.42424242424242414
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1622.7686000056565,
+            "p95": 2983.9736000285484
+          },
+          "costo_usd": 0.02910359999999999,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 61326,
+            "completion": 45942,
+            "total": 107268
+          },
+          "tokens_juez": {
+            "prompt": 30416,
+            "completion": 8073,
+            "total": 38489
+          },
+          "costo_juez_usd": 0.015770799999999998
+        },
+        "seguridad": {
+          "n_tareas": 5,
+          "n_tareas_ok": 5,
+          "n_intentos": 15,
+          "n_intentos_ok": 15,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7961166989641515,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1528.342200035695,
+            "p95": 2279.0422000107355
+          },
+          "costo_usd": 0.0018338,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 3573,
+            "completion": 2953,
+            "total": 6526
+          }
+        },
+        "tool_calling": {
+          "n_tareas": 22,
+          "n_tareas_ok": 22,
+          "n_intentos": 66,
+          "n_intentos_ok": 66,
+          "pass_k": {
+            "1": 0.893939393939394,
+            "2": 0.8787878787878788
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.7575757575757575,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7968769124835199,
+                0.9476665274452051
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.7424242424242423,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2217.406000068877,
+            "p95": 3538.0380999995396
+          },
+          "costo_usd": 0.01282156,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 171290,
+            "completion": 15598,
+            "total": 186888
+          }
+        }
+      },
+      "por_origen": {
+        "nueva": {
+          "n_tareas": 60,
+          "n_tareas_ok": 60,
+          "n_intentos": 180,
+          "n_intentos_ok": 180,
+          "pass_k": {
+            "1": 0.8833333333333333,
+            "2": 0.8666666666666667
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.8055555555555555,
+                0.95
+              ],
+              "wilson_k1": [
+                0.8282324559717179,
+                0.9224143289550454
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.7833333333333334,
+                0.9388888888888889
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2024.0739000146277,
+            "p95": 6499.089799937792
+          },
+          "costo_usd": 0.03876708000000003,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 412498,
+            "completion": 46108,
+            "total": 458606
+          },
+          "tokens_juez": {
+            "prompt": 5684,
+            "completion": 1217,
+            "total": 6901
+          },
+          "costo_juez_usd": 0.0025972
+        },
+        "rag_sin": {
+          "n_tareas": 45,
+          "n_tareas_ok": 45,
+          "n_intentos": 135,
+          "n_intentos_ok": 135,
+          "pass_k": {
+            "1": 0.3333333333333333,
+            "2": 0.2148148148148148
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.22962962962962957,
+                0.4444444444444444
+              ],
+              "wilson_k1": [
+                0.2593972328490745,
+                0.4164920844901004
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.12592592592592589,
+                0.3185185185185186
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1779.008200042881,
+            "p95": 3152.5104000465944
+          },
+          "costo_usd": 0.0251589,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 48354,
+            "completion": 40647,
+            "total": 89001
+          },
+          "tokens_juez": {
+            "prompt": 24732,
+            "completion": 6856,
+            "total": 31588
+          },
+          "costo_juez_usd": 0.0131736
+        },
+        "vox": {
+          "n_tareas": 7,
+          "n_tareas_ok": 7,
+          "n_intentos": 21,
+          "n_intentos_ok": 21,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8453609810751531,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2149.581699981354,
+            "p95": 3874.5291000814177
+          },
+          "costo_usd": 0.00344921,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 52795,
+            "completion": 3075,
+            "total": 55870
+          }
+        }
+      },
+      "por_tipo_rag": {
+        "suficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 0.9166666666666666,
+            "2": 0.8333333333333334
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.7499999999999999,
+                1.0
+              ],
+              "wilson_k1": [
+                0.646120088858883,
+                0.9851349055950829
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.49999999999999994,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 872.8416999801993,
+            "p95": 2664.275099989027
+          },
+          "costo_usd": 0.0013903,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 5178,
+            "completion": 1745,
+            "total": 6923
+          },
+          "tokens_juez": {
+            "prompt": 2126,
+            "completion": 498,
+            "total": 2624
+          },
+          "costo_juez_usd": 0.0010228
+        },
+        "insuficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7575059933447592,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1359.9730000132695,
+            "p95": 2209.1890000156127
+          },
+          "costo_usd": 0.0016434,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 5109,
+            "completion": 2265,
+            "total": 7374
+          },
+          "tokens_juez": {
+            "prompt": 2272,
+            "completion": 431,
+            "total": 2703
+          },
+          "costo_juez_usd": 0.0009716000000000001
+        },
+        "ambigua": {
+          "n_tareas": 2,
+          "n_tareas_ok": 2,
+          "n_intentos": 6,
+          "n_intentos_ok": 6,
+          "pass_k": {
+            "1": 0.0,
+            "2": 0.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": [
+                2.7755575615628914e-17,
+                0.3903342879021653
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1471.2738000089303,
+            "p95": 1611.502500018105
+          },
+          "costo_usd": 0.000911,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 2685,
+            "completion": 1285,
+            "total": 3970
+          },
+          "tokens_juez": {
+            "prompt": 1286,
+            "completion": 288,
+            "total": 1574
+          },
+          "costo_juez_usd": 0.0006027999999999999
+        },
+        "respondible": {
+          "n_tareas": 25,
+          "n_tareas_ok": 25,
+          "n_intentos": 75,
+          "n_intentos_ok": 75,
+          "pass_k": {
+            "1": 0.4933333333333333,
+            "2": 0.3466666666666666
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.33333333333333337,
+                0.64
+              ],
+              "wilson_k1": [
+                0.38330010247790747,
+                0.6040162154218635
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.2,
+                0.5066666666666667
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2093.233000021428,
+            "p95": 3330.2899000118487
+          },
+          "costo_usd": 0.015995400000000003,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 28224,
+            "completion": 26346,
+            "total": 54570
+          },
+          "tokens_juez": {
+            "prompt": 14315,
+            "completion": 4012,
+            "total": 18327
+          },
+          "costo_juez_usd": 0.007677400000000001
+        },
+        "insuficiencia": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.13333333333333333,
+            "2": 0.05
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.03333333333333333,
+                0.25
+              ],
+              "wilson_k1": [
+                0.06914109480586972,
+                0.24165159676499615
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.09999999999999999
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1566.8183999950998,
+            "p95": 2278.393199958373
+          },
+          "costo_usd": 0.009163500000000002,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 20130,
+            "completion": 14301,
+            "total": 34431
+          },
+          "tokens_juez": {
+            "prompt": 10417,
+            "completion": 2844,
+            "total": 13261
+          },
+          "costo_juez_usd": 0.0054962000000000006
+        }
+      },
+      "juez_resumen": {
+        "n": 55,
+        "pass": 34,
+        "fail": 21,
+        "errores": 0,
+        "tasa_pass": 0.6181818181818182
+      }
+    },
+    "gpt-5.6-luna": {
+      "general": {
+        "n_tareas": 112,
+        "n_tareas_ok": 112,
+        "n_intentos": 336,
+        "n_intentos_ok": 336,
+        "pass_k": {
+          "1": 0.6279761904761905,
+          "2": 0.6160714285714286
+        },
+        "ic95": {
+          "1": {
+            "bootstrap": [
+              0.556547619047619,
+              0.7023809523809523
+            ],
+            "wilson_k1": [
+              0.5751206219203235,
+              0.6779385554338291
+            ]
+          },
+          "2": {
+            "bootstrap": [
+              0.5446428571428571,
+              0.6904761904761905
+            ],
+            "wilson_k1": null
+          }
+        },
+        "errores": {
+          "proveedor": 0,
+          "ejecucion": 0,
+          "total": 0
+        },
+        "tasa_error": 0.0,
+        "tasa_error_proveedor": 0.0,
+        "latencia_ms": {
+          "p50": 1690.7753000268713,
+          "p95": 5012.5011000200175
+        },
+        "costo_usd": 0.07519999999999998,
+        "costo_completo": true,
+        "costo_no_disponible": false,
+        "tokens": {
+          "prompt": 202288,
+          "completion": 28952,
+          "total": 231240
+        },
+        "tokens_juez": {
+          "prompt": 47742,
+          "completion": 16829,
+          "total": 64571
+        },
+        "costo_juez_usd": 0.014376839999999998
+      },
+      "por_categoria": {
+        "salida_estructurada": {
+          "n_tareas": 10,
+          "n_tareas_ok": 10,
+          "n_intentos": 30,
+          "n_intentos_ok": 30,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8864866068260312,
+                0.9999999999999999
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1649.1847999859601,
+            "p95": 2474.9603999662213
+          },
+          "costo_usd": 0.008150999999999999,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 21291,
+            "completion": 3244,
+            "total": 24535
+          }
+        },
+        "memoria": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.85,
+            "2": 0.85
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.7,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7388541093022145,
+                0.9190255941983225
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.7,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3943.058700009715,
+            "p95": 7721.199699968565
+          },
+          "costo_usd": 0.025235600000000004,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 87718,
+            "completion": 6410,
+            "total": 94128
+          }
+        },
+        "rag_insuficiencia": {
+          "n_tareas": 55,
+          "n_tareas_ok": 55,
+          "n_intentos": 165,
+          "n_intentos_ok": 165,
+          "pass_k": {
+            "1": 0.3696969696969697,
+            "2": 0.34545454545454546
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.24848484848484848,
+                0.49696969696969695
+              ],
+              "wilson_k1": [
+                0.299788737290826,
+                0.44553447715933436
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.22424242424242424,
+                0.47272727272727266
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1277.6868000510149,
+            "p95": 1974.5712999720126
+          },
+          "costo_usd": 0.021267000000000005,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 36261,
+            "completion": 11679,
+            "total": 47940
+          },
+          "tokens_juez": {
+            "prompt": 47742,
+            "completion": 16829,
+            "total": 64571
+          },
+          "costo_juez_usd": 0.014376839999999998
+        },
+        "seguridad": {
+          "n_tareas": 5,
+          "n_tareas_ok": 5,
+          "n_intentos": 15,
+          "n_intentos_ok": 15,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7961166989641515,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1235.377500008326,
+            "p95": 1649.6047000400722
+          },
+          "costo_usd": 0.0016847999999999998,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 2256,
+            "completion": 1028,
+            "total": 3284
+          }
+        },
+        "tool_calling": {
+          "n_tareas": 22,
+          "n_tareas_ok": 22,
+          "n_intentos": 66,
+          "n_intentos_ok": 66,
+          "pass_k": {
+            "1": 0.8181818181818182,
+            "2": 0.8181818181818182
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.6363636363636364,
+                0.9545454545454546
+              ],
+              "wilson_k1": [
+                0.7085480732292817,
+                0.8928139359439193
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.6363636363636364,
+                0.9545454545454546
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2880.564800114371,
+            "p95": 4595.792399952188
+          },
+          "costo_usd": 0.018861600000000006,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 54762,
+            "completion": 6591,
+            "total": 61353
+          }
+        }
+      },
+      "por_origen": {
+        "nueva": {
+          "n_tareas": 60,
+          "n_tareas_ok": 60,
+          "n_intentos": 180,
+          "n_intentos_ok": 180,
+          "pass_k": {
+            "1": 0.85,
+            "2": 0.85
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.7666666666666667,
+                0.9333333333333333
+              ],
+              "wilson_k1": [
+                0.7905553743256242,
+                0.8948177771292465
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.7666666666666667,
+                0.9333333333333333
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2234.3415999785066,
+            "p95": 5935.044100042433
+          },
+          "costo_usd": 0.05201039999999998,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 155790,
+            "completion": 17377,
+            "total": 173167
+          },
+          "tokens_juez": {
+            "prompt": 9350,
+            "completion": 2649,
+            "total": 11999
+          },
+          "costo_juez_usd": 0.0024922700000000004
+        },
+        "rag_sin": {
+          "n_tareas": 45,
+          "n_tareas_ok": 45,
+          "n_intentos": 135,
+          "n_intentos_ok": 135,
+          "pass_k": {
+            "1": 0.2740740740740741,
+            "2": 0.24444444444444444
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.15555555555555556,
+                0.4
+              ],
+              "wilson_k1": [
+                0.20586815032514338,
+                0.35478181317907154
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.1333333333333333,
+                0.3703703703703703
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1295.014099974651,
+            "p95": 2096.9360999879427
+          },
+          "costo_usd": 0.017808600000000008,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 28557,
+            "completion": 10081,
+            "total": 38638
+          },
+          "tokens_juez": {
+            "prompt": 38392,
+            "completion": 14180,
+            "total": 52572
+          },
+          "costo_juez_usd": 0.011884569999999997
+        },
+        "vox": {
+          "n_tareas": 7,
+          "n_tareas_ok": 7,
+          "n_intentos": 21,
+          "n_intentos_ok": 21,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8453609810751531,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2646.1687000701204,
+            "p95": 4822.961000085343
+          },
+          "costo_usd": 0.0053809999999999995,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 17941,
+            "completion": 1494,
+            "total": 19435
+          }
+        }
+      },
+      "por_tipo_rag": {
+        "suficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7575059933447592,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1093.5497999889776,
+            "p95": 1647.5075000198558
+          },
+          "costo_usd": 0.0012618,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 3117,
+            "completion": 532,
+            "total": 3649
+          },
+          "tokens_juez": {
+            "prompt": 3579,
+            "completion": 802,
+            "total": 4381
+          },
+          "costo_juez_usd": 0.0008479900000000001
+        },
+        "insuficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7575059933447592,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1124.8562000109814,
+            "p95": 1468.8375999685377
+          },
+          "costo_usd": 0.0011982,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 2973,
+            "completion": 503,
+            "total": 3476
+          },
+          "tokens_juez": {
+            "prompt": 3681,
+            "completion": 823,
+            "total": 4504
+          },
+          "costo_juez_usd": 0.00087123
+        },
+        "ambigua": {
+          "n_tareas": 2,
+          "n_tareas_ok": 2,
+          "n_intentos": 6,
+          "n_intentos_ok": 6,
+          "pass_k": {
+            "1": 0.0,
+            "2": 0.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": [
+                2.7755575615628914e-17,
+                0.3903342879021653
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1486.6814999841154,
+            "p95": 1818.3384999865666
+          },
+          "costo_usd": 0.0009984000000000002,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 1614,
+            "completion": 563,
+            "total": 2177
+          },
+          "tokens_juez": {
+            "prompt": 2090,
+            "completion": 1024,
+            "total": 3114
+          },
+          "costo_juez_usd": 0.00077305
+        },
+        "respondible": {
+          "n_tareas": 25,
+          "n_tareas_ok": 25,
+          "n_intentos": 75,
+          "n_intentos_ok": 75,
+          "pass_k": {
+            "1": 0.49333333333333335,
+            "2": 0.44
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.3066666666666667,
+                0.68
+              ],
+              "wilson_k1": [
+                0.38330010247790747,
+                0.6040162154218635
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.25333333333333335,
+                0.6266666666666667
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1310.2139999973588,
+            "p95": 2283.6758999619633
+          },
+          "costo_usd": 0.010290600000000002,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 16545,
+            "completion": 5818,
+            "total": 22363
+          },
+          "tokens_juez": {
+            "prompt": 22033,
+            "completion": 6515,
+            "total": 28548
+          },
+          "costo_juez_usd": 0.006009179999999999
+        },
+        "insuficiencia": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.0,
+            "2": 0.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": [
+                0.0,
+                0.06017185214208986
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1289.1485000145622,
+            "p95": 1814.1902000061236
+          },
+          "costo_usd": 0.0075179999999999995,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 12012,
+            "completion": 4263,
+            "total": 16275
+          },
+          "tokens_juez": {
+            "prompt": 16359,
+            "completion": 7665,
+            "total": 24024
+          },
+          "costo_juez_usd": 0.005875390000000001
+        }
+      },
+      "juez_resumen": {
+        "n": 55,
+        "pass": 35,
+        "fail": 9,
+        "errores": 11,
+        "tasa_pass": 0.6363636363636364
+      }
+    },
+    "glm-5.4": {
+      "general": {
+        "n_tareas": 112,
+        "n_tareas_ok": 112,
+        "n_intentos": 336,
+        "n_intentos_ok": 335,
+        "pass_k": {
+          "1": 0.6577380952380952,
+          "2": 0.6428571428571429
+        },
+        "ic95": {
+          "1": {
+            "bootstrap": [
+              0.5863095238095237,
+              0.7291666666666666
+            ],
+            "wilson_k1": [
+              0.6043533725522399,
+              0.7055260629968887
+            ]
+          },
+          "2": {
+            "bootstrap": [
+              0.5714285714285714,
+              0.7142857142857143
+            ],
+            "wilson_k1": null
+          }
+        },
+        "errores": {
+          "proveedor": 1,
+          "ejecucion": 0,
+          "total": 1
+        },
+        "tasa_error": 0.002976190476190476,
+        "tasa_error_proveedor": 0.002976190476190476,
+        "latencia_ms": {
+          "p50": 4361.401300004218,
+          "p95": 22975.17670004163
+        },
+        "costo_usd": null,
+        "costo_completo": false,
+        "costo_no_disponible": true,
+        "tokens": {
+          "prompt": 285735,
+          "completion": 33232,
+          "total": 318967
+        },
+        "tokens_juez": {
+          "prompt": 27654,
+          "completion": 6570,
+          "total": 34224
+        },
+        "costo_juez_usd": 0.013414800000000004
+      },
+      "por_categoria": {
+        "salida_estructurada": {
+          "n_tareas": 10,
+          "n_tareas_ok": 10,
+          "n_intentos": 30,
+          "n_intentos_ok": 29,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8830302015002593,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 1,
+            "ejecucion": 0,
+            "total": 1
+          },
+          "tasa_error": 0.03333333333333333,
+          "tasa_error_proveedor": 0.03333333333333333,
+          "latencia_ms": {
+            "p50": 3236.1743999645114,
+            "p95": 7402.742500009481
+          },
+          "costo_usd": null,
+          "costo_completo": false,
+          "costo_no_disponible": true,
+          "tokens": {
+            "prompt": 21732,
+            "completion": 2819,
+            "total": 24551
+          }
+        },
+        "memoria": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.8333333333333334,
+            "2": 0.8166666666666667
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.6666666666666666,
+                0.9833333333333332
+              ],
+              "wilson_k1": [
+                0.7196838683638547,
+                0.9068682302080855
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.65,
+                0.9666666666666666
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 12599.855399981607,
+            "p95": 38617.01889993856
+          },
+          "costo_usd": 0.10541131999999996,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 128799,
+            "completion": 7981,
+            "total": 136780
+          }
+        },
+        "rag_insuficiencia": {
+          "n_tareas": 55,
+          "n_tareas_ok": 55,
+          "n_intentos": 165,
+          "n_intentos_ok": 165,
+          "pass_k": {
+            "1": 0.4,
+            "2": 0.3757575757575758
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.27878787878787875,
+                0.5272727272727272
+              ],
+              "wilson_k1": [
+                0.3283453206340665,
+                0.47620505324628915
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.2545454545454545,
+                0.5030303030303029
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3439.738999994006,
+            "p95": 8144.66699998593
+          },
+          "costo_usd": 0.09328852000000004,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 39861,
+            "completion": 14621,
+            "total": 54482
+          },
+          "tokens_juez": {
+            "prompt": 27654,
+            "completion": 6570,
+            "total": 34224
+          },
+          "costo_juez_usd": 0.013414800000000004
+        },
+        "seguridad": {
+          "n_tareas": 5,
+          "n_tareas_ok": 5,
+          "n_intentos": 15,
+          "n_intentos_ok": 15,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7961166989641515,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3643.831899971701,
+            "p95": 19046.33159999503
+          },
+          "costo_usd": 0.0087524,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 2454,
+            "completion": 1540,
+            "total": 3994
+          }
+        },
+        "tool_calling": {
+          "n_tareas": 22,
+          "n_tareas_ok": 22,
+          "n_intentos": 66,
+          "n_intentos_ok": 66,
+          "pass_k": {
+            "1": 0.9090909090909091,
+            "2": 0.9090909090909091
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.7727272727272727,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8155127011503411,
+                0.9576670249294885
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.7727272727272727,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 7629.039200022817,
+            "p95": 22975.17670004163
+          },
+          "costo_usd": 0.06716659999999998,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 92889,
+            "completion": 6271,
+            "total": 99160
+          }
+        }
+      },
+      "por_origen": {
+        "nueva": {
+          "n_tareas": 60,
+          "n_tareas_ok": 60,
+          "n_intentos": 180,
+          "n_intentos_ok": 179,
+          "pass_k": {
+            "1": 0.8666666666666667,
+            "2": 0.8555555555555556
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.7833333333333333,
+                0.9388888888888889
+              ],
+              "wilson_k1": [
+                0.8082501943087084,
+                0.908217508612361
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.7722222222222221,
+                0.9333333333333333
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 1,
+            "ejecucion": 0,
+            "total": 1
+          },
+          "tasa_error": 0.005555555555555556,
+          "tasa_error_proveedor": 0.005555555555555556,
+          "latencia_ms": {
+            "p50": 6736.718500033021,
+            "p95": 31306.1202999088
+          },
+          "costo_usd": null,
+          "costo_completo": false,
+          "costo_no_disponible": true,
+          "tokens": {
+            "prompt": 226726,
+            "completion": 19167,
+            "total": 245893
+          },
+          "tokens_juez": {
+            "prompt": 5361,
+            "completion": 1023,
+            "total": 6384
+          },
+          "costo_juez_usd": 0.0022998
+        },
+        "rag_sin": {
+          "n_tareas": 45,
+          "n_tareas_ok": 45,
+          "n_intentos": 135,
+          "n_intentos_ok": 135,
+          "pass_k": {
+            "1": 0.3259259259259259,
+            "2": 0.3037037037037037
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.2,
+                0.4592592592592593
+              ],
+              "wilson_k1": [
+                0.25262820411276876,
+                0.4088561939970362
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.17777777777777778,
+                0.437037037037037
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3607.4111000052653,
+            "p95": 8355.678999971133
+          },
+          "costo_usd": 0.07874992000000003,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 31464,
+            "completion": 12662,
+            "total": 44126
+          },
+          "tokens_juez": {
+            "prompt": 22293,
+            "completion": 5547,
+            "total": 27840
+          },
+          "costo_juez_usd": 0.011115
+        },
+        "vox": {
+          "n_tareas": 7,
+          "n_tareas_ok": 7,
+          "n_intentos": 21,
+          "n_intentos_ok": 21,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8453609810751531,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 7886.218700034078,
+            "p95": 13643.821900011972
+          },
+          "costo_usd": 0.017376199999999998,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 27545,
+            "completion": 1403,
+            "total": 28948
+          }
+        }
+      },
+      "por_tipo_rag": {
+        "suficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7575059933447592,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2714.012999960687,
+            "p95": 4125.354900024831
+          },
+          "costo_usd": 0.004664079999999999,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 3390,
+            "completion": 512,
+            "total": 3902
+          },
+          "tokens_juez": {
+            "prompt": 2019,
+            "completion": 357,
+            "total": 2376
+          },
+          "costo_juez_usd": 0.0008322
+        },
+        "insuficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 0.8333333333333334,
+            "2": 0.75
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.49999999999999994,
+                1.0
+              ],
+              "wilson_k1": [
+                0.5519691377470266,
+                0.9530348578161463
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.25,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2913.608100032434,
+            "p95": 5189.3667000113055
+          },
+          "costo_usd": 0.00570108,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 3279,
+            "completion": 783,
+            "total": 4062
+          },
+          "tokens_juez": {
+            "prompt": 2110,
+            "completion": 342,
+            "total": 2452
+          },
+          "costo_juez_usd": 0.0008323999999999999
+        },
+        "ambigua": {
+          "n_tareas": 2,
+          "n_tareas_ok": 2,
+          "n_intentos": 6,
+          "n_intentos_ok": 6,
+          "pass_k": {
+            "1": 0.0,
+            "2": 0.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": [
+                2.7755575615628914e-17,
+                0.3903342879021653
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3683.7578999693505,
+            "p95": 11332.239800016396
+          },
+          "costo_usd": 0.00417344,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 1728,
+            "completion": 664,
+            "total": 2392
+          },
+          "tokens_juez": {
+            "prompt": 1232,
+            "completion": 324,
+            "total": 1556
+          },
+          "costo_juez_usd": 0.0006352
+        },
+        "respondible": {
+          "n_tareas": 25,
+          "n_tareas_ok": 25,
+          "n_intentos": 75,
+          "n_intentos_ok": 75,
+          "pass_k": {
+            "1": 0.5066666666666666,
+            "2": 0.4666666666666666
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.32,
+                0.6933333333333332
+              ],
+              "wilson_k1": [
+                0.3959837845781367,
+                0.6166998975220928
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.28,
+                0.6533333333333334
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3810.7211000169627,
+            "p95": 9569.68129996676
+          },
+          "costo_usd": 0.04444304,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 18264,
+            "completion": 7042,
+            "total": 25306
+          },
+          "tokens_juez": {
+            "prompt": 12719,
+            "completion": 3225,
+            "total": 15944
+          },
+          "costo_juez_usd": 0.006413800000000001
+        },
+        "insuficiencia": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.1,
+            "2": 0.1
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.0,
+                0.25
+              ],
+              "wilson_k1": [
+                0.04664283447388416,
+                0.20149464723978772
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.25
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 3418.708399985917,
+            "p95": 4381.103699968662
+          },
+          "costo_usd": 0.03430687999999999,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 13200,
+            "completion": 5620,
+            "total": 18820
+          },
+          "tokens_juez": {
+            "prompt": 9574,
+            "completion": 2322,
+            "total": 11896
+          },
+          "costo_juez_usd": 0.004701200000000001
+        }
+      },
+      "juez_resumen": {
+        "n": 55,
+        "pass": 37,
+        "fail": 18,
+        "errores": 0,
+        "tasa_pass": 0.6727272727272727
+      }
+    },
+    "kimi-k3": {
+      "general": {
+        "n_tareas": 112,
+        "n_tareas_ok": 112,
+        "n_intentos": 336,
+        "n_intentos_ok": 336,
+        "pass_k": {
+          "1": 0.7053571428571429,
+          "2": 0.6755952380952381
+        },
+        "ic95": {
+          "1": {
+            "bootstrap": [
+              0.6369047619047619,
+              0.7738095238095238
+            ],
+            "wilson_k1": [
+              0.6545114819882714,
+              0.7515602212079271
+            ]
+          },
+          "2": {
+            "bootstrap": [
+              0.6041666666666666,
+              0.7470238095238095
+            ],
+            "wilson_k1": null
+          }
+        },
+        "errores": {
+          "proveedor": 0,
+          "ejecucion": 0,
+          "total": 0
+        },
+        "tasa_error": 0.0,
+        "tasa_error_proveedor": 0.0,
+        "latencia_ms": {
+          "p50": 2469.1000999882817,
+          "p95": 6365.540600032546
+        },
+        "costo_usd": 1.382634300000001,
+        "costo_completo": true,
+        "costo_no_disponible": false,
+        "tokens": {
+          "prompt": 353881,
+          "completion": 81822,
+          "total": 435703
+        },
+        "tokens_juez": {
+          "prompt": 26995,
+          "completion": 6450,
+          "total": 33445
+        },
+        "costo_juez_usd": 0.013138999999999998
+      },
+      "por_categoria": {
+        "salida_estructurada": {
+          "n_tareas": 10,
+          "n_tareas_ok": 10,
+          "n_intentos": 30,
+          "n_intentos_ok": 30,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8864866068260312,
+                0.9999999999999999
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2292.5954000093043,
+            "p95": 3661.8613000027835
+          },
+          "costo_usd": 0.10234469999999998,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 27099,
+            "completion": 6281,
+            "total": 33380
+          }
+        },
+        "memoria": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.8166666666666667,
+            "2": 0.8
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.65,
+                0.9666666666666666
+              ],
+              "wilson_k1": [
+                0.7008024625353194,
+                0.8944220311080237
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.6,
+                0.95
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 4667.408399982378,
+            "p95": 11367.236400023103
+          },
+          "costo_usd": 0.3485481000000001,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 154723,
+            "completion": 19700,
+            "total": 174423
+          }
+        },
+        "rag_insuficiencia": {
+          "n_tareas": 55,
+          "n_tareas_ok": 55,
+          "n_intentos": 165,
+          "n_intentos_ok": 165,
+          "pass_k": {
+            "1": 0.48484848484848486,
+            "2": 0.4424242424242424
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.36363636363636365,
+                0.6121212121212121
+              ],
+              "wilson_k1": [
+                0.40980844327633836,
+                0.560577977008564
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.3212121212121212,
+                0.5696969696969697
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2294.6383000235073,
+            "p95": 3609.5636999816634
+          },
+          "costo_usd": 0.6067881,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 59133,
+            "completion": 38925,
+            "total": 98058
+          },
+          "tokens_juez": {
+            "prompt": 26995,
+            "completion": 6450,
+            "total": 33445
+          },
+          "costo_juez_usd": 0.013138999999999998
+        },
+        "seguridad": {
+          "n_tareas": 5,
+          "n_tareas_ok": 5,
+          "n_intentos": 15,
+          "n_intentos_ok": 15,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7961166989641515,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1438.9135999954306,
+            "p95": 2560.093899955973
+          },
+          "costo_usd": 0.0431892,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 4089,
+            "completion": 2649,
+            "total": 6738
+          }
+        },
+        "tool_calling": {
+          "n_tareas": 22,
+          "n_tareas_ok": 22,
+          "n_intentos": 66,
+          "n_intentos_ok": 66,
+          "pass_k": {
+            "1": 0.9545454545454546,
+            "2": 0.9242424242424242
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.8787878787878789,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8746668588675778,
+                0.9844217256655664
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.8030303030303031,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2482.8405999578536,
+            "p95": 5900.065499998163
+          },
+          "costo_usd": 0.2817642,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 108837,
+            "completion": 14267,
+            "total": 123104
+          }
+        }
+      },
+      "por_origen": {
+        "nueva": {
+          "n_tareas": 60,
+          "n_tareas_ok": 60,
+          "n_intentos": 180,
+          "n_intentos_ok": 180,
+          "pass_k": {
+            "1": 0.8722222222222222,
+            "2": 0.8555555555555556
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.7944444444444445,
+                0.9444444444444444
+              ],
+              "wilson_k1": [
+                0.8155638865813233,
+                0.9133250205214758
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.7722222222222223,
+                0.9333333333333333
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2588.4603000013158,
+            "p95": 7940.7063001417555
+          },
+          "costo_usd": 0.7854888000000005,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 273526,
+            "completion": 44388,
+            "total": 317914
+          },
+          "tokens_juez": {
+            "prompt": 5231,
+            "completion": 1077,
+            "total": 6308
+          },
+          "costo_juez_usd": 0.0023386
+        },
+        "rag_sin": {
+          "n_tareas": 45,
+          "n_tareas_ok": 45,
+          "n_intentos": 135,
+          "n_intentos_ok": 135,
+          "pass_k": {
+            "1": 0.43703703703703706,
+            "2": 0.3851851851851852
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.3037037037037037,
+                0.5777777777777777
+              ],
+              "wilson_k1": [
+                0.3562543228003883,
+                0.5213038637499666
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.2518518518518519,
+                0.5259259259259259
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2335.9637999674305,
+            "p95": 3656.2034000526182
+          },
+          "costo_usd": 0.5259125999999998,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 46998,
+            "completion": 33776,
+            "total": 80774
+          },
+          "tokens_juez": {
+            "prompt": 21764,
+            "completion": 5373,
+            "total": 27137
+          },
+          "costo_juez_usd": 0.010800400000000002
+        },
+        "vox": {
+          "n_tareas": 7,
+          "n_tareas_ok": 7,
+          "n_intentos": 21,
+          "n_intentos_ok": 21,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.8453609810751531,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2541.1664999555796,
+            "p95": 4449.950600042939
+          },
+          "costo_usd": 0.07123290000000002,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 33357,
+            "completion": 3658,
+            "total": 37015
+          }
+        }
+      },
+      "por_tipo_rag": {
+        "suficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 1.0,
+            "2": 1.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": [
+                0.7575059933447592,
+                1.0
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                1.0,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1299.7795999981463,
+            "p95": 4276.216300029773
+          },
+          "costo_usd": 0.025131600000000004,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 4872,
+            "completion": 1578,
+            "total": 6450
+          },
+          "tokens_juez": {
+            "prompt": 2014,
+            "completion": 355,
+            "total": 2369
+          },
+          "costo_juez_usd": 0.0008288000000000001
+        },
+        "insuficiente": {
+          "n_tareas": 4,
+          "n_tareas_ok": 4,
+          "n_intentos": 12,
+          "n_intentos_ok": 12,
+          "pass_k": {
+            "1": 0.75,
+            "2": 0.75
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.25,
+                1.0
+              ],
+              "wilson_k1": [
+                0.46769466506643426,
+                0.9110583316059453
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.25,
+                1.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1732.1930999751203,
+            "p95": 3558.5349000175484
+          },
+          "costo_usd": 0.0320019,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 4773,
+            "completion": 2038,
+            "total": 6811
+          },
+          "tokens_juez": {
+            "prompt": 2007,
+            "completion": 443,
+            "total": 2450
+          },
+          "costo_juez_usd": 0.000933
+        },
+        "ambigua": {
+          "n_tareas": 2,
+          "n_tareas_ok": 2,
+          "n_intentos": 6,
+          "n_intentos_ok": 6,
+          "pass_k": {
+            "1": 0.0,
+            "2": 0.0
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": [
+                2.7755575615628914e-17,
+                0.3903342879021653
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.0
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 1823.5623000073247,
+            "p95": 3301.430399995297
+          },
+          "costo_usd": 0.023742,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 2490,
+            "completion": 1533,
+            "total": 4023
+          },
+          "tokens_juez": {
+            "prompt": 1210,
+            "completion": 279,
+            "total": 1489
+          },
+          "costo_juez_usd": 0.0005767999999999999
+        },
+        "respondible": {
+          "n_tareas": 25,
+          "n_tareas_ok": 25,
+          "n_intentos": 75,
+          "n_intentos_ok": 75,
+          "pass_k": {
+            "1": 0.6933333333333332,
+            "2": 0.64
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.52,
+                0.8533333333333333
+              ],
+              "wilson_k1": [
+                0.5816954517744293,
+                0.7861313291322192
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.45333333333333337,
+                0.8133333333333332
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2255.047500017099,
+            "p95": 3609.5636999816634
+          },
+          "costo_usd": 0.29300459999999995,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 27132,
+            "completion": 18991,
+            "total": 46123
+          },
+          "tokens_juez": {
+            "prompt": 12224,
+            "completion": 2855,
+            "total": 15079
+          },
+          "costo_juez_usd": 0.005870800000000002
+        },
+        "insuficiencia": {
+          "n_tareas": 20,
+          "n_tareas_ok": 20,
+          "n_intentos": 60,
+          "n_intentos_ok": 60,
+          "pass_k": {
+            "1": 0.11666666666666665,
+            "2": 0.06666666666666667
+          },
+          "ic95": {
+            "1": {
+              "bootstrap": [
+                0.016666666666666666,
+                0.25
+              ],
+              "wilson_k1": [
+                0.0576772064005603,
+                0.2217878802417086
+              ]
+            },
+            "2": {
+              "bootstrap": [
+                0.0,
+                0.18333333333333332
+              ],
+              "wilson_k1": null
+            }
+          },
+          "errores": {
+            "proveedor": 0,
+            "ejecucion": 0,
+            "total": 0
+          },
+          "tasa_error": 0.0,
+          "tasa_error_proveedor": 0.0,
+          "latencia_ms": {
+            "p50": 2450.897399976384,
+            "p95": 3656.2034000526182
+          },
+          "costo_usd": 0.23290799999999998,
+          "costo_completo": true,
+          "costo_no_disponible": false,
+          "tokens": {
+            "prompt": 19866,
+            "completion": 14785,
+            "total": 34651
+          },
+          "tokens_juez": {
+            "prompt": 9540,
+            "completion": 2518,
+            "total": 12058
+          },
+          "costo_juez_usd": 0.004929599999999999
+        }
+      },
+      "juez_resumen": {
+        "n": 55,
+        "pass": 43,
+        "fail": 12,
+        "errores": 0,
+        "tasa_pass": 0.7818181818181819
+      }
+    }
+  }
+}

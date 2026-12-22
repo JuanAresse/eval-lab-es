@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "fecha_congelamiento": "2026-12-21",
+  "commit": "711fe8b",
+  "sha256_banco": "5f0ce34cfdc7c3e055f5abb6add79ea6ce3ce035eeb84abd3833c0425be2df0c",
+  "sha256_schema": "c1ce1bf91a7592be0147e147185827fc0a562794c703f2861d85e3afa8f7128b",
+  "n_tareas": 112,
+  "composicion": {
+    "por_categoria": {
+      "tool_calling": 22,
+      "rag_insuficiencia": 55,
+      "memoria": 20,
+      "salida_estructurada": 10,
+      "seguridad": 5
+    },
+    "por_origen": {
+      "nueva": 60,
+      "rag_sin": 45,
+      "vox": 7
+    }
+  },
+  "categorias_opcionales": [
+    "seguridad"
+  ],
+  "normalizacion": "UTF-8, saltos LF",
+  "nota": "Banco v0.1 congelado el 2026-12-21. Composición real (objetivo v0.1, rango 100–150): 60 nuevas + 45 rag_sin + 7 vox = 112 Tareas. Desglose: nuevas (tool_calling 20, rag_insuficiencia 10, memoria 15, salida_estructurada 10, seguridad 5; seguridad básica incluida y opcional); rag_sin (25 respondibles v2 + 20 insuficiencias v3; confirmación P1, licencia MIT, bancos públicos dev/regresión, sin holdout v4); vox (2 tool calling + 5 memoria; Vox reutilizado con confirmación P2 y licencia MIT). Categorías opcionales: seguridad."
+}

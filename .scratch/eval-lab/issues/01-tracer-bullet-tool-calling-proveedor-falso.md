@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Paquete instalable en Python ≥3.11 con CLI que corre la demo con **Proveedor falso** sin red ni variables de entorno.
 - [ ] Una **Tarea** de tool calling con API simulada se carga, ejecuta y verifica de punta a punta; el **Proveedor falso** consume el guion fijado y es determinista (misma semilla y guion → mismos artefactos).
@@ -12,3 +12,7 @@
 - [ ] Se guardan resultados crudos y traza por **Intento** (pasos, tool calls, veredicto, detalle).
 - [ ] Tests, lint y typecheck en verde (`pytest`, `ruff`, `mypy`); ninguna llamada de red en tests.
 - [ ] README mínimo con el comando de demo (se completa en el ticket 15).
+
+## Comments
+
+**2026-12-22 ? Resuelto.** Implementado y mergeado (commit `d70792b` y merges posteriores): paquete base, Proveedor falso, demo offline y reporte m?nimo; la suite creci? con 02?15 hasta 909+ tests. Verificado con `pytest`, `ruff` y `mypy` en la corrida de cierre.

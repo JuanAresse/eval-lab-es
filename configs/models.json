@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "fecha_catalogo": "2026-12-21",
+  "fuente": {
+    "archivo": "docs/catalogo-opencode-go-2026-12-21.json",
+    "fecha_consulta_utc": "2026-12-21T23:35:00Z",
+    "sha256_modelos_canonico": "2b34f5f3ac53d0cfcdb625802e53b136ed6fd34fd911da1dca9f91791d7c8670",
+    "url": "https://opencode.ai/inference/go/v1/models"
+  },
+  "unidad_precios": "USD por millón de tokens (entrada/salida)",
+  "modelos": [
+    {
+      "nombre": "deepseek-v4.1-flash",
+      "familia": "deepseek-flash",
+      "precio_entrada_por_millon_usd": 0.15,
+      "precio_salida_por_millon_usd": 0.60
+    },
+    {
+      "nombre": "gpt-5.6-luna",
+      "familia": "gpt-luna",
+      "precio_entrada_por_millon_usd": 0.20,
+      "precio_salida_por_millon_usd": 1.20
+    },
+    {
+      "nombre": "claude-haiku-5-5",
+      "familia": "claude-haiku",
+      "precio_entrada_por_millon_usd": 0.10,
+      "precio_salida_por_millon_usd": 0.50
+    },
+    {
+      "nombre": "kimi-k3",
+      "familia": "kimi",
+      "precio_entrada_por_millon_usd": 3.00,
+      "precio_salida_por_millon_usd": 15.00
+    },
+    {
+      "nombre": "glm-5.4",
+      "familia": "glm",
+      "precio_entrada_por_millon_usd": 1.40,
+      "precio_salida_por_millon_usd": 4.40
+    }
+  ]
+}

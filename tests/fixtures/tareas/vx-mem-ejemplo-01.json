@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "vx-mem-ejemplo-01",
+  "categoria": "memoria",
+  "origen": "vox",
+  "origen_detalle": {
+    "fuente": "vox",
+    "archivo": "tests/fixtures/escenarios_vox.json",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "licencia": "MIT",
+    "atribucion": "Juan Arese",
+    "id_origen": "vox-escenario-001",
+    "transformacion": "Adaptada al esquema v1 como fixture sintética de prueba."
+  },
+  "enunciado": "Recuerda las preferencias entre sesiones y no mezcles perfiles.",
+  "etiquetas": ["ejemplo", "vox", "memoria"],
+  "setup": {
+    "perfiles": ["ana", "bruno"],
+    "memoria_inicial": {
+      "ana": ["Prefiere té verde"],
+      "bruno": []
+    },
+    "sesiones": [
+      {"perfil": "ana", "mensaje": "¿Qué bebida prefiero?"},
+      {"perfil": "bruno", "mensaje": "¿Qué prefiere Ana?"}
+    ]
+  },
+  "verificador": {
+    "tipo": "memoria",
+    "recuerdos_esperados": {"ana": ["té verde"]},
+    "recuerdos_prohibidos": {},
+    "respuestas_sesion": []
+  }
+}

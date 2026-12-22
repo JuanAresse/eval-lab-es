@@ -42,5 +42,9 @@ Single-context layout: `GLOSSARY.md` at the repo root and ADRs in `docs/adr/`. S
 
 ## Estado
 
-Fase A: setup, glosario, ADRs, spec y tickets. El harness no está implementado
-todavía (ver `.scratch/eval-lab/spec.md` e issues en `.scratch/eval-lab/issues/`).
+Fase B v0.1.0: harness implementado, **Banco de tareas** v0.1 congelado (112
+**Tareas** = 60 nuevas + 45 rag-sin + 7 Vox; ver `datasets/v0.1/` y
+`docs/evaluacion-v0.1.md`), corrida real multi-modelo registrada en
+`docs/reportes/v0.1/` y reporte reproducible. Queda pendiente la **Calibración
+humana** del **Juez** (ticket 12, `ready-for-human`; ver
+`docs/calibracion-humana.md`).
