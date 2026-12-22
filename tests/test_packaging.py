@@ -53,7 +53,7 @@ def test_pyproject_declara_paquete_dependencias_y_extras_dev() -> None:
 
     extras = proyecto["optional-dependencies"]
     assert "dev" in extras
-    for nombre in ("pytest", "ruff", "mypy"):
+    for nombre in ("pytest", "ruff", "mypy", "types-jsonschema"):
         assert any(dep.startswith(nombre) for dep in extras["dev"]), f"falta extra dev {nombre}"
 
     assert proyecto["scripts"]["eval-lab"] == "eval_lab_es.cli:main"
@@ -157,6 +157,7 @@ def test_ci_workflow_es_yaml_parseable_y_corre_calidad_demo_y_docker() -> None:
     ):
         assert fragmento in texto, f"CI no incluye: {fragmento}"
     assert "OPENCODE_API_KEY" not in texto
+    assert "--no-build" not in texto, "docker compose run no acepta --no-build"
 
     try:
         import yaml

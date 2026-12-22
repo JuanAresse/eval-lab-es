@@ -10,6 +10,7 @@ from eval_lab_es.metrics import (
     bootstrap_pass_k_ci,
     costos_por_modelo_usage,
     linear_percentile,
+    modelos_con_intentos_ok,
     nearest_rank_percentile,
     pass_k_estimator,
     sum_cost,
@@ -243,6 +244,17 @@ def test_sum_usage_list_cost_y_por_modelo() -> None:
     assert sum_usage_list_cost({"a": {"list_cost_usd": True}}) is None
     assert sum_usage_list_cost({"a": {"list_cost_usd": -1.0}}) is None
     assert sum_usage_list_cost({"a": {}}) is None
+    # Con modelos esperados, el usage debe cubrirlos a todos.
+    assert sum_usage_list_cost(usage, ["modelo-a", "modelo-b"]) == pytest.approx(0.75)
+    assert sum_usage_list_cost(usage, ["modelo-a", "modelo-c"]) is None
+    assert modelos_con_intentos_ok(
+        [
+            {"modelo": "modelo-a", "estado": "ok"},
+            {"modelo": "modelo-b", "estado": "error_proveedor"},
+            {"modelo": "modelo-c", "estado": "ok"},
+        ],
+        ["modelo-a", "modelo-b", "modelo-c"],
+    ) == ["modelo-a", "modelo-c"]
     assert costos_por_modelo_usage(usage, ["modelo-a", "modelo-b", "modelo-c"]) == {
         "modelo-a": 0.25,
         "modelo-b": 0.5,

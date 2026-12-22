@@ -77,7 +77,8 @@ La corrida real necesita `OPENCODE_API_KEY` y el banco v0.1 congelado
 `python -X utf8 scripts/ensamblar_banco_v01.py`). El objetivo `make eval` (o
 `python scripts/eval_real.py`) usa `configs/run-v0.1.json` si existe; si no, el
 ejemplo `configs/run-openai-compatible.example.json`. Por defecto corre la
-v0.1 con salida en `docs/reportes/v0.1`, `run_id` `v0.1-20261221` (leído de la
+v0.1 con salida en `runs/repro-v0.1` (ignorado por git; no sobrescribe la
+evidencia publicada en `docs/reportes/v0.1/`), `run_id` `v0.1-20261221` (leído de la
 config) y **sin `--fecha`**: la corrida real registra la fecha UTC real de
 inicio y fin (los tests usan fechas fijas con `--fecha`). Si falta la clave
 imprime `pendiente de clave OpenCode Go` y sale con código distinto de 0
@@ -86,22 +87,29 @@ imprime `pendiente de clave OpenCode Go` y sale con código distinto de 0
 ```bash
 # Con la clave en el entorno (o en .env.local en la raíz del repo o hasta 5 padres):
 make eval
-# Equivalente sin make (mismo default: docs/reportes/v0.1):
+# Equivalente sin make (mismo default: runs/repro-v0.1):
 python scripts/eval_real.py
 # Cambiar la salida o pasar flags extra a `eval-lab run`:
 make eval EVAL_OUT=runs/eval EVAL_ARGS="--models deepseek-v4.1-flash --n 3 --k 1,2 --seed 42"
 ```
 
-Comando explícito de la CLI para la v0.1:
+Comando explícito de la CLI para la v0.1 (salida nueva en `runs/repro-v0.1`):
 
 ```bash
 eval-lab run --dataset datasets/v0.1/banco.jsonl \
   --manifest datasets/v0.1/manifiesto.json \
   --schema datasets/schema/task.v1.schema.json \
   --config configs/run-v0.1.json \
-  --provider openai-compatible --out docs/reportes/v0.1 \
+  --provider openai-compatible --out runs/repro-v0.1 \
   --run-id v0.1-20261221
 ```
+
+`docs/reportes/v0.1/` es la evidencia publicada de `v0.1-20261221` y no debe
+sobrescribirse con una corrida nueva: usa otro directorio y otro `run_id`
+(`make eval` ya escribe en `runs/repro-v0.1`). Tampoco uses `--resume` sobre
+`docs/reportes/v0.1/` porque reescribe `run.json` con fecha y commit actuales;
+para regenerar el reporte publicado, `eval-lab report --run-dir
+docs/reportes/v0.1` es offline y no toca `run.json`/`attempts.jsonl`/`traces.jsonl`.
 
 - El presupuesto se acota con `presupuesto_usd` y
   `presupuesto_por_modelo_usd` en la config o con `--budget-usd` /
@@ -130,9 +138,10 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
   planes faltantes; al final los artefactos quedan en el mismo orden
   determinista que una corrida completa. Una corrida previa incompatible falla
   con error claro sin mezclar artefactos.
-- `docs/reportes/v0.1/` guarda los artefactos de la corrida real (se versionan
-  solo cuando la corrida se ejecute; hasta entonces contiene únicamente un
-  `README.md` de estado). `runs/` queda ignorado por git para corridas locales.
+- `docs/reportes/v0.1/` guarda los artefactos versionados de la corrida real
+  publicada (`v0.1-20261221`, 1680 Intentos) y su reporte; `runs/` queda
+  ignorado por git para corridas locales (incluida la salida por defecto
+  `runs/repro-v0.1` de `make eval`).
 - `configs/models.json` es la tabla de precios y familias versionada (USD por
   millón de tokens); su `fuente` cita la instantánea verificable
   `docs/catalogo-opencode-go-2026-12-21.json` (`sha256_modelos_canonico`,
@@ -340,7 +349,7 @@ PowerShell o Git Bash) son:
 | `make typecheck` | `python -m mypy src` |
 | `make verify-dataset` | ver receta en `Makefile` (verifica v0.1 si existe o valida la demo) |
 | `make demo` | `python -m eval_lab_es demo --out runs/demo` |
-| `make eval` | `python scripts/eval_real.py` (default de salida: `docs/reportes/v0.1`) |
+| `make eval` | `python scripts/eval_real.py` (default de salida: `runs/repro-v0.1`; no sobrescribe `docs/reportes/v0.1/`) |
 | `make ci` | `make test lint format-check typecheck demo` (encadenar los cinco comandos) |
 
 En PowerShell con entorno virtual o paquete instalado, `eval-lab demo --out
@@ -375,9 +384,11 @@ dependencias y construir la imagen). El workflow no referencia
 - cachés y temporales (`__pycache__/`, `.pytest_cache/`, `.ruff_cache/`,
   `.mypy_cache/`, `.venv/`, `dist/`, `build/`, `.scratch/tmp/`, `tmp/`).
 
-`docs/reportes/v0.1/` no se ignora: solo debe contener `README.md` hasta que
-exista la corrida real (sin artefactos ni cifras inventadas); luego se
-versionan los reportes de la corrida.
+`docs/reportes/v0.1/` no se ignora: contiene los artefactos y reportes
+versionados de la corrida real publicada (`v0.1-20261221`, 1680 Intentos,
+estado `completa`). Una corrida nueva escribe por defecto en `runs/repro-v0.1`
+(ignorado) para no truncar esa evidencia; si se corre sobre `docs/reportes/v0.1`
+sin `--resume`, el runner vacía `attempts.jsonl` y `traces.jsonl`.
 
 Los secretos nunca se escriben en `run.json`, `attempts.jsonl`, `traces.jsonl`,
 reportes, logs ni errores; la clave se lee solo en memoria al construir el

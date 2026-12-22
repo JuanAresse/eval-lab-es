@@ -135,23 +135,32 @@ cruzada contra el catálogo `configs/models.json`):
 | `juez` | modelo `gpt-5.6-luna`, alternativo `claude-haiku-5-5`, modo `rep0` |
 | proveedor | `openai-compatible` (OpenCode Go, `https://opencode.ai/inference/go/openai/v1`) |
 | catálogo | `configs/models.json` verificado contra `docs/catalogo-opencode-go-2026-12-21.json` (`sha256_modelos_canonico` `2b34f5f3ac53d0cfcdb625802e53b136ed6fd34fd911da1dca9f91791d7c8670`; consulta `2026-12-21T23:35:00Z`) |
-| salida | `docs/reportes/v0.1/` (`run.json`, `attempts.jsonl`, `traces.jsonl`, `report.json`, `report.md`) |
+| salida | `docs/reportes/v0.1/` (artefactos publicados: `run.json`, `attempts.jsonl`, `traces.jsonl`, `report.json`, `report.md`); una corrida nueva escribe por defecto en `runs/repro-v0.1/` para no sobrescribirlos |
 
 Comando reproducible de la corrida real (sin `--fecha`: registra la fecha UTC
-real de inicio y fin; los tests usan fechas fijas):
+real de inicio y fin; los tests usan fechas fijas). La salida por defecto es
+`runs/repro-v0.1` (ignorado por git). `docs/reportes/v0.1/` es la evidencia
+publicada de `v0.1-20261221` y no debe sobrescribirse: una corrida nueva usa
+otro directorio y otro `run_id`; para regenerar el reporte publicado se usa
+`eval-lab report --run-dir docs/reportes/v0.1` (offline, sin tocar
+`run.json`/`attempts.jsonl`/`traces.jsonl`).
 
 ```bash
 make eval
-# Equivalente explícito:
+# Equivalente explícito (salida en runs/repro-v0.1):
 eval-lab run --dataset datasets/v0.1/banco.jsonl \
   --manifest datasets/v0.1/manifiesto.json \
   --schema datasets/schema/task.v1.schema.json \
   --config configs/run-v0.1.json \
-  --provider openai-compatible --out docs/reportes/v0.1 \
+  --provider openai-compatible --out runs/repro-v0.1 \
   --run-id v0.1-20261221
-# Reanudar una corrida previa en el mismo --out:
+# Reanudar una corrida previa interrumpida en el mismo --out:
 make eval EVAL_ARGS="--resume"
 ```
+
+No ejecutes `--out docs/reportes/v0.1`: sin `--resume` el runner trunca
+`attempts.jsonl` y `traces.jsonl`; con `--resume` reescribe `run.json` con
+fecha y commit actuales y altera la procedencia de la evidencia publicada.
 
 `scripts/eval_real.py` resuelve la clave con la misma precedencia que la CLI
 (entorno → `EVAL_LAB_ENV_FILE` → `.env.local` en el directorio actual y hasta 5
@@ -312,21 +321,33 @@ proveedor se registra como `pass=None` con `error` sin romper el Intento.
 - **IC 95 %:** bootstrap percentil estratificado por categoría y Tarea con
   10 000 réplicas y semilla fija `20261221` (percentiles 2.5 y 97.5 con
   interpolación lineal) sobre los Intentos `ok`; para `k = 1` se agrega el IC de
-  Wilson sobre los Intentos `ok` (`z = 1.959963984540054`). Con N y k chicos los
+  Wilson sobre los Intentos `ok` (`z = 1.959963984540054`). El Wilson es un IC de
+  proporción agrupada sobre Intentos `ok` (presupone independencia entre
+  Intentos) y puede diferir levemente de `pass^1` cuando `N_ok` varía por Tarea
+  (p. ej. `glm-5.4`: 0.6577 por Tarea vs 0.6567 agrupado); el IC principal de
+  `pass^k` es el bootstrap estratificado por Tarea. Con N y k chicos los
   intervalos son anchos y no habilitan afirmar superioridad ni ranking
   definitivo.
 - **Errores:** la tasa de error total se calcula sobre todos los Intentos y se
   separa en errores del proveedor (`error_proveedor`) y de ejecución
   (`error_ejecucion`). Los errores del proveedor **no** cuentan como fallas del
-  modelo ni reducen `N_ok`; si faltan Intentos `ok` para `k`, `pass^k` queda no
-  disponible para esas Tareas.
+  modelo (no se imputan como `pass=false`), pero sí reducen los Intentos `ok`
+  disponibles: el denominador `N_ok` de las Tareas afectadas baja (p. ej.
+  `glm-5.4`: 335/336 `ok`) y `pass^k` usa `C(c_i,k)/C(N_ok,k)` sobre los
+  Intentos `ok`; si faltan Intentos `ok` para `k`, `pass^k` queda no disponible
+  para esas Tareas.
 - **Latencia:** p50 y p95 nearest-rank sobre Intentos con latencia no nula
   (`None` si no hay datos), por modelo y categoría.
 - **Costo robusto:** los totales usan primero el `usage` real del Proveedor
-  (`usage_opencode[*].list_cost_usd` y `usage_juez[*].list_cost_usd`); si no
-  está completo, caen al costo por Intento solo si todos los Intentos tienen
-  costo; si falta alguno se reporta `null` («no disponible», nunca 0). El
-  reporte incluye `costo`/`costos` con `modelos_usd`, `juez_usd`, `total_usd`,
+  (`usage_opencode[*].list_cost_usd` y `usage_juez[*].list_cost_usd`) solo si el
+  mapa cubre todos los modelos esperados (los modelos con al menos un Intento
+  `ok` en `usage_opencode`; los modelos del Juez que emitieron veredictos en
+  `usage_juez`); si no está completo, caen al costo
+  por Intento solo si todos los Intentos tienen costo; si falta alguno se
+  reporta `null` («no disponible», nunca 0). El total agregado de `run.json` no
+  se usa como sustituto de costos faltantes. `run.json` y `report.json` aplican
+  la misma regla de cobertura. El reporte incluye
+  `costo`/`costos` con `modelos_usd`, `juez_usd`, `total_usd`,
   `por_modelo`, `fuente` y los `usage` crudos; `run.json` agrega
   `costos_por_modelo_usd` y `costo_atribuible_intentos_usd`. Los tokens de
   entrada, salida y totales se reportan por modelo, con tokens y costo del Juez
@@ -335,7 +356,8 @@ proveedor se registra como `pass=None` con `error` sin romper el Intento.
   secretos, uso/costo, estado), `attempts.jsonl` (un registro por Intento con
   respuesta cruda, tool calls, `veredicto`, `estado_final`, `etiquetas`,
   `tipo_rag`, Juez, tokens, latencia, costo), `traces.jsonl` (pasos, respuestas
-  crudas sanitizadas y `veredicto`), `report.json` y `report.md` (secciones
+  crudas sanitizadas —sin claves ni cabeceras de autenticación, pero con blobs
+  opacos `reasoning.encrypted` del proveedor— y `veredicto`), `report.json` y `report.md` (secciones
   Condiciones, Resultados, Costo y latencia, Calibración del Juez, Declaración
   de contaminación y Límites; por modelo: general, categoría, origen, RAG por
   tipo, Juez resumen y por Tarea). El reporte se regenera offline y de forma
@@ -432,9 +454,10 @@ eval-lab dataset verify --dataset datasets/v0.1/banco.jsonl \
 # 2) Reensamblar el banco (reproducible; actualiza commit/fecha del Manifiesto)
 python -X utf8 scripts/ensamblar_banco_v01.py
 
-# 3) Corrida real v0.1 ya ejecutada (requiere OPENCODE_API_KEY; sin clave sale != 0)
+# 3) Corrida real v0.1 (requiere OPENCODE_API_KEY; sin clave sale != 0)
+#    Salida por defecto en runs/repro-v0.1 (no sobrescribe docs/reportes/v0.1):
 make eval
-# Reanudar una corrida interrumpida en docs/reportes/v0.1:
+# Reanudar una corrida interrumpida en el mismo --out (runs/repro-v0.1):
 make eval EVAL_ARGS="--resume"
 
 # 4) Regenerar report.json/report.md desde run.json + attempts.jsonl (sin red)

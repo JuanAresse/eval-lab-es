@@ -78,6 +78,6 @@ jobs:
 
       - name: Demo offline con docker compose
         run: |
-          docker compose run --rm --no-build eval-lab demo
-          docker compose run --rm --no-build --entrypoint sh eval-lab -c \
+          docker compose run --rm eval-lab demo
+          docker compose run --rm --entrypoint sh eval-lab -c \
             "test -s /app/runs/demo/report.json && grep -q 'DEMO — Proveedor falso' /app/runs/demo/report.md"
