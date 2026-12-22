@@ -1,29 +1,55 @@
 # Reportes v0.1
 
-Este directorio contiene los artefactos de la **corrida real multi-modelo v0.1**
-(`provider: openai-compatible`, 5 modelos, N=3, k=[1, 2]):
+Este directorio contiene los artefactos publicados de la **corrida real
+multi-modelo v0.1** (`v0.1-20261221`, `provider: openai-compatible`, 5 modelos,
+N=3, k=[1, 2]), ejecutada con OpenCode Go el 22/12/2026
+(`2026-12-22T03:30:01Z` → `2026-12-22T04:06:44Z`, commit `82dec1a`):
 
-- `run.json`, `attempts.jsonl`, `traces.jsonl`
-- `report.json` y `report.md` (reporte público)
-- `calibracion.json` y `calibracion.md` si se integra la calibración humana
+- `run.json`: condiciones, hashes del banco y del manifiesto, configuración
+  resuelta, `usage_opencode`/`usage_juez`, costos por modelo y estado
+  (`completa`).
+- `attempts.jsonl`: un registro por **Intento** (1680 = 112 Tareas × 3
+  repeticiones × 5 modelos).
+- `traces.jsonl`: trazas sanitizadas por Intento (1680).
+- `report.json` y `report.md`: reporte reproducible con resultados por modelo,
+  categoría, origen, tipo RAG y Tarea, costo y latencia, resumen automático del
+  Juez, declaración de contaminación y límites.
+- `calibracion.json` y `calibracion.md`: se incorporan cuando exista la
+  calibración humana del Juez (hoy **pendiente de etiquetado humano**; el
+  paquete ciego está en `docs/calibracion/v0.1/`).
+- `judge_cache.jsonl`: caché de veredictos del Juez; es local y está ignorado
+  por git (no se versiona).
 
-Se generan con `make eval` (o `python scripts/eval_real.py`) usando
-`configs/run-v0.1.json` y el banco congelado `datasets/v0.1/banco.jsonl` (112
-Tareas) con su manifiesto. Si la corrida se interrumpe, se reanuda en el mismo
-directorio con `make eval EVAL_ARGS="--resume"` (valida `run_id`, config y hash
-del banco, y completa solo los Intentos faltantes; la persistencia es
-incremental por append). **Estado actual: pendiente de corrida** — no se
-incluyen reportes ni cifras inventadas; el directorio solo contiene esta nota
-hasta que el owner ejecute la corrida real con `OPENCODE_API_KEY`.
+**Estado de la corrida:** `completa`, 112 Tareas, 1680 Intentos, 1 error de
+proveedor de `glm-5.4` contabilizado aparte, costo real total **USD 2.020965**
+(modelos USD 1.950937 + Juez USD 0.070028). Los resultados están en
+[`report.md`](report.md) y en la tabla del README.
 
-Cuando exista `report.json`, actualizá el bloque de resultados del README con:
+## Regenerar sin red
+
+El reporte se regenera de forma determinista desde `run.json` +
+`attempts.jsonl` (+ `calibracion.json` si existe), sin llamar al Proveedor ni
+al Juez:
+
+```bash
+eval-lab report --run-dir docs/reportes/v0.1
+```
+
+El bloque de resultados del README se actualiza desde `report.json` con:
 
 ```bash
 python scripts/actualizar_readme_v01.py
+# Verificar sincronía sin escribir (CI):
+python scripts/actualizar_readme_v01.py --check
 ```
 
-Sin `report.json`, el generador deja el bloque del README marcado como
-«pendiente de corrida» y no inventa números.
+Para integrar la calibración humana cuando esté etiquetada:
+
+```bash
+cp docs/calibracion/v0.1/calibracion.json docs/reportes/v0.1/calibracion.json
+eval-lab report --run-dir docs/reportes/v0.1
+python scripts/actualizar_readme_v01.py
+```
 
 - Metodología y condiciones: [`docs/evaluacion-v0.1.md`](../../evaluacion-v0.1.md)
 - Calibración humana: [`docs/calibracion-humana.md`](../../calibracion-humana.md)
