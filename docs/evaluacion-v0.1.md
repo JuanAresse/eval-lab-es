@@ -92,11 +92,12 @@ cruzada contra el catálogo de precios `configs/models.json`):
 | `modelos` | `deepseek-v4.1-flash`, `claude-haiku-5-5`, `gpt-5.6-luna`, `glm-5.4`, `kimi-k3` (5 familias distintas: DeepSeek, Anthropic, OpenAI, Zhipu, Moonshot) |
 | `n` / `k` | `3` repeticiones por Tarea / `k = [1, 2]` |
 | `semilla` | `42` (semilla por Intento derivada con SHA-256) |
-| `presupuesto_usd` / `presupuesto_por_modelo_usd` | `5.0` / `1.0` USD |
+| `presupuesto_usd` / `presupuesto_por_modelo_usd` | `3.0` / `2.0` USD |
 | `max_workers` | `6` (concurrencia de red del runner) |
 | `temperatura` / `max_tokens` | `0.0` / `700` |
 | `reasoning_effort` | `low` |
-| `max_retries` / `timeout_s` | `1` / `90.0` s |
+| `max_retries` / `timeout_s` | `3` / `90.0` s |
+| `rate_limit_rpm_por_modelo` | `{"glm-5.4": 18.0}` (pacing: 18 RPM para `glm-5.4` por el límite del proveedor) |
 | `juez` | modelo `gpt-5.6-luna`, alternativo `claude-haiku-5-5`, modo `rep0` |
 | proveedor | `openai-compatible` (OpenCode Go, `https://opencode.ai/inference/go/openai/v1`) |
 | salida | `docs/reportes/v0.1/` (`run.json`, `attempts.jsonl`, `traces.jsonl`, `report.json`, `report.md`) |
@@ -129,6 +130,15 @@ con `motivo_cierre` y se reporta honestamente como parcial; los errores del
 proveedor se cuentan aparte de las fallas del modelo. La tabla de precios
 versionada es `configs/models.json` (USD por millón de tokens de entrada/salida;
 sin precio conocido el costo es «no disponible», nunca 0).
+
+Para esta corrida el tope es **USD 3.0** (por debajo del tope de Fase B de USD
+5) y el tope por modelo es **USD 2.0**: `kimi-k3` es el modelo más caro del
+catálogo y necesita ese margen para completar sus 360 Intentos. El pacing
+`rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}` espacia las llamadas a `glm-5.4`
+a 18 RPM para respetar el límite del proveedor (~20 RPM), y `max_retries: 3`
+habilita hasta 3 reintentos acotados ante 429/5xx/timeout (los reintentos
+también respetan el pacing y el presupuesto). La config completa se lee con
+`parse_run_config` y la CLI la pasa al proveedor y al runner.
 
 ## 3. Verificadores determinísticos por categoría
 
@@ -313,6 +323,7 @@ python scripts/actualizar_readme_v01.py
 quedará registrado en `docs/reportes/v0.1/run.json` y `report.json` (`costo`:
 modelos, Juez y total; `usage_opencode` por modelo; `costo_usd` y tokens por
 Intento) y el generador lo insertará en el README. No se publican costos
-estimados ni cifras inventadas antes de la corrida. El presupuesto aprobado es
-de USD 5.00 totales con tope de USD 1.00 por modelo; si se agota, la corrida
-queda `incompleta_por_presupuesto` y el reporte lo declara.
+estimados ni cifras inventadas antes de la corrida. El presupuesto de esta
+corrida es de USD 3.00 totales con tope de USD 2.00 por modelo (tope de Fase B:
+USD 5.00); si se agota, la corrida queda `incompleta_por_presupuesto` y el
+reporte lo declara.

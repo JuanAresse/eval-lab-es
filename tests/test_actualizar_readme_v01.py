@@ -68,9 +68,11 @@ def _reporte() -> dict[str, Any]:
         "temperatura": 0.0,
         "max_tokens": 700,
         "reasoning_effort": "low",
-        "presupuesto_usd": 5.0,
-        "presupuesto_por_modelo_usd": 1.0,
+        "presupuesto_usd": 3.0,
+        "presupuesto_por_modelo_usd": 2.0,
         "max_workers": 6,
+        "max_retries": 3,
+        "rate_limit_rpm_por_modelo": {"glm-5.4": 18.0},
         "juez": {
             "modelo": "gpt-5.6-luna",
             "modelo_alternativo": "claude-haiku-5-5",

@@ -106,7 +106,11 @@ eval-lab run --dataset datasets/v0.1/banco.jsonl \
 - El presupuesto se acota con `presupuesto_usd` y
   `presupuesto_por_modelo_usd` en la config o con `--budget-usd` /
   `--budget-per-model-usd`; al alcanzarlo la corrida se marca
-  `incompleta_por_presupuesto` y escribe artefactos parciales.
+  `incompleta_por_presupuesto` y escribe artefactos parciales. La config v0.1
+  fija `presupuesto_usd: 3.0` (tope de esta corrida; Fase B: USD 5),
+  `presupuesto_por_modelo_usd: 2.0` (por el precio de `kimi-k3`),
+  `max_retries: 3` y `rate_limit_rpm_por_modelo: {"glm-5.4": 18.0}` (pacing de
+  18 RPM para `glm-5.4` por el límite del proveedor, ~20 RPM).
 - `--n`, `--k`, `--seed`, `--fecha`, `--models`, `--run-id` y `--judge-mode`
   (`off|rep0|all`) permiten fijar las condiciones de la corrida; en la v0.1
   todas salen de `configs/run-v0.1.json` y pueden sobrescribirse por CLI.
