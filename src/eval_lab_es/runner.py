@@ -541,6 +541,7 @@ def run_corrida(
     judge: Judge | None = None,
     judge_provider: ChatProvider | None = None,
     judge_alternative_model: str | None = None,
+    judge_families: Mapping[str, str] | None = None,
     fecha: str | None = None,
     manifest_sha256: str | None = None,
     base_url: str | None = None,
@@ -607,8 +608,12 @@ def run_corrida(
                 proveedor_juez,
                 modelo_juez=judge_model,
                 modelo_alternativo=judge_alternative_model,
+                familias=judge_families,
                 cache_path=Path(out_dir) / JUDGE_CACHE_FILENAME,
             )
+        # Valida la selección de Juez para todos los modelos antes de ejecutar o crear artefactos.
+        for modelo in modelos:
+            juez_efectivo.resolve_modelo(modelo)
         juez_modelo_efectivo = judge_model or juez_efectivo.modelo_juez
         juez_alternativo_efectivo = judge_alternative_model or juez_efectivo.modelo_alternativo
 

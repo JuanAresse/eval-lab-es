@@ -372,6 +372,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
     proveedor: ChatProvider
     juez: Judge | None = None
     judge_provider: ChatProvider | None = None
+    catalogo = load_models_config()
+    familias = {modelo.nombre: modelo.familia for modelo in catalogo.values() if modelo.familia}
     if provider_name == "fake":
         script_path = Path(args.fake_script) if args.fake_script is not None else find_demo_dir() / "guiones_fake.json"
         proveedor = FakeProvider.from_file(script_path)
@@ -388,7 +390,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
     else:
         api_key = load_api_key()
         base_url = resolve_base_url()
-        precios = price_table(load_models_config())
+        precios = price_table(catalogo)
         proveedor = OpenAICompatibleProvider(
             base_url=base_url,
             api_key=api_key,
@@ -426,6 +428,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             judge=juez,
             judge_provider=judge_provider,
             judge_alternative_model=judge_alternative_model,
+            judge_families=familias,
             fecha=args.fecha,
             manifest_sha256=manifest_sha256,
             base_url=base_url,

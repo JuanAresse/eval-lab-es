@@ -336,6 +336,34 @@ def test_catalogo_de_modelos_personalizado_y_sin_precio(tmp_path: Path, monkeypa
     assert find_models_config() == REPO_ROOT / "configs" / "models.json"
 
 
+def test_catalogo_de_modelos_lee_familia_opcional(tmp_path: Path) -> None:
+    ruta = tmp_path / "models.json"
+    ruta.write_text(
+        json.dumps(
+            {
+                "modelos": [
+                    {"nombre": "gpt-5.6-luna", "familia": "gpt-luna"},
+                    {"nombre": "deepseek-v4.1-flash"},
+                    {"nombre": "claude-haiku-5-5", "familia": None},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    modelos = load_models_config(ruta)
+    assert modelos["gpt-5.6-luna"].familia == "gpt-luna"
+    assert modelos["deepseek-v4.1-flash"].familia is None
+    assert modelos["claude-haiku-5-5"].familia is None
+
+    ruta_mala = tmp_path / "models-mala.json"
+    ruta_mala.write_text(
+        json.dumps({"modelos": [{"nombre": "gpt-5.6-luna", "familia": "   "}]}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="familia"):
+        load_models_config(ruta_mala)
+
+
 def test_env_example_documenta_variables_sin_clave() -> None:
     ruta = REPO_ROOT / ".env.example"
     texto = ruta.read_text(encoding="utf-8")

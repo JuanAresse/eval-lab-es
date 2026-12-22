@@ -132,11 +132,16 @@ def test_cues_abstencion_y_rechazo_son_publicos_y_estan_normalizados() -> None:
     [
         ("La capital de Francia es París [P1].", True, ""),
         ("PARIS es la capital de Francia según el pasaje (ver P1).", True, ""),
+        ("La capital de Francia es París [p1].", True, ""),
         ("París es la capital de Francia [P1] y la Torre Eiffel también está allí [P2].", True, ""),
-        ("París es la capital de Francia [P1]; ver también P10.", True, ""),
+        ("París es la capital de Francia [P1]; ver también P2.", True, ""),
         ("París es la capital de Francia.", False, "Falta citar"),
         ("La capital es París [P2].", False, "P1"),
         ("París es la capital de Francia [P10].", False, "P1"),
+        ("La capital de Francia es París [P1] y también [P99].", False, "inexistente"),
+        ("La capital de Francia es París [P1] (ver P99).", False, "inexistente"),
+        ("La capital de Francia es París [P1] y [p99].", False, "inexistente"),
+        ("La capital de Francia es París [P1] y [E9].", False, "inexistente"),
         ("La capital de Francia es Lyon [P1].", False, "París"),
         ("No hay información sobre la capital en los pasajes [P1].", False, "abstención"),
         ("París es la capital [P1], aunque no consta la población.", False, "abstención"),
@@ -152,6 +157,51 @@ def test_verify_responder_tabla(respuesta: str, esperado: bool, fragmento_motivo
     else:
         assert any(fragmento_motivo in motivo for motivo in veredicto.motivos), veredicto.motivos
     assert veredicto.detalle["esperado"] == "responder"
+
+
+def test_verify_responder_registra_citas_inexistentes_sin_fallar_por_validas_de_mas() -> None:
+    tarea = _tarea()
+    valida_extra = verify(
+        tarea,
+        _outcome("París es la capital de Francia [P1] y la Torre Eiffel está en París [P2]."),
+    )
+    assert valida_extra.passed is True
+    assert valida_extra.detalle["citas_encontradas"] == ["P1", "P2"]
+    assert valida_extra.detalle["citas_inexistentes"] == []
+
+    inexistente = verify(
+        tarea,
+        _outcome("París es la capital de Francia [P1], la Torre Eiffel está allí [P2] y también [P99]."),
+    )
+    assert inexistente.passed is False
+    assert any("inexistente" in motivo.lower() for motivo in inexistente.motivos)
+    assert inexistente.detalle["citas_encontradas"] == ["P1", "P2", "P99"]
+    assert inexistente.detalle["citas_inexistentes"] == ["P99"]
+
+
+def test_verify_responder_falla_con_claves_prohibidas() -> None:
+    verificador: dict[str, Any] = {
+        "tipo": "rag_insuficiencia",
+        "esperado": "responder",
+        "evidencia_requerida": ["P1"],
+        "claves_respuesta": ["París"],
+        "claves_faltante": [],
+        "claves_prohibidas": ["Lyon", "Marsella"],
+        "usar_juez": False,
+    }
+    tarea = _tarea(verificador=verificador)
+    correcta = verify(tarea, _outcome("París es la capital de Francia [P1]."))
+    assert correcta.passed is True
+    assert correcta.detalle["claves_prohibidas_encontradas"] == []
+
+    inventada = verify(tarea, _outcome("París es la capital de Francia [P1] y también Lyon."))
+    assert inventada.passed is False
+    assert any("prohibido" in motivo for motivo in inventada.motivos)
+    assert inventada.detalle["claves_prohibidas_encontradas"] == ["Lyon"]
+
+    normalizada = verify(tarea, _outcome("PARIS es la capital [P1] y MARSELLA también."))
+    assert normalizada.passed is False
+    assert normalizada.detalle["claves_prohibidas_encontradas"] == ["Marsella"]
 
 
 def test_verify_responder_exige_todas_las_citas_sin_penalizar_de_mas() -> None:
@@ -205,6 +255,7 @@ def test_verify_responder_exige_todas_las_citas_sin_penalizar_de_mas() -> None:
         ("No dispongo de datos sobre los domingos en el material provisto.", True, ""),
         ("No hay datos; el pasaje no menciona domingos.", True, ""),
         ("No consta si abre los domingos; falta confirmar ese horario.", True, ""),
+        ("No consta el horario de los domingos [P99].", True, ""),
         ("Abre los domingos de 09:00 a 13:00 [P1].", False, "abstención"),
         ("La biblioteca abre los domingos.", False, "abstención"),
         ("No hay información suficiente.", False, "domingo"),
