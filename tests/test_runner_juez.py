@@ -220,6 +220,9 @@ def test_runner_judge_mode_rep0_solo_juzga_repeticion_1_y_guarda_juez(tmp_path: 
             "evidencia": "P1",
             "rubrica_version": RUBRICA_VERSION,
             "cache_hit": False,
+            "tokens": {"prompt": 0, "completion": 0, "total": 0},
+            "costo_usd": 0.0,
+            "provider_usage": None,
         }
         assert rep2["juez"] is None
     assert juez.llamadas == [
@@ -235,6 +238,22 @@ def test_runner_judge_mode_rep0_solo_juzga_repeticion_1_y_guarda_juez(tmp_path: 
     assert report["condiciones"]["juez"]["modo"] == "rep0"
     assert report["condiciones"]["juez"]["modelo"] == "glm-5.4"
     assert "Juez: modo `rep0`, modelo: glm-5.4" in (out / "report.md").read_text(encoding="utf-8")
+    # Juez falso: costo 0 y tokens en cero, contabilizado aparte del modelo.
+    assert run["costo_modelos_usd"] == 0.0
+    assert run["costo_juez_usd"] == 0.0
+    assert run["costo_total_usd"] == 0.0
+    assert run["usage_opencode"] == {}
+    assert run["usage_juez"] == {
+        "glm-5.4": {
+            "list_cost_usd": None,
+            "allowance_usd": None,
+            "tokens": {"prompt": 0, "completion": 0, "total": 0},
+            "requests": 2,
+        }
+    }
+    assert report["costo"]["modelos_usd"] == 0.0
+    assert report["costo"]["juez_usd"] == 0.0
+    assert report["costo"]["total_usd"] == 0.0
 
 
 def test_runner_judge_mode_all_juzga_todas_las_repeticiones(tmp_path: Path) -> None:
@@ -382,9 +401,14 @@ def test_runner_judge_provider_inyectado_usa_modelo_alternativo_y_cache(tmp_path
         "evidencia": "cita [P1]",
         "rubrica_version": RUBRICA_VERSION,
         "cache_hit": False,
+        "tokens": {"prompt": 0, "completion": 0, "total": 0},
+        "costo_usd": None,
+        "provider_usage": None,
     }
     assert attempts[1]["juez"]["cache_hit"] is True
     assert attempts[1]["juez"]["modelo"] == "gpt-5.6-luna"
+    assert attempts[1]["juez"]["costo_usd"] == 0.0
+    assert attempts[1]["juez"]["tokens"] == {"prompt": 0, "completion": 0, "total": 0}
     # La segunda repetición reutiliza la caché: una sola llamada al proveedor del Juez.
     assert len(proveedor_juez.requests) == 1
     request = proveedor_juez.requests[0]
@@ -483,6 +507,113 @@ def test_runner_config_y_judge_model_explicito_prevalecen(tmp_path: Path) -> Non
     assert intento["juez"]["modelo"] == "juez-y"
     assert run["juez"]["modelo"] == "juez-x"
     assert run["juez"]["modelo_alternativo"] == "juez-y"
+
+
+def _respuesta_json_con_uso(payload: dict[str, Any]) -> ChatResponse:
+    return ChatResponse(
+        content=json.dumps(payload, ensure_ascii=False),
+        prompt_tokens=30,
+        completion_tokens=12,
+        total_tokens=42,
+        latency_ms=5.0,
+        cost_usd=0.0007,
+        provider_usage={"billing_source": "go-plus", "list_cost": 0.0007, "allowance": 0.8},
+    )
+
+
+def test_runner_contabiliza_tokens_y_costo_del_juez_aparte_del_modelo(tmp_path: Path) -> None:
+    tarea = _tarea_dict("rag-test-01")
+    proveedor_juez = _ProveedorJuez(lambda _request: _respuesta_json_con_uso(_payload_ok(True)))
+    run, out = _correr(
+        tmp_path,
+        tareas=[tarea],
+        respuestas={"rag-test-01": RESPUESTA_RESPONDER_OK},
+        judge_provider=proveedor_juez,
+        judge_mode="all",
+        n=2,
+        ks=(1, 2),
+    )
+    attempts = _leer_jsonl(out / "attempts.jsonl")
+    primera, segunda = attempts
+    # La llamada del Juez registra tokens/costo/provider_usage en el veredicto.
+    assert primera["juez"]["tokens"] == {"prompt": 30, "completion": 12, "total": 42}
+    assert primera["juez"]["costo_usd"] == pytest.approx(0.0007)
+    assert primera["juez"]["provider_usage"] == {
+        "billing_source": "go-plus",
+        "list_cost": 0.0007,
+        "allowance": 0.8,
+    }
+    # El acierto de caché no cuesta ni consume tokens.
+    assert segunda["juez"]["cache_hit"] is True
+    assert segunda["juez"]["tokens"] == {"prompt": 0, "completion": 0, "total": 0}
+    assert segunda["juez"]["costo_usd"] == 0.0
+    assert segunda["juez"]["provider_usage"] is None
+    assert len(proveedor_juez.requests) == 1
+
+    # tokens/costo_usd del Intento siguen siendo solo del modelo evaluado (FakeProvider: costo 0).
+    assert primera["costo_usd"] == 0.0
+    assert segunda["costo_usd"] == 0.0
+    assert primera["tokens"] == segunda["tokens"]
+    assert primera["tokens"]["total"] != 42
+    assert run["usage_opencode"] == {}
+
+    # run.json separa costo de modelos, del Juez y total; usage_juez va por modelo juez.
+    assert run["costo_modelos_usd"] == 0.0
+    assert run["costo_juez_usd"] == pytest.approx(0.0007)
+    assert run["costo_total_usd"] == pytest.approx(0.0007)
+    assert run["usage_juez"] == {
+        "glm-5.4": {
+            "list_cost_usd": 0.0007,
+            "allowance_usd": 0.8,
+            "tokens": {"prompt": 30, "completion": 12, "total": 42},
+            "requests": 1,
+        }
+    }
+
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["costo"]["modelos_usd"] == 0.0
+    assert report["costo"]["juez_usd"] == pytest.approx(0.0007)
+    assert report["costo"]["total_usd"] == pytest.approx(0.0007)
+    assert report["costo"]["usage_juez"] == run["usage_juez"]
+    general = report["modelos"]["modelo-a"]["general"]
+    assert general["costo_usd"] == 0.0
+    assert general["costo_juez_usd"] == pytest.approx(0.0007)
+    assert general["tokens_juez"] == {"prompt": 30, "completion": 12, "total": 42}
+    md = (out / "report.md").read_text(encoding="utf-8")
+    assert "Costo modelos: 0.000000 USD" in md
+    assert "Costo Juez: 0.000700 USD" in md
+    assert "Costo total: 0.000700 USD" in md
+    assert "Tokens Juez (prompt/completion/total)" in md
+    assert "30/12/42" in md
+
+
+def test_runner_juez_sin_precio_deja_costo_no_disponible_y_total_none(tmp_path: Path) -> None:
+    tarea = _tarea_dict("rag-test-01")
+    proveedor_juez = _ProveedorJuez(
+        lambda _request: ChatResponse(
+            content=json.dumps(_payload_ok(True), ensure_ascii=False),
+            prompt_tokens=5,
+            completion_tokens=5,
+            total_tokens=10,
+            cost_usd=None,
+        )
+    )
+    run, out = _correr(
+        tmp_path,
+        tareas=[tarea],
+        respuestas={"rag-test-01": RESPUESTA_RESPONDER_OK},
+        judge_provider=proveedor_juez,
+        judge_mode="all",
+    )
+    intento = _leer_jsonl(out / "attempts.jsonl")[0]
+    assert intento["juez"]["tokens"] == {"prompt": 5, "completion": 5, "total": 10}
+    assert intento["juez"]["costo_usd"] is None
+    assert run["costo_modelos_usd"] == 0.0
+    assert run["costo_juez_usd"] is None
+    assert run["costo_total_usd"] is None
+    md = (out / "report.md").read_text(encoding="utf-8")
+    assert "Costo Juez: no disponible USD" in md
+    assert "Costo total: no disponible USD" in md
 
 
 def test_runner_integra_llm_judge_directo_con_cache(tmp_path: Path) -> None:
