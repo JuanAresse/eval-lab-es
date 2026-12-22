@@ -4,10 +4,14 @@
 
 **Blocked by:** 02 — Esquema de Tareas v1, validador, manifiesto y semillas
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] 15 **Tareas nuevas** válidas contra el schema v1, con sesiones encadenadas, dos **Perfiles** y resultado esperado por sesión; cubren guardar, actualizar, fusionar duplicados, olvidar, contradecir y aislar perfiles.
 - [ ] Simulador de memoria determinista con estado inspeccionable por **Perfil**; mismo guion y semilla → mismo estado; sin red ni servicios externos.
 - [ ] Verificador determinístico sobre estado final y respuestas de sesiones posteriores; detecta fuga entre perfiles, **Recuerdo** olvidado que reaparece y contradicción no resuelta; tests de tabla.
 - [ ] Integración CLI con **Proveedor falso** guionado que guarda, olvida y contradice, con reporte por **Tarea**; tests en verde.
 - [ ] `ruff` y `mypy` limpios.
+
+## Comments
+
+**2026-12-22 ? Resuelto.** Implementado y mergeado: 15 Tareas de memoria multi-sesi?n, simulador de almac?n por Perfil con Jaccard/top-k, fusi?n por umbral, olvido, contradicci?n y aislamiento. En el banco v0.1 hay 20 memoria (15 nuevas + 5 Vox).

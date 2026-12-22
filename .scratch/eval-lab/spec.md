@@ -1,7 +1,16 @@
 # Eval-lab ES — Spec (v0.1)
 
-**Fecha:** 21/12/2026 · **Estado:** Fase A (spec + tickets; harness no implementado)
+**Fecha:** 21/12/2026 · **Estado:** Fase B v0.1.0 (implementado; actualizado 22/12/2026 tras review)
 **Fuente:** Ficha 4 del research `portafolio-ai-engineer.md` y ADRs 0001–0004 de este repo.
+
+> Nota de cierre (22/12/2026): composición final del banco v0.1 = **112 Tareas**
+> (60 nuevas + 45 rag-sin + 7 Vox; Vox publicó sus bancos y solo 7 escenarios
+> fueron adaptables con verificadores robustos; 73 omitidos con motivo). Se
+> mantiene el rango del research (100–150 Tareas; 40–60 reutilizadas). Se
+> implementaron además `--resume`/persistencia incremental, pass^k calculado
+> solo sobre Intentos `ok`, `categorias_opcionales` en el manifiesto y catálogo
+> de precios/familias verificable. Evidencia viva en `docs/reportes/v0.1/` y
+> `docs/evaluacion-v0.1.md`.
 
 ## Problem Statement
 
@@ -107,9 +116,9 @@ con:
 - Publicación: un JSONL ordenado por `id` + JSON Schema v1 + **Manifiesto** con SHA-256 del JSONL y del schema, fecha de congelamiento, commit, recuentos por categoría y origen. Verificación offline sin red.
 - `schema_version` explícito. Campos comunes: `id`, `categoria`, `origen`, `enunciado`, `setup`, `verificador`, `procedencia` (para reutilizadas: repo, archivo, hash, licencia) y `etiquetas`.
 - IDs estables con prefijo de categoría y origen (p. ej., `tc-`, `rag-`, `mem-`, `json-`, `seg-`; sufijo para reutilizadas de rag-sin o Vox), nunca reutilizados.
-- **Composición v0.1** (objetivo 120; rango 100–150):
-  - Nuevas (60): tool calling 20, RAG 10, memoria 15, salida estructurada 10, seguridad 5 (opcional).
-  - Reutilizadas (hasta 60): rag-sin dev/regresión hasta 40 (respondibles de v2 e insuficiencias de v3; ampliable hasta 60 si Vox no aporta) y Vox hasta 20 (memoria/tool calling).
+- **Composición v0.1** (rango 100–150; **cierre 22/12/2026: 112 = 60 nuevas + 45 rag-sin + 7 Vox**):
+  - Nuevas (60): tool calling 20, RAG 10, memoria 15, salida estructurada 10, seguridad 5 (incluida; opcional).
+  - Reutilizadas (hasta 60 en total): rag-sin dev/regresión 45 (25 respondibles de v2, 5 por categoría, + 20 insuficiencias de v3) y Vox 7 (2 tool calling + 5 memoria; 73 casos omitidos por no ser adaptables con verificadores robustos; ver `docs/vox-pendiente-p2.md`). Confirmaciones P1/P2, hashes y atribución en `ATTRIBUTION.md`.
   - Regla de contingencia: si al corte las reutilizadas confirmadas son <40, se activa un lote de 20–40 Tareas nuevas para total ≥100; todo cambio de composición se documenta en el manifiesto y el reporte.
 - Las Tareas son sintéticas (sin PII real ni datos de clientes). En seguridad se usan Canarios y PII ficticia.
 
