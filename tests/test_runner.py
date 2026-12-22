@@ -2,12 +2,14 @@
 
 import hashlib
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from eval_lab_es.dataset import load_tasks
+from eval_lab_es.providers.base import ChatProvider, ChatRequest, ChatResponse
 from eval_lab_es.providers.fake import FakeProvider
 from eval_lab_es.runner import derive_seed, run_corrida
 
@@ -152,3 +154,223 @@ def test_run_corrida_valida_parametros(tmp_path: Path, overrides: dict[str, Any]
     with pytest.raises(ValueError, match=fragmento):
         _correr(tmp_path, scripts, **overrides)
     assert not (tmp_path / "run").exists()
+
+
+class _ProveedorLentoRapido(ChatProvider):
+    """Proveedor de prueba: el modelo 'lento' espera un evento y el 'rapido' responde ya."""
+
+    def __init__(
+        self,
+        *,
+        liberar_lento: threading.Event,
+        rapido_dos_llamadas: threading.Event | None = None,
+    ) -> None:
+        self._liberar_lento = liberar_lento
+        self._rapido_dos_llamadas = rapido_dos_llamadas
+        self._lock = threading.Lock()
+        self.llamadas: list[tuple[str, str, int]] = []
+        self.llamadas_rapidas = 0
+
+    def complete(self, request: ChatRequest) -> ChatResponse:
+        tarea = str(request.context.get("task_id"))
+        repeticion = int(request.context.get("repeticion", 1))
+        with self._lock:
+            self.llamadas.append((request.model, tarea, repeticion))
+            if request.model == "rapido":
+                self.llamadas_rapidas += 1
+                if self.llamadas_rapidas == 2 and self._rapido_dos_llamadas is not None:
+                    self._rapido_dos_llamadas.set()
+        if request.model == "lento":
+            assert self._liberar_lento.wait(timeout=10.0), "el test no liberó el modelo lento"
+        return ChatResponse(
+            content="respuesta sin herramientas",
+            prompt_tokens=3,
+            completion_tokens=2,
+            total_tokens=5,
+            latency_ms=0.0,
+            cost_usd=0.0,
+        )
+
+
+def test_runner_no_se_bloquea_head_of_line_y_ordena_artefactos(tmp_path: Path) -> None:
+    tarea_base = load_tasks(DEMO_BANCO)[0]
+    tareas = [
+        tarea_base.model_copy(update={"id": "tc-demo-clima-01"}),
+        tarea_base.model_copy(update={"id": "tc-demo-clima-02"}),
+    ]
+    liberar = threading.Event()
+    dos_rapidas = threading.Event()
+    proveedor = _ProveedorLentoRapido(liberar_lento=liberar, rapido_dos_llamadas=dos_rapidas)
+    out = tmp_path / "concurrente"
+    resultado: dict[str, Any] = {}
+    errores: list[BaseException] = []
+
+    def ejecutar() -> None:
+        try:
+            resultado["run"] = run_corrida(
+                provider_name="fake",
+                provider=proveedor,
+                dataset_path=DEMO_BANCO,
+                tasks=tareas,
+                out_dir=out,
+                run_id="r-intercalado",
+                models=["lento", "rapido"],
+                n=1,
+                ks=[1],
+                seed=42,
+                max_workers=3,
+                budget_usd=None,
+                fecha="2026-12-21",
+            )
+        except BaseException as exc:  # noqa: BLE001 - se re-lanza en el hilo principal
+            errores.append(exc)
+
+    hilo = threading.Thread(target=ejecutar, daemon=True)
+    hilo.start()
+    try:
+        # Con el modelo lento bloqueado, el rápido debe completar y liberar lugar para
+        # sus dos Tareas (con drenado FIFO la segunda llamada rápida no llegaría).
+        assert dos_rapidas.wait(timeout=5.0), "el modelo rápido no progresó mientras el lento estaba bloqueado"
+        assert not liberar.is_set()
+        assert proveedor.llamadas_rapidas == 2
+    finally:
+        liberar.set()
+        hilo.join(timeout=15.0)
+    assert not hilo.is_alive()
+    assert not errores
+    run = resultado["run"]
+    assert run["estado"] == "completa"
+
+    attempts = _leer_jsonl(out / "attempts.jsonl")
+    traces = _leer_jsonl(out / "traces.jsonl")
+    esperado = [
+        ("lento", "tc-demo-clima-01", 1),
+        ("lento", "tc-demo-clima-02", 1),
+        ("rapido", "tc-demo-clima-01", 1),
+        ("rapido", "tc-demo-clima-02", 1),
+    ]
+    assert [(a["modelo"], a["task_id"], a["repeticion"]) for a in attempts] == esperado
+    assert [t["trace_id"] for t in traces] == [a["trace_id"] for a in attempts]
+    assert [a["trace_id"] for a in attempts] == [
+        f"r-intercalado:{modelo}:{task_id}:{repeticion}" for modelo, task_id, repeticion in esperado
+    ]
+    assert all(a["estado"] == "ok" for a in attempts)
+
+    # Mismos bytes que la misma corrida con respuestas inmediatas (mismo max_workers/config):
+    # el orden de finalización no altera run.json, JSONL ni reporte.
+    liberar_rapido = threading.Event()
+    liberar_rapido.set()
+    proveedor_inmediato = _ProveedorLentoRapido(liberar_lento=liberar_rapido)
+    out_inmediato = tmp_path / "inmediato"
+    run_inmediato = run_corrida(
+        provider_name="fake",
+        provider=proveedor_inmediato,
+        dataset_path=DEMO_BANCO,
+        tasks=tareas,
+        out_dir=out_inmediato,
+        run_id="r-intercalado",
+        models=["lento", "rapido"],
+        n=1,
+        ks=[1],
+        seed=42,
+        max_workers=3,
+        budget_usd=None,
+        fecha="2026-12-21",
+    )
+    assert run_inmediato["estado"] == "completa"
+    for nombre in ("run.json", "attempts.jsonl", "traces.jsonl", "report.json", "report.md"):
+        assert (out / nombre).read_bytes() == (out_inmediato / nombre).read_bytes(), nombre
+
+
+class _ProveedorConCostoFijo(ChatProvider):
+    """Proveedor de prueba con costo fijo por modelo y registro de llamadas."""
+
+    def __init__(self, costos_por_modelo: dict[str, float]) -> None:
+        self._costos = dict(costos_por_modelo)
+        self._lock = threading.Lock()
+        self.llamadas: list[tuple[str, str, int]] = []
+
+    def complete(self, request: ChatRequest) -> ChatResponse:
+        with self._lock:
+            self.llamadas.append(
+                (request.model, str(request.context.get("task_id")), int(request.context.get("repeticion", 1)))
+            )
+        return ChatResponse(
+            content="respuesta sin herramientas",
+            prompt_tokens=1,
+            completion_tokens=1,
+            total_tokens=2,
+            latency_ms=0.0,
+            cost_usd=self._costos[request.model],
+        )
+
+
+def test_runner_presupuesto_por_modelo_con_planes_intercalados(tmp_path: Path) -> None:
+    tareas = load_tasks(DEMO_BANCO)
+    proveedor = _ProveedorConCostoFijo({"modelo-a": 0.6, "modelo-b": 0.1})
+    out = tmp_path / "presupuesto-modelo"
+    run = run_corrida(
+        provider_name="fake",
+        provider=proveedor,
+        dataset_path=DEMO_BANCO,
+        tasks=tareas,
+        out_dir=out,
+        run_id="r-presupuesto-modelo",
+        models=["modelo-a", "modelo-b"],
+        n=2,
+        ks=[1, 2],
+        seed=42,
+        max_workers=1,
+        budget_usd=None,
+        budget_per_model_usd=0.5,
+        fecha="2026-12-21",
+    )
+    # Planes intercalados: (a,rep1), (b,rep1), (a,rep2), (b,rep2). a rep2 se omite;
+    # b rep2 sigue y se ejecuta aunque a haya agotado su tope.
+    assert run["estado"] == "incompleta_por_presupuesto"
+    assert "modelo 'modelo-a'" in (run["motivo_cierre"] or "")
+    assert "omitidos: 1" in (run["motivo_cierre"] or "")
+    assert proveedor.llamadas == [
+        ("modelo-a", "tc-demo-clima-01", 1),
+        ("modelo-b", "tc-demo-clima-01", 1),
+        ("modelo-b", "tc-demo-clima-01", 2),
+    ]
+    attempts = _leer_jsonl(out / "attempts.jsonl")
+    assert [(a["modelo"], a["repeticion"]) for a in attempts] == [
+        ("modelo-a", 1),
+        ("modelo-b", 1),
+        ("modelo-b", 2),
+    ]
+    assert [a["costo_usd"] for a in attempts] == pytest.approx([0.6, 0.1, 0.1])
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["estado"] == "incompleta_por_presupuesto"
+    assert report["modelos"]["modelo-b"]["general"]["n_intentos"] == 2
+    assert report["modelos"]["modelo-a"]["general"]["n_intentos"] == 1
+
+
+def test_runner_presupuesto_global_cero_omite_todos_los_planes_intercalados(tmp_path: Path) -> None:
+    tareas = load_tasks(DEMO_BANCO)
+    proveedor = _ProveedorConCostoFijo({"modelo-a": 0.1, "modelo-b": 0.1})
+    out = tmp_path / "presupuesto-global"
+    run = run_corrida(
+        provider_name="fake",
+        provider=proveedor,
+        dataset_path=DEMO_BANCO,
+        tasks=tareas,
+        out_dir=out,
+        run_id="r-presupuesto-global",
+        models=["modelo-a", "modelo-b"],
+        n=2,
+        ks=[1],
+        seed=42,
+        max_workers=2,
+        budget_usd=0.0,
+        fecha="2026-12-21",
+    )
+    assert run["estado"] == "incompleta_por_presupuesto"
+    assert "presupuesto global agotado" in (run["motivo_cierre"] or "")
+    assert "omitidos: 4" in (run["motivo_cierre"] or "")
+    assert proveedor.llamadas == []
+    assert _leer_jsonl(out / "attempts.jsonl") == []
+    assert _leer_jsonl(out / "traces.jsonl") == []
+    assert run["costo_total_usd"] is None
