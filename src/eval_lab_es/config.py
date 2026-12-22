@@ -177,15 +177,15 @@ def resolve_base_url(
 
 @dataclass(frozen=True)
 class ModelConfig:
-    """Configuración de un modelo candidato (nombre, familia, URL base, timeout y precios por millón)."""
+    """Configuración de un modelo candidato (nombre, precios, URL base, timeout y familia)."""
 
     nombre: str
-    familia: str | None = None
     precio_entrada_por_millon_usd: float | None = None
     precio_salida_por_millon_usd: float | None = None
     base_url: str | None = None
     timeout_s: float | None = None
     max_retries: int | None = None
+    familia: str | None = None
 
 
 def find_models_config(start: str | Path | None = None) -> Path:
@@ -259,7 +259,6 @@ def load_models_config(path: str | Path | None = None) -> dict[str, ModelConfig]
             max_retries = max_retries_raw
         modelos[nombre] = ModelConfig(
             nombre=nombre,
-            familia=familia,
             precio_entrada_por_millon_usd=_precio_opcional(
                 item.get("precio_entrada_por_millon_usd"),
                 f"precio_entrada_por_millon_usd de '{nombre}'",
@@ -271,6 +270,7 @@ def load_models_config(path: str | Path | None = None) -> dict[str, ModelConfig]
             base_url=base_url,
             timeout_s=timeout_s,
             max_retries=max_retries,
+            familia=familia,
         )
     return modelos
 

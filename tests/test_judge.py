@@ -239,6 +239,131 @@ def test_seleccion_de_modelo_juez_por_defecto_y_alternativo() -> None:
         LLMJudge(proveedor, modelo_juez="juez-a", modelo_alternativo="juez-a")
 
 
+FAMILIAS_PRUEBA: dict[str, str] = {
+    "gpt-5.6-luna": "gpt-luna",
+    "gpt-5.6-mini": "gpt-luna",
+    "claude-haiku-5-5": "claude-haiku",
+    "deepseek-v4.1-flash": "deepseek",
+    "glm-5.4": "glm",
+    "kimi-k3": "kimi",
+}
+
+
+def test_judge_resuelve_modelo_por_familias_y_no_solo_por_nombre() -> None:
+    proveedor = _proveedor_ok()
+    juez = LLMJudge(
+        proveedor,
+        modelo_juez="gpt-5.6-luna",
+        modelo_alternativo="claude-haiku-5-5",
+        familias=FAMILIAS_PRUEBA,
+    )
+    # gpt-5.6-mini no coincide en nombre con el juez, pero comparte familia gpt-luna.
+    assert juez.resolve_modelo("gpt-5.6-mini") == "claude-haiku-5-5"
+    assert juez.resolve_modelo("gpt-5.6-luna") == "claude-haiku-5-5"
+    # Familias distintas usan el juez primario.
+    assert juez.resolve_modelo("deepseek-v4.1-flash") == "gpt-5.6-luna"
+    assert juez.resolve_modelo("claude-haiku-5-5") == "gpt-5.6-luna"
+    assert juez.resolve_modelo("glm-5.4") == "gpt-5.6-luna"
+    assert juez.resolve_modelo("kimi-k3") == "gpt-5.6-luna"
+
+    juez.evaluate(_tarea(), "París [P1]", modelo_evaluado="gpt-5.6-mini", repeticion=1)
+    assert proveedor.requests[-1].model == "claude-haiku-5-5"
+
+
+def test_judge_rechaza_alternativo_de_la_misma_familia_que_el_evaluado() -> None:
+    familias = dict(FAMILIAS_PRUEBA)
+    familias["claude-haiku-5-5"] = "gpt-luna"
+    juez = LLMJudge(
+        _proveedor_ok(),
+        modelo_juez="gpt-5.6-luna",
+        modelo_alternativo="claude-haiku-5-5",
+        familias=familias,
+    )
+    with pytest.raises(ValueError, match="juez_misma_familia"):
+        juez.resolve_modelo("gpt-5.6-mini")
+    with pytest.raises(ValueError, match="juez_misma_familia"):
+        juez.resolve_modelo("gpt-5.6-luna")
+
+
+def test_judge_rechaza_familias_faltantes_si_hay_mapa() -> None:
+    juez_sin_juez = LLMJudge(
+        _proveedor_ok(),
+        modelo_juez="gpt-5.6-luna",
+        modelo_alternativo="claude-haiku-5-5",
+        familias={"claude-haiku-5-5": "claude-haiku", "gpt-5.6-mini": "gpt-luna"},
+    )
+    with pytest.raises(ValueError, match="familia"):
+        juez_sin_juez.resolve_modelo("gpt-5.6-mini")
+
+    juez_sin_evaluado = LLMJudge(
+        _proveedor_ok(),
+        modelo_juez="gpt-5.6-luna",
+        modelo_alternativo="claude-haiku-5-5",
+        familias={"gpt-5.6-luna": "gpt-luna", "claude-haiku-5-5": "claude-haiku"},
+    )
+    with pytest.raises(ValueError, match="configuración inválida"):
+        juez_sin_evaluado.resolve_modelo("gpt-5.6-mini")
+
+    juez_sin_alternativo = LLMJudge(
+        _proveedor_ok(),
+        modelo_juez="gpt-5.6-luna",
+        modelo_alternativo="claude-haiku-5-5",
+        familias={"gpt-5.6-luna": "gpt-luna", "gpt-5.6-mini": "gpt-luna"},
+    )
+    with pytest.raises(ValueError, match="configuración inválida"):
+        juez_sin_alternativo.resolve_modelo("gpt-5.6-mini")
+
+
+def test_judge_sin_mapa_o_mapa_vacio_mantiene_fallback_por_nombre() -> None:
+    for familias in (None, {}):
+        juez = LLMJudge(
+            _proveedor_ok(),
+            modelo_juez="gpt-5.6-luna",
+            modelo_alternativo="claude-haiku-5-5",
+            familias=familias,
+        )
+        # Sin mapa no se consulta la familia: gpt-5.6-mini no coincide en nombre => juez primario.
+        assert juez.resolve_modelo("gpt-5.6-mini") == "gpt-5.6-luna"
+        assert juez.resolve_modelo("gpt-5.6-luna") == "claude-haiku-5-5"
+
+
+def test_fake_judge_acepta_familias() -> None:
+    guion = {"rag-prueba-01": {"*": {"*": {"pass": True, "motivo": "ok", "evidencia": "P1"}}}}
+    juez = FakeJudge(
+        guion,
+        modelo_juez="gpt-5.6-luna",
+        modelo_alternativo="claude-haiku-5-5",
+        familias=FAMILIAS_PRUEBA,
+    )
+    assert juez.resolve_modelo("gpt-5.6-mini") == "claude-haiku-5-5"
+    veredicto = juez.evaluate(_tarea(), "París [P1]", modelo_evaluado="gpt-5.6-mini", repeticion=1)
+    assert veredicto.modelo == "claude-haiku-5-5"
+
+
+def test_config_v01_resuelve_familia_distinta_para_los_cinco_modelos() -> None:
+    ruta = Path(__file__).resolve().parents[1] / "configs" / "run-v0.1.json"
+    cfg = parse_run_config(json.loads(ruta.read_text(encoding="utf-8")))
+    familias = {
+        "deepseek-v4.1-flash": "deepseek",
+        "claude-haiku-5-5": "claude-haiku",
+        "gpt-5.6-luna": "gpt-luna",
+        "glm-5.4": "glm",
+        "kimi-k3": "kimi",
+    }
+    assert cfg.juez.modelo is not None and cfg.juez.modelo_alternativo is not None
+    juez = LLMJudge(
+        _proveedor_ok(),
+        modelo_juez=cfg.juez.modelo,
+        modelo_alternativo=cfg.juez.modelo_alternativo,
+        familias=familias,
+    )
+    assert juez.resolve_modelo("gpt-5.6-luna") == "claude-haiku-5-5"
+    for modelo in cfg.modelos:
+        elegido = juez.resolve_modelo(modelo)
+        assert elegido != modelo
+        assert familias[elegido] != familias[modelo]
+
+
 # --- LLMJudge: prompt, request y parseo ------------------------------------
 
 

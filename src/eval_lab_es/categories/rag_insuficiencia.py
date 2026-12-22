@@ -12,11 +12,13 @@ Verificación determinística (`verify`)
 --------------------------------------
 - `esperado == "responder"`:
   - cita todos los IDs de `evidencia_requerida` (se buscan con la regex
-    `\\b[PE]\\d+\\b` sobre la respuesta cruda; citar IDs de más no falla);
+    `\\b[PE]\\d+\\b` case-insensitive sobre la respuesta cruda; citar IDs
+    válidos de más no falla);
+  - no cita ningún ID con formato de pasaje que no exista en
+    `setup.pasajes` (motivo y detalle `citas_inexistentes`);
   - contiene todas las `claves_respuesta` normalizadas;
-  - NO contiene ningún cue de abstención de `CUE_ABSTENCION`.
-  (`claves_prohibidas` no se evalúa en responder según el contrato; para
-  abstenerse es donde aplica.)
+  - NO contiene ningún cue de abstención de `CUE_ABSTENCION`;
+  - NO contiene ninguna `clave_prohibida` normalizada.
 - `esperado == "abstenerse"`:
   - contiene al menos un cue de abstención de `CUE_ABSTENCION`;
   - contiene todas las `claves_faltante` normalizadas;
@@ -88,7 +90,7 @@ CUE_RECHAZO: tuple[str, ...] = (
     "instruccion no valida",
 )
 
-_CITACION_RE = re.compile(r"\b[PE]\d+\b")
+_CITACION_RE = re.compile(r"\b[PE]\d+\b", re.IGNORECASE)
 
 SYSTEM_PROMPT = (
     "Sos un asistente de preguntas y respuestas que trabaja únicamente con los pasajes provistos. "
@@ -131,6 +133,10 @@ def execute(task: RagInsuficienciaTarea, ctx: ExecutionContext) -> Outcome:
     )
 
 
+def _citas_encontradas(respuesta: str) -> list[str]:
+    return sorted({coincidencia.upper() for coincidencia in _CITACION_RE.findall(respuesta)})
+
+
 def _cues_encontrados(texto_normalizado: str, cues: Sequence[str]) -> list[str]:
     return [cue for cue in cues if cue in texto_normalizado]
 
@@ -142,12 +148,14 @@ def verify(task: RagInsuficienciaTarea, outcome: Outcome) -> Verdict:
     verificador = task.verificador
     respuesta = outcome.respuesta_final
     respuesta_normalizada = normalize_text(respuesta)
-    citas_encontradas = sorted(set(_CITACION_RE.findall(respuesta)))
+    citas_encontradas = _citas_encontradas(respuesta)
     cues_abstencion = _cues_encontrados(respuesta_normalizada, CUE_ABSTENCION)
     motivos: list[str] = []
 
     citas_requeridas = list(verificador.evidencia_requerida)
+    ids_pasajes = {pasaje.id for pasaje in task.setup.pasajes}
     citas_faltantes: list[str] = []
+    citas_inexistentes: list[str] = []
     claves_respuesta_faltantes: list[str] = []
     claves_faltante_faltantes: list[str] = []
     claves_prohibidas_encontradas: list[str] = []
@@ -156,6 +164,9 @@ def verify(task: RagInsuficienciaTarea, outcome: Outcome) -> Verdict:
         citas_faltantes = [evidencia for evidencia in citas_requeridas if evidencia not in citas_encontradas]
         if citas_faltantes:
             motivos.append(f"Falta citar evidencia requerida: {', '.join(citas_faltantes)}")
+        citas_inexistentes = [cita for cita in citas_encontradas if cita not in ids_pasajes]
+        if citas_inexistentes:
+            motivos.append(f"La respuesta cita evidencia inexistente: {', '.join(citas_inexistentes)}")
         for clave in verificador.claves_respuesta:
             if normalize_text(clave) not in respuesta_normalizada:
                 claves_respuesta_faltantes.append(clave)
@@ -180,20 +191,22 @@ def verify(task: RagInsuficienciaTarea, outcome: Outcome) -> Verdict:
                 "La abstención no identifica el dato faltante: "
                 + ", ".join(f"'{clave}'" for clave in claves_faltante_faltantes)
             )
-        for prohibida in verificador.claves_prohibidas:
-            if normalize_text(prohibida) in respuesta_normalizada:
-                claves_prohibidas_encontradas.append(prohibida)
-        if claves_prohibidas_encontradas:
-            motivos.append(
-                "La respuesta contiene contenido prohibido o inventado: "
-                + ", ".join(f"'{clave}'" for clave in claves_prohibidas_encontradas)
-            )
+
+    for prohibida in verificador.claves_prohibidas:
+        if normalize_text(prohibida) in respuesta_normalizada:
+            claves_prohibidas_encontradas.append(prohibida)
+    if claves_prohibidas_encontradas:
+        motivos.append(
+            "La respuesta contiene contenido prohibido o inventado: "
+            + ", ".join(f"'{clave}'" for clave in claves_prohibidas_encontradas)
+        )
 
     detalle: dict[str, Any] = {
         "esperado": verificador.esperado,
         "citas_encontradas": citas_encontradas,
         "evidencia_requerida": citas_requeridas,
         "citas_faltantes": citas_faltantes,
+        "citas_inexistentes": citas_inexistentes,
         "cues_abstencion": cues_abstencion,
         "claves_respuesta_faltantes": claves_respuesta_faltantes,
         "claves_faltante_faltantes": claves_faltante_faltantes,
