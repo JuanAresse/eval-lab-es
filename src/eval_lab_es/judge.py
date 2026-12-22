@@ -16,7 +16,12 @@ determinístico: el veredicto del Juez se registra aparte en el Intento
 
 Selección de modelo: si el modelo evaluado coincide con el modelo juez
 configurado, se usa `modelo_alternativo` para evitar auto-sesgo. Por defecto:
-juez `glm-5.4` y alternativo `gpt-5.6-luna`.
+juez `glm-5.4` y alternativo `gpt-5.6-luna`. Si se pasa `familias`
+(`{modelo: familia}`), se comparan familias: un modelo evaluado de la misma
+familia que el juez (aunque tenga otro nombre) usa el alternativo, y se exige
+que el alternativo sea de una familia distinta a la evaluada (si comparte o
+falta la familia se lanza `ValueError`). Sin mapa se conserva el fallback por
+igualdad de nombre.
 
 Errores: un veredicto mal formado (JSON inválido, campos faltantes o de tipo
 incorrecto) o un error del Proveedor no rompe el Intento: se devuelve un
@@ -224,6 +229,7 @@ class Judge(ABC):
         modelo_juez: str | None = None,
         modelo_alternativo: str | None = None,
         rubrica_version: str = RUBRICA_VERSION,
+        familias: Mapping[str, str] | None = None,
     ) -> None:
         principal = (modelo_juez if modelo_juez is not None else DEFAULT_JUDGE_MODEL).strip()
         alterno = (modelo_alternativo if modelo_alternativo is not None else DEFAULT_JUDGE_ALTERNATIVE_MODEL).strip()
@@ -238,10 +244,51 @@ class Judge(ABC):
         self.modelo_juez = principal
         self.modelo_alternativo = alterno
         self.rubrica_version = rubrica_version.strip()
+        self.familias: dict[str, str] | None = None
+        if familias is not None:
+            if not isinstance(familias, Mapping):
+                raise ValueError("familias debe ser un mapa {modelo: familia} o null")
+            limpias: dict[str, str] = {}
+            for modelo, familia in familias.items():
+                if not isinstance(modelo, str) or not modelo.strip():
+                    raise ValueError("familias requiere nombres de modelo no vacíos")
+                if not isinstance(familia, str) or not familia.strip():
+                    raise ValueError(f"familias['{modelo}'] debe ser una familia no vacía")
+                limpias[modelo.strip()] = familia.strip()
+            self.familias = limpias or None
 
     def resolve_modelo(self, modelo_evaluado: str) -> str:
-        """Modelo juez a usar: el configurado, salvo que coincida con el evaluado."""
-        if modelo_evaluado == self.modelo_juez:
+        """Modelo juez a usar; con `familias` evita compartir familia con el evaluado."""
+        if not self.familias:
+            if modelo_evaluado == self.modelo_juez:
+                return self.modelo_alternativo
+            return self.modelo_juez
+
+        familia_evaluado = self.familias.get(modelo_evaluado)
+        familia_juez = self.familias.get(self.modelo_juez)
+        faltantes = [
+            modelo
+            for modelo, familia in ((modelo_evaluado, familia_evaluado), (self.modelo_juez, familia_juez))
+            if familia is None
+        ]
+        if faltantes:
+            raise ValueError(
+                "configuración inválida del Juez: falta la familia en familias para "
+                + ", ".join(f"'{modelo}'" for modelo in dict.fromkeys(faltantes))
+            )
+
+        if familia_evaluado == familia_juez or modelo_evaluado == self.modelo_juez:
+            familia_alternativa = self.familias.get(self.modelo_alternativo)
+            if familia_alternativa is None:
+                raise ValueError(
+                    "configuración inválida del Juez: falta la familia del modelo alternativo "
+                    f"'{self.modelo_alternativo}' en familias"
+                )
+            if familia_alternativa == familia_evaluado:
+                raise ValueError(
+                    f"juez_misma_familia: el modelo alternativo '{self.modelo_alternativo}' comparte la familia "
+                    f"'{familia_alternativa}' con el modelo evaluado '{modelo_evaluado}'"
+                )
             return self.modelo_alternativo
         return self.modelo_juez
 
@@ -267,11 +314,13 @@ class FakeJudge(Judge):
         modelo_juez: str | None = None,
         modelo_alternativo: str | None = None,
         rubrica_version: str = RUBRICA_VERSION,
+        familias: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(
             modelo_juez=modelo_juez,
             modelo_alternativo=modelo_alternativo,
             rubrica_version=rubrica_version,
+            familias=familias,
         )
         if not isinstance(scripts, Mapping):
             raise ValueError("Los guiones del Juez falso deben ser un objeto JSON")
@@ -315,6 +364,7 @@ class FakeJudge(Judge):
         modelo_juez: str | None = None,
         modelo_alternativo: str | None = None,
         rubrica_version: str = RUBRICA_VERSION,
+        familias: Mapping[str, str] | None = None,
     ) -> FakeJudge:
         """Carga un guion de Juez falso desde un archivo JSON."""
         ruta = Path(path)
@@ -333,6 +383,7 @@ class FakeJudge(Judge):
             modelo_juez=modelo_juez,
             modelo_alternativo=modelo_alternativo,
             rubrica_version=rubrica_version,
+            familias=familias,
         )
 
     def evaluate(
@@ -387,6 +438,7 @@ class LLMJudge(Judge):
         modelo_juez: str | None = None,
         modelo_alternativo: str | None = None,
         rubrica_version: str = RUBRICA_VERSION,
+        familias: Mapping[str, str] | None = None,
         cache_path: str | Path | None = None,
         max_tokens: int = JUDGE_MAX_TOKENS,
         reasoning_effort: str | None = JUDGE_REASONING_EFFORT,
@@ -395,6 +447,7 @@ class LLMJudge(Judge):
             modelo_juez=modelo_juez,
             modelo_alternativo=modelo_alternativo,
             rubrica_version=rubrica_version,
+            familias=familias,
         )
         if max_tokens < 1:
             raise ValueError("max_tokens del Juez debe ser >= 1")

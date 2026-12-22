@@ -12,7 +12,9 @@ from typing import Any
 
 import pytest
 
+import eval_lab_es.cli as cli
 from eval_lab_es.cli import main
+from eval_lab_es.config import ModelConfig
 from eval_lab_es.dataset import load_tasks
 from eval_lab_es.judge import RUBRICA_VERSION
 from eval_lab_es.schemas import RagInsuficienciaTarea
@@ -431,3 +433,77 @@ def test_cli_openai_compatible_reutiliza_proveedor_para_el_juez(
     for ruta in out.rglob("*"):
         if ruta.is_file():
             assert SECRET not in ruta.read_text(encoding="utf-8")
+
+
+def test_cli_construye_familias_del_catalogo_y_las_pasa_al_runner(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    capturado: dict[str, Any] = {}
+    catalogo = {
+        "gpt-5.6-luna": ModelConfig(nombre="gpt-5.6-luna", familia="gpt-luna"),
+        "gpt-5.6-mini": ModelConfig(nombre="gpt-5.6-mini", familia="gpt-luna"),
+        "claude-haiku-5-5": ModelConfig(nombre="claude-haiku-5-5", familia="claude-haiku"),
+        "sin-familia": ModelConfig(nombre="sin-familia", familia=None),
+    }
+
+    class _ProveedorFalso:
+        def __init__(self, **kwargs: Any) -> None:
+            self.kwargs = dict(kwargs)
+            self.cerrado = False
+
+        def close(self) -> None:
+            self.cerrado = True
+
+    def run_corrida_falso(**kwargs: Any) -> dict[str, Any]:
+        capturado.update(kwargs)
+        modelos = list(kwargs["models"])
+        return {
+            "run_id": kwargs["run_id"],
+            "provider": kwargs["provider_name"],
+            "modelos": modelos,
+            "resumen_metricas": {modelo: {"general": {"n_intentos": 0, "pass_k": {}}} for modelo in modelos},
+        }
+
+    config = _escribir_config(
+        tmp_path,
+        {
+            "modelos": ["gpt-5.6-mini"],
+            "n": 1,
+            "k": [1],
+            "max_workers": 1,
+            "juez": {"modelo": "gpt-5.6-luna", "modelo_alternativo": "claude-haiku-5-5", "modo": "rep0"},
+        },
+    )
+    monkeypatch.setenv("OPENCODE_API_KEY", "clave-ficticia-familias")
+    monkeypatch.delenv("EVAL_LAB_ENV_FILE", raising=False)
+    monkeypatch.delenv("OPENCODE_GO_BASE_URL", raising=False)
+    monkeypatch.setattr(cli, "load_models_config", lambda *a, **k: catalogo)
+    monkeypatch.setattr(cli, "OpenAICompatibleProvider", _ProveedorFalso)
+    monkeypatch.setattr(cli, "run_corrida", run_corrida_falso)
+
+    codigo = cli.main(
+        [
+            "run",
+            "--dataset",
+            str(BANCO_RAG),
+            "--config",
+            str(config),
+            "--provider",
+            "openai-compatible",
+            "--out",
+            str(tmp_path / "out"),
+            "--run-id",
+            "run-familias",
+            "--fecha",
+            "2026-12-21",
+        ]
+    )
+    assert codigo == 0
+    capsys.readouterr()
+    assert capturado["judge_families"] == {
+        "gpt-5.6-luna": "gpt-luna",
+        "gpt-5.6-mini": "gpt-luna",
+        "claude-haiku-5-5": "claude-haiku",
+    }

@@ -141,6 +141,7 @@ def _correr(
     judge_mode: str = "off",
     judge_model: str | None = None,
     judge_alternative_model: str | None = None,
+    judge_families: dict[str, str] | None = None,
     models: tuple[str, ...] = ("modelo-a",),
     n: int = 1,
     ks: tuple[int, ...] = (1,),
@@ -168,6 +169,7 @@ def _correr(
         judge_provider=judge_provider,
         judge_model=judge_model,
         judge_alternative_model=judge_alternative_model,
+        judge_families=judge_families,
     )
     return run, out_dir
 
@@ -738,3 +740,66 @@ def test_runner_integra_llm_judge_directo_con_cache(tmp_path: Path) -> None:
     assert [a["juez"]["pass"] for a in attempts] == [False, False]
     assert [a["juez"]["cache_hit"] for a in attempts] == [False, True]
     assert len(proveedor_juez.requests) == 1
+
+
+FAMILIAS_RUNNER: dict[str, str] = {
+    "gpt-5.6-luna": "gpt-luna",
+    "gpt-5.6-mini": "gpt-luna",
+    "claude-haiku-5-5": "claude-haiku",
+}
+
+
+def test_runner_pasa_familias_al_llm_judge_y_elige_alternativo_por_familia(tmp_path: Path) -> None:
+    tarea = _tarea_dict("rag-test-01")
+    proveedor_juez = _ProveedorJuez(lambda _request: _respuesta_json(_payload_ok(True)))
+    _run, out = _correr(
+        tmp_path,
+        tareas=[tarea],
+        respuestas={"rag-test-01": RESPUESTA_RESPONDER_OK},
+        judge_provider=proveedor_juez,
+        judge_mode="all",
+        judge_model="gpt-5.6-luna",
+        judge_alternative_model="claude-haiku-5-5",
+        judge_families=FAMILIAS_RUNNER,
+        models=("gpt-5.6-mini",),
+    )
+    intento = _leer_jsonl(out / "attempts.jsonl")[0]
+    assert intento["estado"] == "ok"
+    assert intento["juez"]["modelo"] == "claude-haiku-5-5"
+    assert len(proveedor_juez.requests) == 1
+    assert proveedor_juez.requests[0].model == "claude-haiku-5-5"
+
+
+def test_runner_rechaza_familias_invalidas_antes_de_crear_artefactos(tmp_path: Path) -> None:
+    tarea = _tarea_dict("rag-test-01")
+    familias_misma = dict(FAMILIAS_RUNNER)
+    familias_misma["claude-haiku-5-5"] = "gpt-luna"
+    proveedor_juez = _ProveedorJuez(lambda _request: _respuesta_json(_payload_ok(True)))
+    with pytest.raises(ValueError, match="juez_misma_familia"):
+        _correr(
+            tmp_path,
+            tareas=[tarea],
+            respuestas={"rag-test-01": RESPUESTA_RESPONDER_OK},
+            judge_provider=proveedor_juez,
+            judge_mode="all",
+            judge_model="gpt-5.6-luna",
+            judge_alternative_model="claude-haiku-5-5",
+            judge_families=familias_misma,
+            models=("gpt-5.6-mini",),
+        )
+    assert not (tmp_path / "salida").exists()
+    assert proveedor_juez.requests == []
+
+    with pytest.raises(ValueError, match="familia"):
+        _correr(
+            tmp_path,
+            tareas=[tarea],
+            respuestas={"rag-test-01": RESPUESTA_RESPONDER_OK},
+            judge_provider=proveedor_juez,
+            judge_mode="all",
+            judge_model="gpt-5.6-luna",
+            judge_alternative_model="claude-haiku-5-5",
+            judge_families={"gpt-5.6-luna": "gpt-luna", "claude-haiku-5-5": "claude-haiku"},
+            models=("gpt-5.6-mini",),
+        )
+    assert not (tmp_path / "salida").exists()
