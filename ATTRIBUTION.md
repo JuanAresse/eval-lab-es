@@ -52,8 +52,15 @@ normalizados a LF, igual que los manifiestos de rag-sin):
 
 | Banco | Archivo fuente | SHA-256 (UTF-8, LF) | Uso en Eval-lab ES |
 | --- | --- | --- | --- |
-| v2 | `docs/evaluacion-bancos/banco-final-v2.json` | `234944d625c242967c2994eccf93a5a0740c05b7ef2f3544f1b0462894ac0a74` | 40 respondibles (`rs-rag-v2-XX`) |
+| v2 | `docs/evaluacion-bancos/banco-final-v2.json` | `234944d625c242967c2994eccf93a5a0740c05b7ef2f3544f1b0462894ac0a74` | 25 respondibles (`rs-rag-v2-XX`; 5 por categoría SIN) |
 | v3 | `docs/evaluacion-bancos/banco-final-v3.json` | `ec429d1143e0a1b1fff9d3f8a478aa985e53ab520db11ab2ab1fcd1a65351774` | 20 insuficiencias (`rs-rag-v3-NN`) |
+
+El conjunto reutilizado de rag-sin suma **45 Tareas** (25 respondibles de v2 y 20
+insuficiencias de v3), seleccionadas de forma explícita y determinista para
+respetar el tope de Tareas reutilizadas del spec junto con las Tareas de Vox. De
+los 8 respondibles públicos de cada categoría SIN se conservan 5 en orden por id
+(posiciones 1.ª, 2.ª, 4.ª, 6.ª y 8.ª); la selección está documentada en
+`scripts/adaptar_rag_sin.py` y en `rag_sin_trazabilidad.json`.
 
 Manifiestos de origen: `docs/evaluacion-bancos/manifiesto-v2.json` y
 `docs/evaluacion-bancos/manifiesto-v3.json`. Las copias de verificación están en
