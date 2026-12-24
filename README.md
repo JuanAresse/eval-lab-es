@@ -30,8 +30,8 @@ planilla respondida y el análisis están en `hoja-calibracion-respondida.csv`,
 [`docs/calibracion-humana.md`](docs/calibracion-humana.md). La demo offline con
 el **Proveedor falso** está marcada como DEMO y no mide modelos reales.
 Repo público, `main` y tag `v0.1.0` publicados en
-`https://github.com/JuanAresse/eval-lab-es`; el anuncio público queda pendiente
-de OK explícito del owner (ADR 0004 del programa).
+`https://github.com/JuanAresse/eval-lab-es`; el anuncio público ES/EN fue
+publicado por el owner en LinkedIn el 23/12/2026 (ADR 0004 del programa).
 
 ## Quick start (máximo 3 comandos)
 

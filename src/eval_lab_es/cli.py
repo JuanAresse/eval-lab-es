@@ -197,13 +197,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Calibración humana del Juez: hoja ciega y análisis de etiquetas (offline).",
         description=(
             "Genera una hoja ciega de Intentos con veredicto del Juez y analiza las etiquetas humanas "
-            "para reportar acuerdo bruto, κ de Cohen con IC bootstrap, matriz de confusión y desacuerdos."
+            "para reportar acuerdo bruto, kappa de Cohen con IC bootstrap, matriz de confusión y desacuerdos."
         ),
     )
     calibration_subparsers = calibration.add_subparsers(dest="calibration_command", required=True)
 
     calibration_sheet = calibration_subparsers.add_parser(
         "sheet",
+        aliases=["generate"],
         help="Genera hoja-calibracion.csv, rubrica.md, instructivo.md, clave.json y metadata.json.",
     )
     calibration_sheet.add_argument(
@@ -537,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.dataset_command == "manifest":
                 return _cmd_dataset_manifest(args)
         if args.command == "calibration":
-            if args.calibration_command == "sheet":
+            if args.calibration_command in ("sheet", "generate"):
                 return _cmd_calibration_sheet(args)
             if args.calibration_command == "analyze":
                 return _cmd_calibration_analyze(args)

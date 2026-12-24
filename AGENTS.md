@@ -47,6 +47,7 @@ Single-context layout: `GLOSSARY.md` at the repo root and ADRs in `docs/adr/`. S
 Fase B v0.1.0: harness implementado, **Banco de tareas** v0.1 congelado (112
 **Tareas** = 60 nuevas + 45 rag-sin + 7 Vox; ver `datasets/v0.1/` y
 `docs/evaluacion-v0.1.md`), corrida real multi-modelo registrada en
-`docs/reportes/v0.1/` y reporte reproducible. Queda pendiente la **Calibración
-humana** del **Juez** (ticket 12, `ready-for-human`; ver
-`docs/calibracion-humana.md`).
+`docs/reportes/v0.1/` y reporte reproducible. La **Calibración del Juez** está
+cerrada con un **agente externo** (no humana; ticket 12 `resolved`, PR #2):
+N=60, acuerdo bruto 0.8667, κ=0.7251, IC 95 % [0.5357, 0.8936], 8
+desacuerdos; ver `docs/calibracion-humana.md`.
